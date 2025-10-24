@@ -1,22 +1,19 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\UserController;
 use App\Http\Controllers\KhotbahController;
 use App\Http\Controllers\KesaksianController;
+use App\Http\Controllers\RiwayatValidasiController;
 use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
 | API Routes
 |--------------------------------------------------------------------------
-|
-| Here is where you can register API routes for your application. These
-| routes are loaded by the RouteServiceProvider and all of them will
-| be assigned to the "api" middleware group. Make something great!
-|
 */
 
-// Auth routes
+// Public routes (tanpa auth)
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
 
@@ -51,6 +48,25 @@ Route::middleware('auth:sanctum')->group(function () {
     
     // Admin/Gembala only
     Route::middleware('role:admin,gembala')->group(function () {
+        // User management
+        Route::get('/users', [UserController::class, 'index']);
+        
+        // Validasi Kesaksian
         Route::put('/kesaksian/{id}/status', [KesaksianController::class, 'updateStatus']);
+        
+        // Riwayat Validasi
+        Route::get('/riwayat-validasi', [RiwayatValidasiController::class, 'index']);
+        Route::post('/riwayat-validasi', [RiwayatValidasiController::class, 'store']);
+        Route::get('/riwayat-validasi/{id}', [RiwayatValidasiController::class, 'show']);
+
+        // Topik Khotbah Management
+        Route::post('/topik', [KhotbahController::class, 'createTopic']);
+        Route::put('/topik/{id}', [KhotbahController::class, 'updateTopic']);
+        Route::delete('/topik/{id}', [KhotbahController::class, 'deleteTopic']);
     });
+
+    // User routes (with permission check in controller)
+    Route::get('/users/{id}', [UserController::class, 'show']);
+    Route::put('/users/{id}', [UserController::class, 'update']);
+    Route::get('/users/{id}/stats', [UserController::class, 'getStats']);
 });
