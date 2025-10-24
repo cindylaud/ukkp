@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Models\Khotbah;
-use App\Models\Models\StatusKhotbah;
-use App\Models\Models\RiwayatValidasi;
-use App\Models\Models\TopikKhotbah;
-use App\Models\Models\AyatReferensi;
+use App\Models\Khotbah;
+use App\Models\TopikKhotbah;
+use App\Models\AyatReferensi;
+use App\Models\StatusKhotbah;
+use App\Models\DoneKhotbah;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -14,6 +14,113 @@ use Illuminate\Support\Facades\Validator;
 
 class KhotbahController extends Controller
 {
+    /**
+     * Get list of all topics
+     */
+    public function getTopics()
+    {
+        $topics = TopikKhotbah::all();
+        return response()->json([
+            'status' => 'success',
+            'data' => $topics
+        ]);
+    }
+
+    /**
+     * Create a new topic
+     */
+    public function createTopic(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'nama_topik' => 'required|string|max:100|unique:topik_khotbah,nama_topik'
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Validasi gagal',
+                'errors' => $validator->errors()
+            ], 422);
+        }
+
+        $topic = TopikKhotbah::create([
+            'nama_topik' => $request->nama_topik
+        ]);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Topik berhasil dibuat',
+            'data' => $topic
+        ], 201);
+    }
+
+    /**
+     * Update an existing topic
+     */
+    public function updateTopic(Request $request, string $id)
+    {
+        $validator = Validator::make($request->all(), [
+            'nama_topik' => 'required|string|max:100|unique:topik_khotbah,nama_topik,' . $id . ',id_topik_khotbah'
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Validasi gagal',
+                'errors' => $validator->errors()
+            ], 422);
+        }
+
+        try {
+            $topic = TopikKhotbah::findOrFail($id);
+            $topic->update([
+                'nama_topik' => $request->nama_topik
+            ]);
+
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Topik berhasil diperbarui',
+                'data' => $topic
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Topik tidak ditemukan'
+            ], 404);
+        }
+    }
+
+    /**
+     * Delete a topic
+     */
+    public function deleteTopic(string $id)
+    {
+        try {
+            $topic = TopikKhotbah::findOrFail($id);
+            
+            // Cek apakah topik masih digunakan
+            if ($topic->khotbahs()->count() > 0) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Topik masih digunakan di beberapa khotbah'
+                ], 422);
+            }
+
+            $topic->delete();
+
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Topik berhasil dihapus'
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Topik tidak ditemukan'
+            ], 404);
+        }
+    }
     /**
      * Display a listing of the resource.
      */
