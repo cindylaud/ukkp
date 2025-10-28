@@ -15,12 +15,14 @@ class CheckRole
      * @param  string  $role
      * @return mixed
      */
-    public function handle(Request $request, Closure $next, $role)
+    public function handle(Request $request, Closure $next, ...$roles)
     {
-        if (!$request->user() || !$request->user()->hasRole($role)) {
+        $user = Auth::user();
+
+        if (!$user || !$user->hasAnyRole($roles)) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Unauthorized'
+                'message' => 'This action is unauthorized.'
             ], 403);
         }
 

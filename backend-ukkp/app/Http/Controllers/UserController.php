@@ -78,11 +78,10 @@ class UserController extends Controller
 
         $validator = Validator::make($request->all(), [
             'nama' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users',
+            'email' => 'required|string|email|max:255|unique:user,email',
             'password' => 'required|string|min:8',
             'role' => 'required|in:' . User::ROLE_ADMIN . ',' . User::ROLE_GEMBALA,
-            'no_telepon' => 'required|string|max:15',
-            'alamat' => 'required|string'
+            'no_telp' => 'required|string|max:15',
         ]);
 
         if ($validator->fails()) {
@@ -98,8 +97,7 @@ class UserController extends Controller
             'email' => $request->email,
             'password' => Hash::make($request->password),
             'role' => $request->role,
-            'no_telepon' => $request->no_telepon,
-            'alamat' => $request->alamat
+            'no_telp' => $request->no_telp,
         ]);
 
         return response()->json([
@@ -173,9 +171,8 @@ class UserController extends Controller
         // Validasi berbeda untuk admin dan user biasa
         $rules = [
             'nama' => 'sometimes|string|max:255',
-            'email' => 'sometimes|string|email|max:255|unique:users,email,' . $id . ',id_user',
-            'no_telepon' => 'sometimes|string|max:15',
-            'alamat' => 'sometimes|string'
+            'email' => 'sometimes|string|email|max:255|unique:user,email,' . $id . ',id_user',
+            'no_telp' => 'sometimes|string|max:15',
         ];
 
         // Hanya admin yang bisa update role dan password user lain
@@ -211,7 +208,7 @@ class UserController extends Controller
         }
 
         // Update data user
-        $updateData = $request->only(['nama', 'email', 'role', 'no_telepon', 'alamat']);
+        $updateData = $request->only(['nama', 'email', 'role', 'no_telp']);
         if ($request->has('password')) {
             $updateData['password'] = Hash::make($request->password);
         }

@@ -1,16 +1,17 @@
 <?php
 
-namespace App\Models\Models;
+namespace App\Models;
 
-use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
-class BookmarkKhotbah extends Model
+class LikeKhotbah extends Model
 {
-    protected $table = 'bookmark_khotbah';
-    protected $primaryKey = 'id_bookmark';
-    public $timestamps = true;
+    use SoftDeletes;
+
+    protected $table = 'like_khotbah';
+    protected $primaryKey = 'id_like';
 
     protected $fillable = [
         'id_user',
@@ -18,7 +19,9 @@ class BookmarkKhotbah extends Model
     ];
 
     protected $casts = [
-        'created_at' => 'datetime'
+        'created_at' => 'datetime',
+        'updated_at' => 'datetime',
+        'deleted_at' => 'datetime'
     ];
 
     // Relasi ke User
