@@ -1,28 +1,24 @@
 <?php
 
-namespace App\Models\Models;
+namespace App\Models;
 
-use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\SoftDeletes;
 
-class LikeKhotbah extends Model
+class Refleksi extends Model
 {
-    use SoftDeletes;
-
-    protected $table = 'like_khotbah';
-    protected $primaryKey = 'id_like';
+    protected $table = 'refleksi';
+    protected $primaryKey = 'id_refleksi';
 
     protected $fillable = [
         'id_user',
-        'id_khotbah'
+        'id_khotbah',
+        'isi_refleksi'
     ];
 
     protected $casts = [
         'created_at' => 'datetime',
-        'updated_at' => 'datetime',
-        'deleted_at' => 'datetime'
+        'updated_at' => 'datetime'
     ];
 
     // Relasi ke User

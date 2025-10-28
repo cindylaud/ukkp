@@ -14,11 +14,10 @@ class AuthController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'nama' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users',
+            'email' => 'required|string|email|max:255|unique:user',
             'password' => 'required|string|min:8|confirmed',
             'role' => 'required|in:' . User::ROLE_JEMAAT,  // Hanya jemaat yang bisa register
-            'no_telepon' => 'required|string|max:15',
-            'alamat' => 'required|string'
+            'no_telp' => 'required|string|max:15',
         ]);
 
         if ($validator->fails()) {
@@ -34,8 +33,7 @@ class AuthController extends Controller
             'email' => $request->email,
             'password' => Hash::make($request->password),
             'role' => $request->role,
-            'no_telepon' => $request->no_telepon,
-            'alamat' => $request->alamat
+            'no_telp' => $request->no_telp,
         ]);
 
         $token = $user->createToken('auth_token')->plainTextToken;
@@ -118,10 +116,9 @@ class AuthController extends Controller
 
         $validator = Validator::make($request->all(), [
             'nama' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users',
+            'email' => 'required|string|email|max:255|unique:user',
             'password' => 'required|string|min:8',
-            'no_telepon' => 'required|string|max:15',
-            'alamat' => 'required|string'
+            'no_telp' => 'required|string|max:15',
         ]);
 
         if ($validator->fails()) {
@@ -137,8 +134,7 @@ class AuthController extends Controller
             'email' => $request->email,
             'password' => Hash::make($request->password),
             'role' => User::ROLE_GEMBALA,
-            'no_telepon' => $request->no_telepon,
-            'alamat' => $request->alamat
+            'no_telp' => $request->no_telp,
         ]);
 
         return response()->json([

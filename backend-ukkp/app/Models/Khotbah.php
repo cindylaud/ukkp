@@ -18,7 +18,7 @@ class Khotbah extends Model
         return $this->belongsTo(User::class, 'id_user');
     }
 
-    public function statusKhotbah(): BelongsTo
+    public function status(): BelongsTo
     {
         return $this->belongsTo(StatusKhotbah::class, 'id_status_khotbah');
     }
@@ -26,6 +26,16 @@ class Khotbah extends Model
     public function doneKhotbahs(): HasMany
     {
         return $this->hasMany(DoneKhotbah::class, 'id_khotbah');
+    }
+
+    public function likes(): HasMany
+    {
+        return $this->hasMany(LikeKhotbah::class, 'id_khotbah');
+    }
+
+    public function bookmarks(): HasMany
+    {
+        return $this->hasMany(BookmarkKhotbah::class, 'id_khotbah');
     }
 
     public function topiks(): BelongsToMany
