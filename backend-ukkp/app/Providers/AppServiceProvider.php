@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Routing\Router;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -17,8 +18,11 @@ class AppServiceProvider extends ServiceProvider
     /**
      * Bootstrap any application services.
      */
-    public function boot(): void
+    public function boot(Router $router): void
     {
-        //
+        // Ensure middleware aliases are always registered (web + api)
+        $router->aliasMiddleware('roles', \App\Http\Middleware\CheckRole::class);
+        // Backward-compat alias in case some routes still use 'role:'
+        $router->aliasMiddleware('role', \App\Http\Middleware\CheckRole::class);
     }
 }

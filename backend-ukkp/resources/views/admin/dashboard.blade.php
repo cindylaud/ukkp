@@ -1,141 +1,136 @@
 @extends('layouts.admin')
 
-@section('title', 'Dashboard')
+@section('title', 'Dashboard Admin - UKKP')
 
 @section('content')
-<div class="container-fluid">
-    <div class="d-sm-flex align-items-center justify-content-between mb-4">
-        <h1 class="h3 mb-0 text-gray-800">Dashboard</h1>
-    </div>
 
-    <!-- Statistics Cards -->
-    <div class="row">
-        <div class="col-xl-3 col-md-6 mb-4">
-            <div class="card border-left-primary shadow h-100 py-2">
-                <div class="card-body">
-                    <div class="row no-gutters align-items-center">
-                        <div class="col mr-2">
-                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Total Khotbah</div>
-                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ $totalKhotbah }}</div>
-                        </div>
-                        <div class="col-auto">
-                            <i class="fas fa-microphone-alt fa-2x text-gray-300"></i>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-xl-3 col-md-6 mb-4">
-            <div class="card border-left-success shadow h-100 py-2">
-                <div class="card-body">
-                    <div class="row no-gutters align-items-center">
-                        <div class="col mr-2">
-                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Total Kesaksian</div>
-                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ $totalKesaksian }}</div>
-                        </div>
-                        <div class="col-auto">
-                            <i class="fas fa-comment-alt fa-2x text-gray-300"></i>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-xl-3 col-md-6 mb-4">
-            <div class="card border-left-info shadow h-100 py-2">
-                <div class="card-body">
-                    <div class="row no-gutters align-items-center">
-                        <div class="col mr-2">
-                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Total Jemaat</div>
-                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ $totalJemaat }}</div>
-                        </div>
-                        <div class="col-auto">
-                            <i class="fas fa-users fa-2x text-gray-300"></i>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-xl-3 col-md-6 mb-4">
-            <div class="card border-left-warning shadow h-100 py-2">
-                <div class="card-body">
-                    <div class="row no-gutters align-items-center">
-                        <div class="col mr-2">
-                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Kesaksian Pending</div>
-                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ $kesaksianPending }}</div>
-                        </div>
-                        <div class="col-auto">
-                            <i class="fas fa-clock fa-2x text-gray-300"></i>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Recent Activities -->
-    <div class="row">
-        <div class="col-xl-8 col-lg-7">
-            <div class="card shadow mb-4">
-                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
-                    <h6 class="m-0 font-weight-bold text-primary">Khotbah Terbaru</h6>
-                    <a href="{{ route('admin.khotbah.index') }}" class="btn btn-sm btn-primary">Lihat Semua</a>
-                </div>
-                <div class="card-body">
-                    <div class="table-responsive">
-                        <table class="table table-bordered">
-                            <thead>
-                                <tr>
-                                    <th>Judul</th>
-                                    <th>Pengkhotbah</th>
-                                    <th>Tanggal</th>
-                                    <th>Status</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach($recentKhotbah as $khotbah)
-                                <tr>
-                                    <td>{{ $khotbah->judul }}</td>
-                                    <td>{{ $khotbah->nama_pengkhotbah }}</td>
-                                    <td>{{ $khotbah->tanggal->format('d/m/Y') }}</td>
-                                    <td>
-                                        <span class="badge bg-{{ $khotbah->statusKhotbah->nama_status === 'active' ? 'success' : 'warning' }}">
-                                            {{ $khotbah->statusKhotbah->nama_status }}
-                                        </span>
-                                    </td>
-                                </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-xl-4 col-lg-5">
-            <div class="card shadow mb-4">
-                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
-                    <h6 class="m-0 font-weight-bold text-primary">Kesaksian Pending</h6>
-                    <a href="{{ route('admin.kesaksian.index') }}" class="btn btn-sm btn-primary">Lihat Semua</a>
-                </div>
-                <div class="card-body">
-                    @foreach($pendingKesaksian as $kesaksian)
-                    <div class="border-bottom pb-3 mb-3">
-                        <h6 class="font-weight-bold">{{ $kesaksian->user->nama }}</h6>
-                        <p class="small text-muted mb-2">
-                            {{ $kesaksian->created_at->diffForHumans() }} - 
-                            {{ $kesaksian->doneKhotbah->khotbah->judul }}
-                        </p>
-                        <p class="mb-0">{{ Str::limit($kesaksian->isi_kesaksian, 100) }}</p>
-                        <a href="{{ route('admin.kesaksian.show', $kesaksian->id_kesaksian) }}" 
-                           class="btn btn-sm btn-info mt-2">Review</a>
-                    </div>
-                    @endforeach
-                </div>
-            </div>
-        </div>
-    </div>
+<!-- Page Header -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="h3 mb-1">Dashboard</h1>
+    <p class="text-muted mb-0">Selamat datang kembali, {{ auth()->user()->nama }}</p>
+  </div>
 </div>
+
+<!-- Stats Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="card border-primary">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <h6 class="text-muted mb-2">Menunggu Validasi</h6>
+            <h2 class="mb-0">{{ $menungguGembala ?? 0 }}</h2>
+            <small class="text-muted">Khotbah menunggu gembala</small>
+          </div>
+          <div class="fs-1">📋</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="col-md-4">
+    <div class="card border-warning">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <h6 class="text-muted mb-2">Perlu Revisi</h6>
+            <h2 class="mb-0">{{ $perluRevisi ?? 0 }}</h2>
+            <small class="text-muted">Khotbah perlu diperbaiki</small>
+          </div>
+          <div class="fs-1">⚠️</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="col-md-4">
+    <div class="card border-success">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <h6 class="text-muted mb-2">Kesaksian Baru</h6>
+            <h2 class="mb-0">{{ $kesaksianBaru ?? 0 }}</h2>
+            <small class="text-muted">Menunggu moderasi</small>
+          </div>
+          <div class="fs-1">💬</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="card mb-4">
+  <div class="card-header">
+    <h5 class="mb-0">Aksi Cepat</h5>
+  </div>
+  <div class="card-body">
+    <div class="row g-3">
+      <div class="col-md-3">
+        <a href="{{ route('admin.khotbah.index') }}" class="text-decoration-none">
+          <div class="card text-center h-100 hover-shadow">
+            <div class="card-body">
+              <div class="fs-1 mb-2">📖</div>
+              <h6 class="card-title">Kelola Khotbah</h6>
+              <p class="card-text small text-muted">Lihat & validasi khotbah</p>
+            </div>
+          </div>
+        </a>
+      </div>
+      
+      <div class="col-md-3">
+        <a href="{{ route('admin.khotbah.create') }}" class="text-decoration-none">
+          <div class="card text-center h-100 hover-shadow">
+            <div class="card-body">
+              <div class="fs-1 mb-2">➕</div>
+              <h6 class="card-title">Unggah Khotbah</h6>
+              <p class="card-text small text-muted">Tambah khotbah baru</p>
+            </div>
+          </div>
+        </a>
+      </div>
+      
+      <div class="col-md-3">
+        <a href="{{ route('admin.kesaksian.index') }}" class="text-decoration-none">
+          <div class="card text-center h-100 hover-shadow">
+            <div class="card-body">
+              <div class="fs-1 mb-2">💭</div>
+              <h6 class="card-title">Kelola Kesaksian</h6>
+              <p class="card-text small text-muted">Moderasi kesaksian jemaat</p>
+            </div>
+          </div>
+        </a>
+      </div>
+      
+      <div class="col-md-3">
+        <a href="{{ route('admin.users.index') }}" class="text-decoration-none">
+          <div class="card text-center h-100 hover-shadow">
+            <div class="card-body">
+              <div class="fs-1 mb-2">👥</div>
+              <h6 class="card-title">Kelola Pengguna</h6>
+              <p class="card-text small text-muted">Manajemen user & role</p>
+            </div>
+          </div>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Activity Overview -->
+<div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <h5 class="mb-0">Aktivitas Terbaru</h5>
+    <a href="#" class="btn btn-outline-primary btn-sm">Lihat Semua</a>
+  </div>
+  <div class="card-body">
+    <div class="text-center py-5">
+      <div class="display-1 mb-3">📊</div>
+      <h5>Belum ada aktivitas terbaru</h5>
+      <p class="text-muted">Aktivitas sistem akan muncul di sini</p>
+    </div>
+  </div>
+</div>
+
 @endsection

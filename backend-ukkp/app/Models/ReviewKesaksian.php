@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ReviewKesaksian extends Model
 {
-    protected $table = 'review_kesaksian';
+    protected $table = 'review_kesaksians';
     protected $primaryKey = 'id_review';
 
     protected $fillable = [

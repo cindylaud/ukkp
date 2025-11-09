@@ -8,13 +8,20 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Kesaksian extends Model
 {
-    protected $table = 'kesaksian';
+    protected $table = 'kesaksians';
     protected $primaryKey = 'id_kesaksian';
     protected $guarded = [];
+    public $timestamps = false; // only created_at exists, no updated_at
+    protected $appends = ['display_nama'];
+    
+    protected $casts = [
+        'created_at' => 'datetime',
+        // no special casts now
+    ];
 
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'id_user');
+        return $this->belongsTo(User::class, 'user_id_user', 'id_user');
     }
 
     public function doneKhotbah(): BelongsTo
@@ -40,5 +47,46 @@ class Kesaksian extends Model
     public function riwayatValidasi(): HasMany
     {
         return $this->hasMany(RiwayatValidasi::class, 'id_kesaksian');
+    }
+
+    public function kategoriKesaksian(): BelongsTo
+    {
+        return $this->belongsTo(KategoriKesaksian::class, 'kategori_kesaksian_id_kategori', 'id_kategori_kesaksian');
+    }
+
+    public function panduan(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(KesaksianPanduan::class, 'id_kesaksian', 'id_kesaksian');
+    }
+
+    public function likes(): HasMany
+    {
+        return $this->hasMany(LikeKesaksian::class, 'id_kesaksian', 'id_kesaksian');
+    }
+
+    /**
+     * Attribute accessor untuk nama yang ditampilkan.
+     * Jika anonim = 'yes' maka generate masked username on-the-fly, kalau tidak pakai username asli.
+     */
+    public function getDisplayNamaAttribute(): string
+    {
+        if ($this->anonim === 'yes') {
+            // Generate masked username dari user terkait
+            if ($this->user) {
+                $username = $this->user->username ?? $this->user->name ?? 'user';
+                $len = mb_strlen($username);
+                
+                if ($len <= 2) {
+                    return str_repeat('*', $len) . '****';
+                } elseif ($len <= 4) {
+                    return mb_substr($username, 0, 1) . '***' . mb_substr($username, -1) . '****';
+                } else {
+                    return mb_substr($username, 0, 2) . '***' . mb_substr($username, -2) . '****';
+                }
+            }
+            return 'Anonim';
+        }
+        // Tidak anonim: tampilkan username asli
+        return optional($this->user)->username ?: 'Tanpa Nama';
     }
 }

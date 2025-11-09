@@ -7,10 +7,10 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void
     {
-        Schema::create('riwayat_validasi', function (Blueprint $table) {
+        Schema::create('riwayat_validasis', function (Blueprint $table) {
             $table->id('id_riwayat_validasi');
-            $table->foreignId('id_khotbah')->references('id_khotbah')->on('khotbah')->onDelete('cascade');
-            $table->foreignId('id_user')->references('id_user')->on('user')->onDelete('cascade');
+            $table->foreignId('id_khotbah')->references('id_khotbah')->on('khotbahs')->onDelete('cascade');
+            $table->foreignId('id_user')->constrained(table: 'users', column: 'id_user')->cascadeOnDelete();
             $table->text('catatan')->nullable();
             $table->timestamp('tanggal_validasi')->useCurrent();
         });
@@ -18,6 +18,6 @@ return new class extends Migration {
 
     public function down(): void
     {
-        Schema::dropIfExists('riwayat_validasi');
+        Schema::dropIfExists('riwayat_validasis');
     }
 };

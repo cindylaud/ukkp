@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class StatusKhotbah extends Model
 {
-    protected $table = 'status_khotbah';
+    protected $table = 'status_khotbahs';
     protected $primaryKey = 'id_status_khotbah';
     protected $guarded = [];
 

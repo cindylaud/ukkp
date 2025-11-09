@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void
     {
-        Schema::create('ayat_referensi', function (Blueprint $table) {
+        Schema::create('ayat_referensis', function (Blueprint $table) {
             $table->id('id_ayat_referensi');
             $table->string('kitab', 100);
             $table->integer('pasal');
@@ -18,6 +18,6 @@ return new class extends Migration {
 
     public function down(): void
     {
-        Schema::dropIfExists('ayat_referensi');
+        Schema::dropIfExists('ayat_referensis');
     }
 };

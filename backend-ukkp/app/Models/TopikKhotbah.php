@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class TopikKhotbah extends Model
 {
-    protected $table = 'topik_khotbah';
+    protected $table = 'topik_khotbahs';
     protected $primaryKey = 'id_topik_khotbah';
     protected $guarded = [];
 
@@ -15,7 +15,7 @@ class TopikKhotbah extends Model
     {
         return $this->belongsToMany(
             Khotbah::class,
-            'khotbah_topik',
+            'khotbah_topiks',
             'id_topik_khotbah',
             'id_khotbah'
         );

@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ShareKesaksian extends Model
 {
-    protected $table = 'share_kesaksian';
+    protected $table = 'share_kesaksians';
     protected $primaryKey = 'id_share';
 
     protected $fillable = [

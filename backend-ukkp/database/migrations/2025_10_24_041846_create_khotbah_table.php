@@ -7,20 +7,33 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void
     {
-        Schema::create('khotbah', function (Blueprint $table) {
+        Schema::create('khotbahs', function (Blueprint $table) {
             $table->id('id_khotbah');
             $table->string('judul', 200);
-            $table->text('isi_khotbah');
-            $table->foreignId('id_user')->references('id_user')->on('user')->onDelete('cascade');
-            $table->foreignId('id_status_khotbah')->references('id_status_khotbah')->on('status_khotbah')->onDelete('cascade');
-            $table->timestamp('tanggal_upload')->useCurrent();
-            $table->integer('jumlah_like')->default(0);
-            $table->integer('jumlah_share')->default(0);
+            $table->string('nama_pengkhotbah', 100);
+            $table->date('tanggal_khotbah')->nullable();
+            $table->string('audio_file', 255)->nullable();
+
+            $table->text('transkrip_awal')->nullable();
+            $table->text('transkrip_final')->nullable();
+            $table->text('ringkasan_awal')->nullable();
+            $table->text('ringkasan_final')->nullable();
+
+            // FK to status_khotbahs table
+            $table->foreignId('id_status_khotbah')
+                ->references('id_status_khotbah')
+                ->on('status_khotbahs')
+                ->cascadeOnDelete();
+
+            $table->integer('estimasi')->nullable();
+            $table->boolean('status_highlight')->default(false);
+
+            $table->timestamps(); // created_at & updated_at TIMESTAMP
         });
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('khotbah');
+        Schema::dropIfExists('khotbahs');
     }
 };

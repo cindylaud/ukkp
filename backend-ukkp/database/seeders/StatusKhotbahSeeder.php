@@ -17,7 +17,7 @@ class StatusKhotbahSeeder extends Seeder
         ];
 
         foreach ($statuses as $status) {
-            DB::table('status_khotbah')->updateOrInsert(
+            DB::table('status_khotbahs')->updateOrInsert(
                 ['id_status_khotbah' => $status['id_status_khotbah']],
                 $status
             );

@@ -7,9 +7,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class BookmarkKhotbah extends Model
 {
-    protected $table = 'bookmark_khotbah';
+    protected $table = 'bookmark_khotbahs';
     protected $primaryKey = 'id_bookmark';
     public $timestamps = true;
+    const UPDATED_AT = null; // Disable updated_at
 
     protected $fillable = [
         'id_user',

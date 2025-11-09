@@ -4,14 +4,13 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\SoftDeletes;
 
 class LikeKhotbah extends Model
 {
-    use SoftDeletes;
-
-    protected $table = 'like_khotbah';
+    protected $table = 'like_khotbahs';
     protected $primaryKey = 'id_like';
+    public $timestamps = true;
+    const UPDATED_AT = null; // Disable updated_at
 
     protected $fillable = [
         'id_user',
@@ -19,9 +18,7 @@ class LikeKhotbah extends Model
     ];
 
     protected $casts = [
-        'created_at' => 'datetime',
-        'updated_at' => 'datetime',
-        'deleted_at' => 'datetime'
+        'created_at' => 'datetime'
     ];
 
     // Relasi ke User

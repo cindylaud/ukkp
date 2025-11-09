@@ -5,6 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Kesaksian;
 use App\Models\DoneKhotbah;
 use App\Models\StatusKesaksian;
+use App\Models\LikeKesaksian;
+use App\Models\ReviewKesaksian;
+use App\Models\ShareKesaksian;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -17,40 +20,42 @@ class KesaksianController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Kesaksian::with(['doneKhotbah.khotbah', 'user', 'statusKesaksian']);
+        // Mode tampilan jemaat (list baca) berbeda dengan API JSON
+        $isJson = $request->wantsJson();
 
-        // Filter berdasarkan status
-        if ($request->has('status')) {
-            $query->whereHas('statusKesaksian', function($q) use ($request) {
-                $q->where('nama_status', $request->status);
-            });
+        $query = Kesaksian::with(['user', 'statusKesaksian', 'panduan', 'likes', 'kategoriKesaksian'])
+            ->when($request->filled('kategori'), function ($q) use ($request) {
+                $q->whereHas('kategoriKesaksian', function ($k) use ($request) {
+                    $k->where('nama_kategori', $request->kategori);
+                });
+            })
+            ->when($request->filled('status'), function ($q) use ($request) {
+                $q->whereHas('statusKesaksian', function ($s) use ($request) {
+                    $s->where('nama_status', $request->status);
+                });
+            })
+            ->when($request->filled('q'), function ($q) use ($request) {
+                $term = $request->q;
+                $q->where(function ($w) use ($term) {
+                    $w->where('judul', 'like', "%{$term}%")
+                        ->orWhereHas('panduan', function ($p) use ($term) {
+                            $p->where('kehidupan_sesudah', 'like', "%{$term}%");
+                        });
+                });
+            })
+            ->latest();
+
+        if ($isJson) {
+            return response()->json([
+                'status' => 'success',
+                'data' => $query->paginate($request->integer('per_page', 10))
+            ]);
         }
 
-        // Filter berdasarkan user
-        if ($request->has('user_id')) {
-            $query->where('id_user', $request->user_id);
-        }
+        $kesaksians = $query->take(20)->get();
+        $kategoriList = \App\Models\KategoriKesaksian::orderBy('nama_kategori')->get();
 
-        // Filter berdasarkan khotbah
-        if ($request->has('khotbah_id')) {
-            $query->whereHas('doneKhotbah', function($q) use ($request) {
-                $q->where('id_khotbah', $request->khotbah_id);
-            });
-        }
-
-        // Sorting
-        $sortField = $request->input('sort_by', 'created_at');
-        $sortOrder = $request->input('sort_order', 'desc');
-        $query->orderBy($sortField, $sortOrder);
-
-        // Pagination
-        $perPage = $request->input('per_page', 10);
-        $kesaksians = $query->paginate($perPage);
-
-        return response()->json([
-            'status' => 'success',
-            'data' => $kesaksians
-        ]);
+        return view('jemaat.kesaksian.index', compact('kesaksians', 'kategoriList'));
     }
 
     /**
@@ -58,7 +63,9 @@ class KesaksianController extends Controller
      */
     public function create()
     {
-        //
+        $kategoriList = \App\Models\KategoriKesaksian::orderBy('nama_kategori')->get();
+        // Panduan disediakan via bagian form (kondisi_sebelum, perjumpaan, kehidupan_sesudah)
+        return view('jemaat.kesaksian.create', compact('kategoriList'));
     }
 
     /**
@@ -66,12 +73,23 @@ class KesaksianController extends Controller
      */
     public function store(Request $request)
     {
-        // Validasi input
-        $validator = Validator::make($request->all(), [
-            'id_done_khotbah' => 'required|exists:done_khotbah,id_done_khotbah',
-            'isi_kesaksian' => 'required|string',
-            'tanggal_kesaksian' => 'required|date'
-        ]);
+        $rules = [
+            'judul' => 'required|string|max:100',
+            'id_kategori_kesaksian' => 'required|exists:kategori_kesaksians,id_kategori_kesaksian',
+            'tipe' => 'required|in:bebas,panduan',
+            'is_anonim' => 'sometimes|boolean',
+        ];
+
+        if ($request->tipe === 'bebas') {
+            $rules['isi_kesaksian'] = 'required|string'; // max:500 dihapus
+        } else {
+            $rules['kondisi_sebelum'] = 'required|string';
+            $rules['perjumpaan'] = 'required|string';
+            $rules['kehidupan_sesudah'] = 'required|string';
+        }
+
+
+        $validator = Validator::make($request->all(), $rules);
 
         if ($validator->fails()) {
             return response()->json([
@@ -82,32 +100,47 @@ class KesaksianController extends Controller
         }
 
         try {
-            // Cek apakah user sudah pernah membuat kesaksian untuk khotbah ini
-            $existingKesaksian = Kesaksian::where('id_done_khotbah', $request->id_done_khotbah)
-                ->where('id_user', Auth::id())
-                ->first();
+            // Kesaksian langsung published tanpa perlu approval
+                // Status awal kesaksian: 'Dipublikasikan' (auto-published)
+                $statusDipublikasikan = StatusKesaksian::where('nama_status', 'Dipublikasikan')->first();
 
-            if ($existingKesaksian) {
-                return response()->json([
-                    'status' => 'error',
-                    'message' => 'Anda sudah membuat kesaksian untuk khotbah ini'
-                ], 422);
+            // Create kesaksian with new structure
+            $payload = [
+                'user_id_user' => Auth::id(),
+                'anonim' => $request->is_anonim ? 'yes' : 'no',
+                'kategori_kesaksian_id_kategori' => $request->id_kategori_kesaksian,
+                'judul' => $request->judul,
+                'tipe_penulisan' => $request->tipe,
+                'created_at' => now(), // Set created_at explicitly
+            ];
+                if (\Schema::hasColumn('kesaksians', 'id_status_kesaksian') && $statusDipublikasikan) {
+                    $payload['id_status_kesaksian'] = $statusDipublikasikan->id_status_kesaksian;
             }
+            $kesaksian = Kesaksian::create($payload);
 
-            // Buat record kesaksian baru
-            $kesaksian = new Kesaksian();
-            $kesaksian->id_done_khotbah = $request->id_done_khotbah;
-            $kesaksian->id_user = Auth::id();
-            $kesaksian->isi_kesaksian = $request->isi_kesaksian;
-            $kesaksian->tanggal_kesaksian = $request->tanggal_kesaksian;
-            $kesaksian->id_status_kesaksian = StatusKesaksian::where('nama_status', 'pending')
-                ->first()->id_status_kesaksian;
-            $kesaksian->save();
+            // Always create panduan record
+            if ($request->tipe === 'panduan') {
+                // Panduan mode: fill all three fields
+                \App\Models\KesaksianPanduan::create([
+                    'id_kesaksian' => $kesaksian->id_kesaksian,
+                    'kondisi_sebelum' => $request->kondisi_sebelum,
+                    'perjumpaan' => $request->perjumpaan,
+                    'kehidupan_sesudah' => $request->kehidupan_sesudah,
+                ]);
+            } else {
+                // Bebas mode: only fill kehidupan_sesudah
+                \App\Models\KesaksianPanduan::create([
+                    'id_kesaksian' => $kesaksian->id_kesaksian,
+                    'kondisi_sebelum' => null,
+                    'perjumpaan' => null,
+                    'kehidupan_sesudah' => $request->isi_kesaksian,
+                ]);
+            }
 
             return response()->json([
                 'status' => 'success',
                 'message' => 'Kesaksian berhasil disimpan',
-                'data' => $kesaksian
+                'data' => $kesaksian->load('panduan')
             ], 201);
 
         } catch (\Exception $e) {
@@ -124,19 +157,29 @@ class KesaksianController extends Controller
     public function show(string $id)
     {
         try {
-            $kesaksian = Kesaksian::with(['doneKhotbah.khotbah', 'user', 'statusKesaksian'])
+            $kesaksian = Kesaksian::with(['user', 'statusKesaksian', 'kategoriKesaksian', 'panduan'])
                 ->findOrFail($id);
 
-            return response()->json([
-                'status' => 'success',
-                'data' => $kesaksian
-            ]);
+            // Increment view count (simple approach; can be improved to avoid multiple counts per session)
+            // view_count dihapus sesuai permintaan; tidak lagi diincrement
+
+            if (request()->wantsJson()) {
+                return response()->json([
+                    'status' => 'success',
+                    'data' => $kesaksian
+                ]);
+            }
+
+            return view('jemaat.kesaksian.show', compact('kesaksian'));
 
         } catch (\Exception $e) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Kesaksian tidak ditemukan'
-            ], 404);
+            if (request()->wantsJson()) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Kesaksian tidak ditemukan'
+                ], 404);
+            }
+            abort(404);
         }
     }
 
@@ -171,7 +214,7 @@ class KesaksianController extends Controller
             $kesaksian = Kesaksian::findOrFail($id);
 
             // Cek apakah user adalah pemilik kesaksian
-            if ($kesaksian->id_user !== Auth::id()) {
+            if ($kesaksian->user_id_user !== Auth::id()) {
                 return response()->json([
                     'status' => 'error',
                     'message' => 'Anda tidak memiliki izin untuk mengubah kesaksian ini'
@@ -219,7 +262,7 @@ class KesaksianController extends Controller
             $kesaksian = Kesaksian::findOrFail($id);
 
             // Cek apakah user adalah pemilik kesaksian
-            if ($kesaksian->id_user !== Auth::id()) {
+            if ($kesaksian->user_id_user !== Auth::id()) {
                 return response()->json([
                     'status' => 'error',
                     'message' => 'Anda tidak memiliki izin untuk menghapus kesaksian ini'
@@ -270,7 +313,7 @@ class KesaksianController extends Controller
         try {
             $kesaksian = Kesaksian::findOrFail($id);
             $newStatus = StatusKesaksian::where('nama_status', $request->status)->first();
-            
+
             if (!$newStatus) {
                 return response()->json([
                     'status' => 'error',
@@ -293,6 +336,93 @@ class KesaksianController extends Controller
                 'status' => 'error',
                 'message' => 'Terjadi kesalahan: ' . $e->getMessage()
             ], $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException ? 404 : 500);
+        }
+    }
+
+    // ===== Jemaat interaction endpoints =====
+    public function toggleLike(Kesaksian $kesaksian)
+    {
+        $userId = Auth::id();
+        $existing = LikeKesaksian::where('id_user',$userId)->where('id_kesaksian',$kesaksian->id_kesaksian)->first();
+        if($existing){
+            $existing->delete();
+        } else {
+            LikeKesaksian::create(['id_user'=>$userId,'id_kesaksian'=>$kesaksian->id_kesaksian]);
+        }
+        return response()->json([
+            'status' => 'success',
+            'data'=>[
+                'kesaksian' => $kesaksian->fresh(['user']),
+                'likes_count' => LikeKesaksian::where('id_kesaksian',$kesaksian->id_kesaksian)->count()
+            ]
+        ]);
+    }
+
+    public function report(Kesaksian $kesaksian, Request $request)
+    {
+        $request->validate(['report' => 'required|string|max:255']);
+        // Prevent duplicate report by same user
+        $userId = Auth::id();
+        $already = ReviewKesaksian::where('id_kesaksian', $kesaksian->id_kesaksian)
+            ->where('id_user', $userId)
+            ->whereNotNull('report')
+            ->first();
+        if ($already) {
+            return response()->json(['status' => 'error', 'message' => 'Anda sudah melaporkan kesaksian ini sebelumnya'], 409);
+        }
+        ReviewKesaksian::create([
+            'id_kesaksian' => $kesaksian->id_kesaksian,
+            'id_user' => $userId,
+            'report' => $request->report,
+            'komentar' => $request->komentar
+        ]);
+        $totalReports = ReviewKesaksian::where('id_kesaksian',$kesaksian->id_kesaksian)->whereNotNull('report')->count();
+        if($totalReports >= 3){
+            // escalate: set status to 'Dilaporkan' jika sudah ada 3 laporan
+            $dilaporkan = StatusKesaksian::where('nama_status','Dilaporkan')->first();
+            if($dilaporkan && \Schema::hasColumn('kesaksians', 'id_status_kesaksian')){
+                $kesaksian->id_status_kesaksian = $dilaporkan->id_status_kesaksian;
+                $kesaksian->save();
+            }
+        }
+        return response()->json(['status' => 'success', 'message' => 'Laporan diterima', 'data' => ['total_reports' => $totalReports]]);
+    }
+
+    public function share(Kesaksian $kesaksian)
+    {
+        ShareKesaksian::create([
+            'id_kesaksian' => $kesaksian->id_kesaksian,
+            'id_user' => Auth::id(),
+            'platform' => 'internal'
+        ]);
+        $shares = ShareKesaksian::where('id_kesaksian',$kesaksian->id_kesaksian)->count();
+        return response()->json(['status'=>'success','message'=>'Berhasil dibagikan','data'=>[
+            'kesaksian'=>$kesaksian->fresh(),
+            'shares_count'=>$shares
+        ]]);
+    }
+
+    /**
+     * Generate alias anonim dengan masking username.
+     * Pattern: 2 huruf awal + *** + 2 huruf akhir + ****
+     * Contoh: cindycantik -> ci***ca****
+     */
+    private function generateAnonimAlias(): string
+    {
+        $user = Auth::user();
+        $username = $user->username ?? $user->name ?? 'user';
+        
+        $len = mb_strlen($username);
+        
+        if ($len <= 2) {
+            // Username terlalu pendek, gunakan format berbeda
+            return str_repeat('*', $len) . '****';
+        } elseif ($len <= 4) {
+            // Username pendek (3-4 karakter): 1 huruf awal + *** + 1 huruf akhir + ****
+            return mb_substr($username, 0, 1) . '***' . mb_substr($username, -1) . '****';
+        } else {
+            // Username normal: 2 huruf awal + *** + 2 huruf akhir + ****
+            return mb_substr($username, 0, 2) . '***' . mb_substr($username, -2) . '****';
         }
     }
 }

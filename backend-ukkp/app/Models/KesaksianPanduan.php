@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class KesaksianPanduan extends Model
 {
-    protected $table = 'kesaksian_panduan';
+    protected $table = 'kesaksian_panduans';
     protected $primaryKey = 'id_kesaksian_panduan';
     public $timestamps = false;
 

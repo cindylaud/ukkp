@@ -9,16 +9,32 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Khotbah extends Model
 {
-    protected $table = 'khotbah';
+    protected $table = 'khotbahs';
     protected $primaryKey = 'id_khotbah';
     protected $guarded = [];
+    protected $fillable = ['judul', 'nama_pengkhotbah', 'tanggal_khotbah', 'audio_file', 'transkrip_awal', 'transkrip_final', 'ringkasan_awal', 'ringkasan_final', 'id_status_khotbah', 'estimasi', 'status_highlight'];
+    
+    protected $casts = [
+        'tanggal_khotbah' => 'date',
+    ];
 
-    public function user(): BelongsTo
+    public function getRouteKeyName()
     {
-        return $this->belongsTo(User::class, 'id_user');
+        return 'id_khotbah';
     }
 
+    // Note: khotbahs table doesn't have id_user FK, uses nama_pengkhotbah string instead
+    // public function user(): BelongsTo
+    // {
+    //     return $this->belongsTo(User::class, 'id_user');
+    // }
+
     public function status(): BelongsTo
+    {
+        return $this->belongsTo(StatusKhotbah::class, 'id_status_khotbah');
+    }
+
+    public function statusKhotbah(): BelongsTo
     {
         return $this->belongsTo(StatusKhotbah::class, 'id_status_khotbah');
     }
@@ -38,11 +54,16 @@ class Khotbah extends Model
         return $this->hasMany(BookmarkKhotbah::class, 'id_khotbah');
     }
 
+    public function refleksis(): HasMany
+    {
+        return $this->hasMany(Refleksi::class, 'id_khotbah');
+    }
+
     public function topiks(): BelongsToMany
     {
         return $this->belongsToMany(
             TopikKhotbah::class,
-            'khotbah_topik',
+            'khotbah_topiks',
             'id_khotbah',
             'id_topik_khotbah'
         );
@@ -52,7 +73,7 @@ class Khotbah extends Model
     {
         return $this->belongsToMany(
             AyatReferensi::class,
-            'khotbah_ayat',
+            'ayat_referensi_khotbahs',
             'id_khotbah',
             'id_ayat_referensi'
         );

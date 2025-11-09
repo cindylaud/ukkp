@@ -7,10 +7,10 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void
     {
-        Schema::create('review_kesaksian', function (Blueprint $table) {
+        Schema::create('review_kesaksians', function (Blueprint $table) {
             $table->id('id_review');
-            $table->foreignId('id_kesaksian')->references('id_kesaksian')->on('kesaksian')->onDelete('cascade');
-            $table->foreignId('id_user')->references('id_user')->on('user')->onDelete('cascade');
+            $table->foreignId('id_kesaksian')->references('id_kesaksian')->on('kesaksians')->onDelete('cascade');
+            $table->foreignId('id_user')->constrained(table: 'users', column: 'id_user')->cascadeOnDelete();
             $table->string('report', 255)->nullable();
             $table->text('komentar')->nullable();
             $table->timestamps();
@@ -19,6 +19,6 @@ return new class extends Migration {
 
     public function down(): void
     {
-        Schema::dropIfExists('review_kesaksian');
+        Schema::dropIfExists('review_kesaksians');
     }
 };

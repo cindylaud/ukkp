@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Admin • Daftar Khotbah</title>
+  <style>
+    :root {
+      --gap: 14px;
+      --pad: 12px;
+      --line: #000;
+      --muted: #555
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    html,
+    body {
+      height: 100%
+    }
+
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      margin: 0;
+      background: #fff;
+      color: #111
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none
+    }
+
+    /* Header minimal */
+    header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line)
+    }
+
+    .header-bar {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 8px;
+      align-items: center
+    }
+
+    .header-bar h1 {
+      margin: 0;
+      text-align: center;
+      font-size: 20px;
+      font-weight: 600
+    }
+
+    /* Layout */
+    main {
+      padding: 16px
+    }
+
+    .section {
+      border: 1px solid var(--line);
+      padding: var(--pad);
+      margin-bottom: var(--gap)
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center
+    }
+
+    /* Teks */
+    h2 {
+      margin: 0 0 8px;
+      font-size: 16px
+    }
+
+    small,
+    .muted {
+      color: var(--muted)
+    }
+
+    /* Form & tombol */
+    label {
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px
+    }
+
+    input[type="text"],
+    input[type="date"],
+    select {
+      border: 1px solid var(--line);
+      background: #fff;
+      padding: 8px;
+      font-size: 13px
+    }
+
+    .btn {
+      display: inline-block;
+      border: 1px solid var(--line);
+      background: #fff;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer
+    }
+
+    /* Badge */
+    .badge {
+      border: 1px solid var(--line);
+      padding: 2px 6px;
+      font-size: 11px;
+      white-space: nowrap
+    }
+
+    /* Tabel */
+    .table-wrap {
+      overflow-x: auto
+    }
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      min-width: 900px;
+      font-size: 13px
+    }
+
+    th,
+    td {
+      border: 1px solid var(--line);
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: top
+    }
+
+    thead th {
+      background: #f6f6f6
+    }
+
+    tbody tr:nth-child(even) {
+      background: #fafafa
+    }
+
+    /* Modal via :target */
+    .modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      background: rgba(0, 0, 0, .25);
+      padding: 16px
+    }
+
+    .modal:target {
+      display: block
+    }
+
+    .box {
+      background: #fff;
+      border: 1px solid var(--line);
+      max-width: 1000px;
+      margin: 0 auto;
+      max-height: 92vh;
+      overflow: auto
+    }
+
+    .box header {
+      position: sticky;
+      top: 0;
+      background: #fff;
+      border-bottom: 1px solid var(--line);
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600
+    }
+
+    .box .content {
+      padding: 12px
+    }
+
+    /* Blocks & diff */
+    .textblock {
+      border: 1px solid var(--line);
+      padding: 10px;
+      line-height: 1.5;
+      white-space: pre-wrap
+    }
+
+    .label {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 4px 0 4px
+    }
+
+    .col-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px
+    }
+
+    @media(max-width:900px) {
+      .col-2 {
+        grid-template-columns: 1fr
+      }
+    }
+
+    .diff {
+      border: 1px solid var(--line);
+      padding: 10px;
+      white-space: pre-wrap;
+      line-height: 1.5
+    }
+
+    .ins {
+      background: #e8ffe8
+    }
+
+    .del {
+      text-decoration: line-through;
+      background: #ffecec
+    }
+
+    /* Chips */
+    .chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin: 4px 0
+    }
+
+    .chip {
+      border: 1px solid var(--line);
+      padding: 2px 6px;
+      font-size: 11px
+    }
+
+    /* Utility */
+    .notes {
+      margin: 6px 0 0 18px
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <div class="header-bar">
+      <a class="btn" href="admin_dashboard.html">← Dashboard</a>
+      <h1>Daftar Khotbah</h1>
+      <a class="btn" href="admin_unggah_khotbah.html">+ Unggah Baru</a>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- Filter -->
+    <section class="section">
+      <h2>Filter</h2>
+      <form class="row" action="#" method="get">
+        <label>Keyword
+          <input type="text" name="q" placeholder="Judul / pengkhotbah / ayat">
+        </label>
+        <label>Status
+          <select name="status">
+            <option value="">Semua</option>
+            <option>diperiksa gembala</option>
+            <option>revisi</option>
+            <option>disetujui gembala</option>
+            <option>publish</option>
+          </select>
+        </label>
+        <label>Dari
+          <input type="date" name="from">
+        </label>
+        <label>Sampai
+          <input type="date" name="to">
+        </label>
+        <button class="btn" type="submit">Terapkan</button>
+        <a class="btn" href="admin_khotbah.html">Reset</a>
+      </form>
+    </section>
+
+    <!-- Tabel daftar -->
+    <section class="section">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Judul</th>
+              <th>Pengkhotbah</th>
+              <th>Topik</th>
+              <th>Tanggal</th>
+              <th>Status</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Status: revisi -->
+            <tr>
+              <td>Kehendak Bapa</td>
+              <td>Pdt. Andi Santoso</td>
+              <td>Pengampunan</td>
+              <td>2025-09-10</td>
+              <td><span class="badge">revisi</span></td>
+              <td class="row"><a class="btn" href="#revisi1">Lihat Revisi</a></td>
+            </tr>
+            <!-- Status: diperiksa gembala -->
+            <tr>
+              <td>Kasih Seorang Bapa</td>
+              <td>Pdt. Andi Santoso</td>
+              <td>Kasih</td>
+              <td>2025-09-14</td>
+              <td><span class="badge">diperiksa gembala</span></td>
+              <td class="row"><a class="btn" href="#detail2">Detail</a></td>
+            </tr>
+            <!-- Status: disetujui gembala -->
+            <tr>
+              <td>Domba yang Hilang</td>
+              <td>Pdt. Budi Hartono</td>
+              <td>Pemulihan</td>
+              <td>2025-09-07</td>
+              <td><span class="badge">disetujui gembala</span></td>
+              <td class="row"><a class="btn" href="#detail3">Detail</a></td>
+            </tr>
+            <!-- Status: publish -->
+            <tr>
+              <td>Pengharapan Sejati</td>
+              <td>Pdt. Daniel Prasetyo</td>
+              <td>Pengharapan</td>
+              <td>2025-08-31</td>
+              <td><span class="badge">publish</span></td>
+              <td class="row"><a class="btn" href="#detail4">Detail</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========= MODALS ========= -->
+
+  <!-- REVISI 1: menampilkan hasil edit gembala (sebelum vs sesudah) -->
+  <div class="modal" id="revisi1">
+    <div class="box">
+      <header>
+        <span>Revisi Gembala — Kehendak Bapa</span>
+        <a class="btn" href="#">Tutup</a>
+      </header>
+      <div class="content">
+
+        <div class="chips">
+          <span class="chip">Oleh: Pdt. Andi • 2025-09-10 14:22</span>
+        </div>
+
+        <!-- TRANSKRIP -->
+        <h3 class="label" style="margin-top:8px">Transkrip (STT)</h3>
+        <div class="col-2">
+          <section>
+            <div class="label">Sebelum (Admin)</div>
+            <div class="diff">
+              Gembala yang baik <span class="del">menjaga</span> domba-dombanya…
+              Ia <span class="del">akan</span> mencari satu yang hilang,
+              meski <span class="del">sembilan puluh sembilan</span> sudah aman.
+            </div>
+          </section>
+          <section>
+            <div class="label">Sesudah (Gembala)</div>
+            <div class="diff">
+              Gembala yang baik <span class="ins">memelihara</span> domba-dombanya…
+              Ia <span class="ins">tetap</span> mencari satu yang hilang,
+              meski <span class="ins">99</span> sudah aman.
+            </div>
+          </section>
+        </div>
+
+        <!-- RINGKASAN -->
+        <h3 class="label" style="margin-top:10px">Ringkasan</h3>
+        <div class="col-2">
+          <section>
+            <div class="label">Sebelum (Admin)</div>
+            <div class="diff">1) Allah mencari yang hilang.
+              2) Kita merasakan kasih Bapa.
+              3) Respon iman membawa pemulihan.</div>
+          </section>
+          <section>
+            <div class="label">Sesudah (Gembala)</div>
+            <div class="diff">1) Allah mencari yang hilang.
+              2) <span class="ins">Kita dipanggil mengampuni sebagaimana Bapa lebih dulu mengampuni; pengampunan aktif
+                menjadi inti pesan khotbah.</span>
+              3) Respon iman membawa pemulihan.</div>
+          </section>
+        </div>
+
+        <!-- AYAT -->
+        <h3 class="label" style="margin-top:10px">Ayat Referensi</h3>
+        <div class="col-2">
+          <section>
+            <div class="label">Sebelum</div>
+            <div class="diff">Lukas 15:4–7</div>
+          </section>
+          <section>
+            <div class="label">Sesudah</div>
+            <div class="diff">Lukas 15:4–7; <span class="ins">Yohanes 10:11</span></div>
+          </section>
+        </div>
+
+        <!-- Catatan -->
+        <h3 class="label" style="margin-top:10px">Catatan Gembala</h3>
+        <ul class="notes">
+          <li>Tekankan “pengampunan aktif” di ringkasan paragraf 2.</li>
+          <li>Tambahkan Yoh 10:11 untuk metafora Gembala yang baik.</li>
+          <li>Standarkan ejaan & angka (pakai “99”).</li>
+        </ul>
+
+        <div class="row" style="margin-top:10px">
+          <a class="btn" href="admin_unggah_khotbah.html">Terima & Terapkan di Editor</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DETAIL 2 (diperiksa gembala) -->
+  <div class="modal" id="detail2">
+    <div class="box">
+      <header><span>Kasih Seorang Bapa — Detail</span><a class="btn" href="#">Tutup</a></header>
+      <div class="content">
+        <p><b>Status:</b> <span class="badge">diperiksa gembala</span></p>
+        <p><b>Pengkhotbah:</b> Pdt. Andi Santoso</p>
+        <p><b>Topik:</b> Kasih</p>
+        <p><b>Tanggal:</b> 2025-09-14</p>
+        <p><b>Ayat:</b> Lukas 15:4–7</p>
+        <h3 class="label">Transkrip</h3>
+        <div class="textblock">…</div>
+        <h3 class="label" style="margin-top:8px">Ringkasan</h3>
+        <div class="textblock">…</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DETAIL 3 (disetujui gembala) -->
+  <div class="modal" id="detail3">
+    <div class="box">
+      <header><span>Domba yang Hilang — Detail</span><a class="btn" href="#">Tutup</a></header>
+      <div class="content">
+        <p><b>Status:</b> <span class="badge">disetujui gembala</span></p>
+        <p><b>Pengkhotbah:</b> Pdt. Budi Hartono</p>
+        <p><b>Topik:</b> Pemulihan</p>
+        <p><b>Tanggal:</b> 2025-09-07</p>
+        <p><b>Ayat:</b> Lukas 15:4–7</p>
+        <h3 class="label">Transkrip</h3>
+        <div class="textblock">…</div>
+        <h3 class="label" style="margin-top:8px">Ringkasan</h3>
+        <div class="textblock">…</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DETAIL 4 (publish) -->
+  <div class="modal" id="detail4">
+    <div class="box">
+      <header><span>Pengharapan Sejati — Detail</span><a class="btn" href="#">Tutup</a></header>
+      <div class="content">
+        <p><b>Status:</b> <span class="badge">publish</span></p>
+        <p><b>Pengkhotbah:</b> Pdt. Daniel Prasetyo</p>
+        <p><b>Topik:</b> Pengharapan</p>
+        <p><b>Tanggal:</b> 2025-08-31</p>
+        <p><b>Ayat:</b> Roma 5:1–5</p>
+        <h3 class="label">Transkrip</h3>
+        <div class="textblock">…</div>
+        <h3 class="label" style="margin-top:8px">Ringkasan</h3>
+        <div class="textblock">…</div>
+      </div>
+    </div>
+  </div>
+
+</body>
+
+</html>

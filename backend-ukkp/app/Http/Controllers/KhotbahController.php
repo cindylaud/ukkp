@@ -32,7 +32,7 @@ class KhotbahController extends Controller
     public function createTopic(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'nama_topik' => 'required|string|max:100|unique:topik_khotbah,nama_topik'
+            'nama_topik' => 'required|string|max:100|unique:topik_khotbahs,nama_topik'
         ]);
 
         if ($validator->fails()) {
@@ -60,7 +60,7 @@ class KhotbahController extends Controller
     public function updateTopic(Request $request, string $id)
     {
         $validator = Validator::make($request->all(), [
-            'nama_topik' => 'required|string|max:100|unique:topik_khotbah,nama_topik,' . $id . ',id_topik_khotbah'
+            'nama_topik' => 'required|string|max:100|unique:topik_khotbahs,nama_topik,' . $id . ',id_topik_khotbah'
         ]);
 
         if ($validator->fails()) {
@@ -182,7 +182,7 @@ class KhotbahController extends Controller
             'audio_file' => 'required|file|mimes:mp3,wav|max:51200', // max 50MB
             'tanggal' => 'required|date',
             'topik_khotbah' => 'required|array',
-            'topik_khotbah.*' => 'exists:topik_khotbah,id_topik_khotbah',
+            'topik_khotbah.*' => 'exists:topik_khotbahs,id_topik_khotbah',
             'ayat_referensi' => 'required|array',
             'ayat_referensi.*.kitab' => 'required|string',
             'ayat_referensi.*.pasal' => 'required|string',
@@ -280,5 +280,145 @@ class KhotbahController extends Controller
     public function destroy(string $id)
     {
         //
+    }
+
+    /**
+     * Toggle like on khotbah
+     */
+    public function toggleLike(Khotbah $khotbah)
+    {
+        $user = Auth::user();
+        $like = $user->likeKhotbahs()->where('id_khotbah', $khotbah->id_khotbah)->first();
+
+        if ($like) {
+            $like->delete();
+            $isLiked = false;
+            $message = 'Khotbah dihapus dari suka';
+        } else {
+            $user->likeKhotbahs()->create([
+                'id_khotbah' => $khotbah->id_khotbah,
+            ]);
+            $isLiked = true;
+            $message = 'Khotbah ditambahkan ke suka';
+        }
+
+        if (request()->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'is_liked' => $isLiked,
+                'message' => $message
+            ]);
+        }
+
+        return back()->with('success', $message);
+    }
+
+    /**
+     * Toggle bookmark on khotbah
+     */
+    public function toggleBookmark(Khotbah $khotbah)
+    {
+        $user = Auth::user();
+        $bookmark = $user->bookmarkKhotbahs()->where('id_khotbah', $khotbah->id_khotbah)->first();
+
+        if ($bookmark) {
+            $bookmark->delete();
+            $isBookmarked = false;
+            $message = 'Khotbah dihapus dari simpanan';
+        } else {
+            $user->bookmarkKhotbahs()->create([
+                'id_khotbah' => $khotbah->id_khotbah,
+            ]);
+            $isBookmarked = true;
+            $message = 'Khotbah disimpan';
+        }
+
+        if (request()->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'is_bookmarked' => $isBookmarked,
+                'message' => $message
+            ]);
+        }
+
+        return back()->with('success', $message);
+    }
+
+    /**
+     * Mark khotbah as done
+     */
+    public function markAsDone(Khotbah $khotbah)
+    {
+        $user = Auth::user();
+        // Ambil sesi membaca terbaru yang belum selesai
+        $openSession = $user->doneKhotbahs()
+            ->where('khotbah_id_khotbah', $khotbah->id_khotbah)
+            ->whereNull('selesai')
+            ->latest('mulai')
+            ->first();
+
+        if ($openSession) {
+            // Tutup sesi dengan waktu selesai & durasi
+            $openSession->selesai = now();
+            if ($openSession->mulai) {
+                $openSession->durasi = max(1, $openSession->mulai->diffInMinutes($openSession->selesai));
+            }
+            $openSession->save();
+            $isDone = true;
+            
+            // Format pesan dengan 3 kondisi: lebih cepat, pas, lebih lama
+            if (!empty($khotbah->estimasi)) {
+                $durasi = $openSession->durasi;
+                $estimasi = $khotbah->estimasi;
+                
+                if ($durasi < $estimasi) {
+                    // Lebih cepat
+                    $selisih = $estimasi - $durasi;
+                    $message = "Kamu menyelesaikan bacaan ini dalam {$durasi} menit ✨ Itu {$selisih} menit lebih cepat dari estimasi. Ambil waktu sejenak untuk merenungkan pesannya ya 💭";
+                } elseif ($durasi == $estimasi) {
+                    // Pas
+                    $message = "Kamu menyelesaikan bacaan ini dalam {$durasi} menit 🙌 Pas banget sama estimasi. Kiranya pesannya menguatkanmu 💛";
+                } else {
+                    // Lebih lama
+                    $selisih = $durasi - $estimasi;
+                    $message = "Kamu menyelesaikan bacaan ini dalam {$durasi} menit 🌿 Lebih lama {$selisih} menit dari estimasi. Terima kasih sudah meluangkan waktu untuk menyelami firman 💭";
+                }
+            } else {
+                $message = "Khotbah ditandai selesai. Durasi membaca: {$openSession->durasi} menit.";
+            }
+        } else {
+            // Jika sudah pernah selesai, toggle untuk menghapus session terakhir selesai
+            $lastFinished = $user->doneKhotbahs()
+                ->where('khotbah_id_khotbah', $khotbah->id_khotbah)
+                ->whereNotNull('selesai')
+                ->latest('selesai')
+                ->first();
+
+            if ($lastFinished) {
+                $lastFinished->delete();
+                $isDone = false;
+                $message = 'Status selesai dibatalkan';
+            } else {
+                // Tidak ada sesi terbuka maupun selesai -> buat sesi baru & langsung tutup (quick mark)
+                $new = $user->doneKhotbahs()->create([
+                    'khotbah_id_khotbah' => $khotbah->id_khotbah,
+                    'mulai' => now(),
+                    'selesai' => now(),
+                    'durasi' => 1,
+                ]);
+                $isDone = true;
+                $message = 'Khotbah ditandai selesai.';
+            }
+        }
+
+        if (request()->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'is_done' => $isDone,
+                'message' => $message
+            ]);
+        }
+
+        return back()->with('success', $message);
     }
 }

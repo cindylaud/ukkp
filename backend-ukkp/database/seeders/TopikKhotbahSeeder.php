@@ -23,7 +23,7 @@ class TopikKhotbahSeeder extends Seeder
         ];
 
         foreach ($topics as $t) {
-            DB::table('topik_khotbah')->updateOrInsert(
+            DB::table('topik_khotbahs')->updateOrInsert(
                 ['id_topik_khotbah' => $t['id_topik_khotbah']],
                 $t
             );
