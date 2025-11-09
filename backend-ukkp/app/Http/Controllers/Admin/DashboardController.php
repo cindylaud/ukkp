@@ -15,15 +15,12 @@ class DashboardController extends Controller
         $totalKhotbah = Khotbah::count();
         $totalKesaksian = Kesaksian::count();
         $totalJemaat = User::where('role', 'jemaat')->count();
-        $kesaksianPending = Kesaksian::where('status', 'pending')->count();
 
-        $recentKhotbah = Khotbah::with('statusKhotbah')
-            ->orderBy('created_at', 'desc')
+        $recentKhotbah = Khotbah::orderBy('created_at', 'desc')
             ->take(5)
             ->get();
 
-        $pendingKesaksian = Kesaksian::with(['user', 'doneKhotbah.khotbah'])
-            ->where('status', 'pending')
+        $recentKesaksian = Kesaksian::with(['user', 'doneKhotbah.khotbah'])
             ->orderBy('created_at', 'desc')
             ->take(5)
             ->get();
@@ -32,9 +29,8 @@ class DashboardController extends Controller
             'totalKhotbah',
             'totalKesaksian',
             'totalJemaat',
-            'kesaksianPending',
             'recentKhotbah',
-            'pendingKesaksian'
+            'recentKesaksian'
         ));
     }
 }

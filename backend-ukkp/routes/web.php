@@ -1,36 +1,114 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Admin\DashboardController;
-use App\Http\Controllers\Admin\AuthController;
-use App\Http\Controllers\Admin\KhotbahController;
-use App\Http\Controllers\Admin\KesaksianController;
-use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\KhotbahController;
+use App\Http\Controllers\Jemaat\KhotbahWebController;
+use App\Http\Controllers\Jemaat\RefleksiWebController as JemaatRefleksiWebController;
+use App\Http\Controllers\Jemaat\BookmarkWebController as JemaatBookmarkWebController;
+use App\Http\Controllers\KesaksianController;
+use App\Http\Controllers\UserController;
+use App\Http\Controllers\RefleksiController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Admin\AdminKhotbahController;
+use App\Http\Controllers\Admin\AdminKesaksianController;
+use App\Http\Controllers\Admin\AdminUserController;
 
+// Public Routes
 Route::get('/', function () {
-    return view('welcome');
+    if (auth()->check()) {
+        $user = auth()->user();
+        if ($user->role === 'admin') return redirect()->route('admin.dashboard');
+        if ($user->role === 'gembala') return redirect()->route('gembala.dashboard');
+        return redirect()->route('jemaat.dashboard');
+    }
+    return redirect()->route('login');
+})->name('home');
+
+// Authentication Routes
+Route::middleware('guest')->group(function () {
+    Route::get('login', [AuthController::class, 'showLoginForm'])->name('login');
+    Route::post('login', [AuthController::class, 'login'])->name('login.submit');
+    Route::get('register', [AuthController::class, 'showRegisterForm'])->name('register');
+    Route::post('register', [AuthController::class, 'register'])->name('register.submit');
+});
+
+// Protected Routes (Jemaat)
+Route::middleware('auth')->group(function () {
+    // User Profile & Settings
+    Route::get('profile', [UserController::class, 'show'])->name('profile.show');
+    Route::put('profile', [UserController::class, 'update'])->name('profile.update');
+    Route::post('logout', [AuthController::class, 'logout'])->name('logout');
+
+    // Khotbah Routes (Jemaat-facing views + actions)
+    Route::prefix('khotbah')->name('khotbah.')->group(function () {
+        // Views
+        Route::get('/', [KhotbahWebController::class, 'index'])->name('index');
+        Route::get('/{khotbah}', [KhotbahWebController::class, 'show'])->name('show');
+        // Actions
+        Route::post('/{khotbah}/like', [KhotbahController::class, 'toggleLike'])->name('like');
+        Route::post('/{khotbah}/bookmark', [KhotbahController::class, 'toggleBookmark'])->name('bookmark');
+        Route::post('/{khotbah}/done', [KhotbahController::class, 'markAsDone'])->name('done');
+        // Refleksi actions
+        Route::post('/{khotbah}/refleksi', [RefleksiController::class, 'store'])->name('refleksi.store');
+        Route::delete('/{khotbah}/refleksi/{refleksi}', [RefleksiController::class, 'destroy'])->name('refleksi.destroy');
+    });
+
+    // Jemaat: Refleksi list & Bookmarks list
+    Route::get('refleksi-saya', [JemaatRefleksiWebController::class, 'index'])->name('jemaat.refleksi.index');
+    Route::get('bookmark', [JemaatBookmarkWebController::class, 'index'])->name('jemaat.bookmarks.index');
+
+    // Kesaksian Routes
+    Route::prefix('kesaksian')->name('kesaksian.')->group(function () {
+        Route::get('/', [KesaksianController::class, 'index'])->name('index');
+        Route::get('/create', [KesaksianController::class, 'create'])->name('create');
+        Route::post('/', [KesaksianController::class, 'store'])->name('store');
+        Route::get('/{kesaksian}', [KesaksianController::class, 'show'])->name('show');
+        Route::post('/{kesaksian}/like', [KesaksianController::class, 'toggleLike'])->name('like');
+        Route::post('/{kesaksian}/comment', [KesaksianController::class, 'storeComment'])->name('comment');
+        Route::post('/{kesaksian}/share', [KesaksianController::class, 'share'])->name('share');
+        Route::post('/{kesaksian}/report', [KesaksianController::class, 'report'])->name('report');
+    });
 });
 
 // Admin Routes
 Route::prefix('admin')->name('admin.')->group(function () {
-    // Guest routes (login, etc)
+    // Admin Authentication
     Route::middleware('guest')->group(function () {
-        Route::get('login', [AuthController::class, 'showLoginForm'])->name('login');
-        Route::post('login', [AuthController::class, 'login']);
+        Route::get('login', [AuthController::class, 'adminLogin'])->name('login');
+        Route::post('login', [AuthController::class, 'processAdminLogin'])->name('login.process');
     });
 
-    // Protected admin routes
-    Route::middleware('auth')->group(function () {
-        Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    // Protected Admin Routes
+    Route::middleware(['auth', 'roles:admin'])->group(function () {
+        Route::get('dashboard', [DashboardController::class, 'admin'])->name('dashboard');
         Route::post('logout', [AuthController::class, 'logout'])->name('logout');
 
-        // Khotbah routes
-        Route::resource('khotbah', KhotbahController::class);
+        // Admin Khotbah Management
+        Route::resource('khotbah', AdminKhotbahController::class);
+        Route::post('khotbah/{khotbah}/validate', [AdminKhotbahController::class, 'validate'])->name('khotbah.validate');
+        Route::post('khotbah/{khotbah}/publish', [AdminKhotbahController::class, 'publish'])->name('khotbah.publish');
         
-        // Kesaksian routes
-        Route::resource('kesaksian', KesaksianController::class);
+        // API endpoints for ayat referensi
+        Route::get('api/ayat/pasal/{kitab}', [AdminKhotbahController::class, 'getPasal'])->name('api.ayat.pasal');
+        Route::get('api/ayat/ayat/{kitab}/{pasal}', [AdminKhotbahController::class, 'getAyat'])->name('api.ayat.ayat');
         
-        // User management routes
-        Route::resource('users', UserController::class);
+        // Admin Kesaksian Management
+        Route::resource('kesaksian', AdminKesaksianController::class);
+        Route::get('kesaksian/reports', [AdminKesaksianController::class, 'reports'])->name('kesaksian.reports');
+        Route::post('kesaksian/{kesaksian}/moderate', [AdminKesaksianController::class, 'moderate'])->name('kesaksian.moderate');
+        
+        // Admin User Management
+        Route::resource('users', AdminUserController::class);
     });
+});
+
+// Gembala Routes
+Route::middleware(['auth', 'roles:gembala'])->group(function () {
+    Route::get('/gembala/dashboard', [DashboardController::class, 'gembala'])->name('gembala.dashboard');
+});
+
+// Jemaat Routes
+Route::middleware(['auth', 'roles:jemaat,admin,gembala'])->group(function () {
+    Route::get('/jemaat/dashboard', [DashboardController::class, 'jemaat'])->name('jemaat.dashboard');
 });

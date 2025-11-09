@@ -11,9 +11,10 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('kategori_kesaksian', function (Blueprint $table) {
-            $table->id();
-            $table->timestamps();
+        Schema::table('like_khotbahs', function (Blueprint $table) {
+            if (Schema::hasColumn('like_khotbahs', 'deleted_at')) {
+                $table->dropColumn('deleted_at');
+            }
         });
     }
 
@@ -22,6 +23,8 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('kategori_kesaksian');
+        Schema::table('like_khotbahs', function (Blueprint $table) {
+            $table->softDeletes();
+        });
     }
 };

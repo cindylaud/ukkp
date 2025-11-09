@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void
     {
-        Schema::create('kategori_kesaksian', function (Blueprint $table) {
+        Schema::create('kategori_kesaksians', function (Blueprint $table) {
             $table->id('id_kategori_kesaksian');
             $table->string('nama_kategori', 100);
         });
@@ -15,6 +15,6 @@ return new class extends Migration {
 
     public function down(): void
     {
-        Schema::dropIfExists('kategori_kesaksian');
+        Schema::dropIfExists('kategori_kesaksians');
     }
 };

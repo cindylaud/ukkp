@@ -1,0 +1,123 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+
+class AdminUserController extends Controller
+{
+    /**
+     * Display a listing of users
+     */
+    public function index(Request $request)
+    {
+        $query = User::query();
+
+        // Filter by role
+        if ($request->has('role') && $request->role) {
+            $query->where('role', $request->role);
+        }
+
+        // Search by name or email
+        if ($request->has('search') && $request->search) {
+            $search = $request->search;
+            $query->where(function($q) use ($search) {
+                $q->where('nama', 'like', "%{$search}%")
+                  ->orWhere('email', 'like', "%{$search}%")
+                  ->orWhere('username', 'like', "%{$search}%");
+            });
+        }
+
+        $users = $query->orderBy('nama')->paginate(15);
+        
+        // Append query params to pagination links
+        $users->appends($request->all());
+        
+        return view('admin.users.index', compact('users'));
+    }
+
+    /**
+     * Show create user form
+     */
+    public function create()
+    {
+        return view('admin.users.create');
+    }
+
+    /**
+     * Store a new user
+     */
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'nama' => 'required|string|max:255',
+            'email' => 'required|string|email|max:255|unique:users',
+            'username' => 'required|string|max:50|unique:users',
+            'password' => 'required|string|min:8|confirmed',
+            'no_telp' => 'required|string|max:45',
+            'role' => 'required|in:jemaat,gembala,admin'
+        ]);
+
+        $validated['password'] = Hash::make($validated['password']);
+        
+        User::create($validated);
+
+        return redirect()->route('admin.users.index')
+            ->with('success', 'User berhasil dibuat');
+    }
+
+    /**
+     * Show user details
+     */
+    public function show(User $user)
+    {
+        return view('admin.users.show', compact('user'));
+    }
+
+    /**
+     * Show edit user form
+     */
+    public function edit(User $user)
+    {
+        return view('admin.users.edit', compact('user'));
+    }
+
+    /**
+     * Update user
+     */
+    public function update(Request $request, User $user)
+    {
+        $validated = $request->validate([
+            'nama' => 'required|string|max:255',
+            'email' => "required|string|email|max:255|unique:users,email,{$user->id_user}",
+            'username' => "required|string|max:50|unique:users,username,{$user->id_user}",
+            'password' => 'nullable|string|min:8|confirmed',
+            'no_telp' => 'required|string|max:45',
+            'role' => 'required|in:jemaat,gembala,admin'
+        ]);
+
+        if (isset($validated['password']) && $validated['password']) {
+            $validated['password'] = Hash::make($validated['password']);
+        } else {
+            unset($validated['password']);
+        }
+
+        $user->update($validated);
+
+        return redirect()->route('admin.users.show', $user->id_user)
+            ->with('success', 'User berhasil diperbarui');
+    }
+
+    /**
+     * Delete user
+     */
+    public function destroy(User $user)
+    {
+        $user->delete();
+        return redirect()->route('admin.users.index')
+            ->with('success', 'User berhasil dihapus');
+    }
+}

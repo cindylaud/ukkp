@@ -1,0 +1,62 @@
+<?php
+
+namespace App\Http\Controllers\Jemaat;
+
+use App\Http\Controllers\Controller;
+use App\Models\Khotbah;
+use App\Models\TopikKhotbah;
+use Illuminate\Http\Request;
+
+class KhotbahWebController extends Controller
+{
+    public function index(Request $request)
+    {
+        $query = Khotbah::with(['topiks', 'ayatReferensis', 'statusKhotbah'])
+            ->whereHas('statusKhotbah', function($q) {
+                $q->where('nama_status', 'Dipublikasikan');
+            });
+
+        if ($request->filled('topik')) {
+            $query->whereHas('topiks', function($q) use ($request) {
+                $q->where('id_topik_khotbah', $request->topik);
+            });
+        }
+        if ($request->filled('pengkhotbah')) {
+            $query->where('nama_pengkhotbah', 'like', '%' . $request->pengkhotbah . '%');
+        }
+        if ($request->filled('tanggal')) {
+            $query->whereDate('tanggal_khotbah', $request->tanggal);
+        }
+
+        $khotbahs = $query->orderBy('tanggal_khotbah', 'desc')->paginate(9)->withQueryString();
+        $topiks = TopikKhotbah::orderBy('nama_topik')->get();
+
+        return view('jemaat.khotbah.index', compact('khotbahs', 'topiks'));
+    }
+
+    public function show(Khotbah $khotbah)
+    {
+        $khotbah->load(['topiks', 'ayatReferensis']);
+
+        // Catat waktu mulai membaca untuk user yang sedang login
+        $user = auth()->user();
+        if ($user) {
+            // Cek apakah ada sesi membaca yang belum selesai
+            $openSession = $user->doneKhotbahs()
+                ->where('khotbah_id_khotbah', $khotbah->id_khotbah)
+                ->whereNull('selesai')
+                ->latest('mulai')
+                ->first();
+
+            // Jika belum ada, buat sesi baru
+            if (!$openSession) {
+                $user->doneKhotbahs()->create([
+                    'khotbah_id_khotbah' => $khotbah->id_khotbah,
+                    'mulai' => now(),
+                ]);
+            }
+        }
+
+        return view('jemaat.khotbah.show', compact('khotbah'));
+    }
+}

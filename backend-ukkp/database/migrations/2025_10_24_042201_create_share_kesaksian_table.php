@@ -7,16 +7,16 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void
     {
-        Schema::create('share_kesaksian', function (Blueprint $table) {
+        Schema::create('share_kesaksians', function (Blueprint $table) {
             $table->id('id_share');
-            $table->foreignId('id_user')->references('id_user')->on('user')->onDelete('cascade');
-            $table->foreignId('id_kesaksian')->references('id_kesaksian')->on('kesaksian')->onDelete('cascade');
+            $table->foreignId('id_user')->constrained(table: 'users', column: 'id_user')->cascadeOnDelete();
+            $table->foreignId('id_kesaksian')->references('id_kesaksian')->on('kesaksians')->onDelete('cascade');
             $table->timestamp('tanggal_share')->useCurrent();
         });
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('share_kesaksian');
+        Schema::dropIfExists('share_kesaksians');
     }
 };

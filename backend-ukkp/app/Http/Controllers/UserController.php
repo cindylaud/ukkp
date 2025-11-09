@@ -110,12 +110,14 @@ class UserController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(Request $request, string $id)
+    public function show(Request $request, ?string $id = null)
     {
-        // Cek apakah user yang request adalah admin/gembala atau user itu sendiri
-        if (!$request->user()->isAdmin() && 
-            !$request->user()->isGembala() && 
-            $request->user()->id_user != $id) {
+        // User bisa lihat profile sendiri, admin dan gembala bisa lihat semua
+        if ($id === null) {
+            $id = $request->user()->id_user;
+        }
+
+        if (!$request->user()->isAdmin() && !$request->user()->isGembala() && $request->user()->id_user != $id) {
             return response()->json([
                 'status' => 'error',
                 'message' => 'Unauthorized'
@@ -125,7 +127,36 @@ class UserController extends Controller
         try {
             $user = User::findOrFail($id);
 
-            // Load relasi yang relevan
+            // Selalu render profile view untuk jemaat (bukan JSON) agar tidak kosong
+            if ($user->isJemaat() && !$request->wantsJson()) {
+                // Load relasi khotbah via like/bookmark/done (gunakan 'topiks')
+                $user->load([
+                    'likeKhotbahs.khotbah.topiks',
+                    'bookmarkKhotbahs.khotbah.topiks',
+                    'doneKhotbahs.khotbah.topiks',
+                    'kesaksians.statusKesaksian',
+                    'likeKesaksians.kesaksian.user',
+                    'laporanKesaksians.kesaksian.user',
+                    'refleksis.khotbah'
+                ]);
+
+                $stats = [
+                    'total_khotbah_disukai' => $user->likeKhotbahs->count(),
+                    'total_khotbah_bookmark' => $user->bookmarkKhotbahs->count(),
+                    'total_khotbah_selesai' => $user->doneKhotbahs->count(),
+                    'total_kesaksian_ditulis' => $user->kesaksians->count(),
+                    'total_kesaksian_disukai' => $user->likeKesaksians->count(),
+                    'total_kesaksian_dilaporkan' => $user->laporanKesaksians->count(),
+                    'total_refleksi' => $user->refleksis->count(),
+                ];
+
+                return view('jemaat.profile.show', [
+                    'user' => $user,
+                    'stats' => $stats
+                ]);
+            }
+
+            // Load relasi yang relevan untuk API
             $user->load([
                 'khotbahs',
                 'doneKhotbahs',

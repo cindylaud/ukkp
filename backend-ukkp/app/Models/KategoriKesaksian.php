@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class KategoriKesaksian extends Model
 {
-    protected $table = 'kategori_kesaksian';
+    protected $table = 'kategori_kesaksians';
     protected $primaryKey = 'id_kategori_kesaksian';
     public $timestamps = false;
 

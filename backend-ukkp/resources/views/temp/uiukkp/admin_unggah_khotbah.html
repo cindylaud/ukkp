@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Admin • Unggah Khotbah</title>
+  <style>
+    :root {
+      --gap: 14px;
+      --pad: 12px;
+      --line: #000;
+      --muted: #555
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    html,
+    body {
+      height: 100%
+    }
+
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      margin: 0;
+      background: #fff;
+      color: #111
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none
+    }
+
+    /* Header minimal */
+    header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line)
+    }
+
+    .header-bar {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 8px;
+      align-items: center
+    }
+
+    .header-bar h1 {
+      margin: 0;
+      text-align: center;
+      font-size: 20px;
+      font-weight: 600
+    }
+
+    /* Layout */
+    main {
+      padding: 16px
+    }
+
+    .section {
+      border: 1px solid var(--line);
+      padding: var(--pad);
+      margin-bottom: var(--gap)
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center
+    }
+
+    /* Teks & form */
+    h2 {
+      margin: 0 0 8px;
+      font-size: 16px
+    }
+
+    small,
+    .muted {
+      color: var(--muted)
+    }
+
+    label {
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px
+    }
+
+    input[type="text"],
+    input[type="date"],
+    select,
+    textarea {
+      border: 1px solid var(--line);
+      background: #fff;
+      padding: 8px;
+      font-size: 13px;
+      width: 100%;
+    }
+
+    textarea {
+      min-height: 180px
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-block;
+      border: 1px solid var(--line);
+      background: #fff;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer
+    }
+
+    /* Filebar */
+    .visually-hidden {
+      position: absolute;
+      left: -9999px;
+      width: 1px;
+      height: 1px;
+      overflow: hidden
+    }
+
+    .filebar {
+      display: flex;
+      align-items: center;
+      border: 1px solid var(--line);
+      background: #fff
+    }
+
+    .filebar .pick,
+    .filebar .submit {
+      border: 0;
+      border-left: 1px solid var(--line);
+      padding: 8px 12px;
+      background: #fff;
+      cursor: pointer
+    }
+
+    .filebar .pick {
+      border-left: 0
+    }
+
+    .filebar .name {
+      flex: 1;
+      padding: 8px 10px;
+      min-height: 36px;
+      display: flex;
+      align-items: center
+    }
+
+    /* Grid */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--gap)
+    }
+
+    @media(max-width:900px) {
+      .grid-2 {
+        grid-template-columns: 1fr
+      }
+    }
+
+    /* Modal via :target */
+    .modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      background: rgba(0, 0, 0, .25);
+      padding: 16px
+    }
+
+    .modal:target {
+      display: block
+    }
+
+    .box {
+      background: #fff;
+      border: 1px solid var(--line);
+      max-width: 1000px;
+      margin: 0 auto;
+      max-height: 92vh;
+      overflow: auto
+    }
+
+    .box header {
+      position: sticky;
+      top: 0;
+      background: #fff;
+      border-bottom: 1px solid var(--line);
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600
+    }
+
+    .box .content {
+      padding: 12px
+    }
+
+    .hr {
+      border-top: 1px solid var(--line);
+      margin: 10px 0
+    }
+
+    .help {
+      font-size: 12px;
+      color: var(--muted)
+    }
+
+    .badge {
+      border: 1px solid var(--line);
+      padding: 2px 6px;
+      font-size: 11px;
+      white-space: nowrap
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <div class="header-bar">
+      <a class="btn" href="admin_dashboard.html">← Dashboard</a>
+      <h1>Unggah Khotbah</h1>
+      <a class="btn" href="admin_khotbah.html">Daftar Khotbah →</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1) Upload + STT satu kotak -->
+    <section class="section">
+      <h2>Upload Audio & Transkrip (STT)</h2>
+
+      <div class="filebar" role="group" aria-label="Unggah audio">
+        <input id="audioFile" class="visually-hidden" type="file" accept=".mp3,.wav">
+        <label for="audioFile" class="pick">Pilih Berkas</label>
+        <div id="fileName" class="name">Belum ada berkas</div>
+        <button class="submit" id="btnUpload">Unggah</button>
+      </div>
+      <small class="muted">Setelah unggah selesai, proses STT berjalan otomatis. Hasilnya muncul di bawah.</small>
+
+      <div class="hr"></div>
+
+      <h3 style="margin:0 0 6px">Hasil Transkrip</h3>
+      <textarea id="sttText" placeholder="Transkrip otomatis tampil di sini…"></textarea>
+      <div class="row" style="margin-top:6px">
+        <a class="btn" href="#" id="btnSaveStt">Simpan Perubahan</a>
+        <a class="btn" href="#ringkasan">Generate Ringkasan</a>
+      </div>
+      <p class="help">Cek ejaan/nama tokoh/ayat. Jika sudah oke, lanjut ke “Generate Ringkasan”.</p>
+    </section>
+
+    <!-- 2) Metadata -->
+    <section class="section">
+      <h2>Data Khotbah</h2>
+      <div class="grid-2">
+        <label>Judul<input type="text" placeholder="mis. Kasih Seorang Bapa"></label>
+        <label>Nama Pengkhotbah<input type="text" placeholder="mis. Pdt. Andi Santoso"></label>
+        <label>Tanggal<input type="date"></label>
+        <label>Durasi Bacaan (menit)<input type="text" placeholder="mis. 6–8"></label>
+        <label>Topik
+          <select>
+            <option>Kasih</option>
+            <option>Pemulihan</option>
+            <option>Pengampunan</option>
+            <option>Damai Sejahtera</option>
+          </select>
+        </label>
+        <div>
+          <div class="row">
+            <label style="flex:0 0 170px">Kitab
+              <select>
+                <option>Pilih…</option>
+                <option>Kejadian</option>
+                <option>Mazmur</option>
+                <option>Matius</option>
+                <option>Lukas</option>
+                <option>Yohanes</option>
+              </select>
+            </label>
+            <label style="flex:0 0 110px">Pasal
+              <select>
+                <option>1</option>
+                <option>3</option>
+                <option>10</option>
+                <option>15</option>
+                <option>23</option>
+              </select>
+            </label>
+            <label style="flex:0 0 110px">Ayat
+              <select>
+                <option>1</option>
+                <option>4</option>
+                <option>6</option>
+                <option>7</option>
+                <option>11</option>
+              </select>
+            </label>
+            <a class="btn" href="#">Tambah</a>
+          </div>
+          <small class="muted">Terpilih: Luk 15:4–7; Yoh 10:11 (contoh)</small>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3) Publikasi -->
+    <section class="section">
+      <h2>Publikasi</h2>
+      <small class="muted">Publikasikan setelah <b>disetujui gembala</b>.</small><br>
+      <a class="btn" href="#publikasi" style="margin-top:6px">Publikasikan</a>
+    </section>
+  </main>
+
+  <!-- ===== MODALS ===== -->
+
+  <!-- Ringkasan -->
+  <div class="modal" id="ringkasan">
+    <div class="box">
+      <header>
+        <span>Ringkasan Khotbah</span>
+        <div class="row"><a class="btn" href="#">Simpan</a><a class="btn" href="#">Tutup</a></div>
+      </header>
+      <div class="content">
+        <small class="muted">Tekan “Generate Ringkasan”, edit seperlunya, lalu kirim ke gembala.</small>
+        <div class="row" style="margin:8px 0">
+          <a class="btn" href="#">Lihat Transkrip</a>
+          <a class="btn" href="#kirim">Kirim ke Gembala</a>
+        </div>
+        <textarea placeholder="Hasil ringkasan awal (bisa diedit)…"></textarea>
+        <div class="hr"></div>
+        <h3 style="margin:0 0 6px">Ayat Referensi (opsional)</h3>
+        <div class="row">
+          <label style="flex:0 0 170px">Kitab
+            <select>
+              <option>— Pilih —</option>
+              <option>Lukas</option>
+              <option>Yohanes</option>
+            </select>
+          </label>
+          <label style="flex:0 0 110px">Pasal
+            <select>
+              <option>15</option>
+              <option>10</option>
+            </select>
+          </label>
+          <label style="flex:0 0 110px">Ayat
+            <select>
+              <option>4</option>
+              <option>7</option>
+              <option>11</option>
+            </select>
+          </label>
+          <a class="btn" href="#">Tambah</a>
+        </div>
+        <small class="muted">Contoh terpilih: Luk 15:4–7; Yoh 10:11.</small>
+      </div>
+    </div>
+  </div>
+
+  <!-- Kirim ke Gembala -->
+  <div class="modal" id="kirim">
+    <div class="box">
+      <header><span>Kirim ke Gembala</span><a class="btn" href="#">Tutup</a></header>
+      <div class="content">
+        <p>Kirim khotbah ini untuk validasi?</p>
+        <ul style="margin-left:18px">
+          <li>Transkrip STT sudah diperiksa</li>
+          <li>Ringkasan TextRank sudah disesuaikan</li>
+          <li>Ayat referensi (jika ada) sudah benar</li>
+        </ul>
+        <a class="btn" href="admin_khotbah.html">Kirim Sekarang</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Publikasi -->
+  <div class="modal" id="publikasi">
+    <div class="box">
+      <header><span>Publikasikan</span><a class="btn" href="#">Tutup</a></header>
+      <div class="content">
+        <p><b>Judul:</b> (judul khotbah baru)</p>
+        <p><b>Status saat ini:</b> (mis. Disetujui Gembala)</p>
+        <small class="muted">Setelah konfirmasi, khotbah tampil ke jemaat dan status di daftar menjadi
+          <b>publish</b>.</small>
+        <div class="row" style="margin-top:6px">
+          <a class="btn" href="admin_khotbah.html">Konfirmasi Terbit</a>
+          <a class="btn" href="#">Batal</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const f = document.getElementById('audioFile');
+    const nameBox = document.getElementById('fileName');
+    f.addEventListener('change', () => { nameBox.textContent = f.files && f.files[0] ? f.files[0].name : 'Belum ada berkas'; });
+    document.getElementById('btnUpload').addEventListener('click', (e) => {
+      e.preventDefault();
+      const ta = document.getElementById('sttText');
+      if (!ta.value.trim()) {
+        ta.value = 'Contoh hasil STT...\nGembala yang baik memelihara domba-dombanya...';
+      }
+    });
+  </script>
+</body>
+
+</html>

@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void
     {
-        Schema::create('topik_khotbah', function (Blueprint $table) {
+        Schema::create('topik_khotbahs', function (Blueprint $table) {
             $table->id('id_topik_khotbah');
             $table->string('nama_topik', 100);
         });
@@ -15,6 +15,6 @@ return new class extends Migration {
 
     public function down(): void
     {
-        Schema::dropIfExists('topik_khotbah');
+        Schema::dropIfExists('topik_khotbahs');
     }
 };
