@@ -13,16 +13,21 @@
 
         @if($kesaksian->tipe_penulisan === 'panduan' && $kesaksian->panduan)
           <div class="mb-3">
+            <h6 class="fw-bold text-muted">Kondisi Sebelum</h6>
             <p style="white-space:pre-line">{{ $kesaksian->panduan->kondisi_sebelum }}</p>
           </div>
           <div class="mb-3">
+            <h6 class="fw-bold text-muted">Perjumpaan dengan Tuhan</h6>
             <p style="white-space:pre-line">{{ $kesaksian->panduan->perjumpaan }}</p>
           </div>
           <div class="mb-3">
+            <h6 class="fw-bold text-muted">Kehidupan Sesudah</h6>
             <p style="white-space:pre-line">{{ $kesaksian->panduan->kehidupan_sesudah }}</p>
           </div>
-        @elseif($kesaksian->panduan)
-          <p style="white-space:pre-line" class="mt-2">{{ $kesaksian->panduan->kehidupan_sesudah }}</p>
+        @else
+          <div class="mb-3">
+            <p style="white-space:pre-line">{{ $kesaksian->panduan->kehidupan_sesudah ?? $kesaksian->isi_kesaksian }}</p>
+          </div>
         @endif
 
         <div class="d-flex gap-2 mt-4">

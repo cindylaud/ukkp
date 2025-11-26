@@ -29,8 +29,20 @@ class AuthController extends Controller
             'no_telp' => 'required|string|max:15',
         ]);
 
+        // Generate username from email (part before @)
+        $username = explode('@', $request->email)[0];
+        
+        // Ensure username is unique by appending numbers if needed
+        $baseUsername = $username;
+        $counter = 1;
+        while (User::where('username', $username)->exists()) {
+            $username = $baseUsername . $counter;
+            $counter++;
+        }
+
         $user = User::create([
             'nama' => $request->nama,
+            'username' => $username,
             'email' => $request->email,
             'password' => Hash::make($request->password),
             'role' => User::ROLE_JEMAAT,  // Default role for registration

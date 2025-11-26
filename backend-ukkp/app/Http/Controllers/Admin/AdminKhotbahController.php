@@ -1,61 +1,92 @@
 <?php
 
 namespace App\Http\Controllers\Admin;
-
+use App\Jobs\ProcessKhotbahJob;
+use Illuminate\Support\Facades\Http;
+use Google\Cloud\Storage\StorageClient;
+use App\Services\GoogleSTTService;
 use App\Http\Controllers\Controller;
 use App\Models\Khotbah;
 use App\Models\RiwayatValidasi;
 use App\Models\StatusKhotbah;
+use App\Models\TopikKhotbah;
 use App\Helpers\KitabHelper;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use GuzzleHttp\Client;
+use Illuminate\Support\Facades\Log;
+
 
 class AdminKhotbahController extends Controller
 {
     /**
      * Display a listing of the resource.
+     * With filters: keyword, status, topik, date range
      */
     public function index(Request $request)
     {
-        $query = Khotbah::with(['topiks', 'statusKhotbah']);
+        // Eager load relationships + count to prevent N+1 queries
+        $query = Khotbah::with(['topiks', 'statusKhotbah'])
+            ->withCount('topiks');
+
+        // Filter by keyword (judul, pengkhotbah, ayat)
+        if ($request->filled('q')) {
+            $keyword = $request->q;
+            $query->where(function ($q) use ($keyword) {
+                $q->where('judul', 'like', "%{$keyword}%")
+                    ->orWhere('nama_pengkhotbah', 'like', "%{$keyword}%");
+            });
+        }
 
         // Filter by status
-        if ($request->has('status')) {
-            $query->where('status_khotbah_id', $request->status);
+        if ($request->filled('status')) {
+            $query->whereHas('statusKhotbah', function ($q) use ($request) {
+                $q->where('nama_status', $request->status);
+            });
+        }
+
+        // Filter by topik
+        if ($request->filled('topik')) {
+            $query->whereHas('topiks', function ($q) use ($request) {
+                $q->where('nama_topik', $request->topik);
+            });
         }
 
         // Filter by date range
-        if ($request->has('start_date')) {
-            $query->whereDate('created_at', '>=', $request->start_date);
+        if ($request->filled('from')) {
+            $query->whereDate('tanggal_khotbah', '>=', $request->from);
         }
-        if ($request->has('end_date')) {
-            $query->whereDate('created_at', '<=', $request->end_date);
+        if ($request->filled('to')) {
+            $query->whereDate('tanggal_khotbah', '<=', $request->to);
         }
 
-        $khotbahs = $query->orderBy('created_at', 'desc')->paginate(10);
+        $khotbahs = $query->orderByDesc('created_at')->paginate(15);
         $statuses = StatusKhotbah::all();
+        $topiks = TopikKhotbah::orderBy('nama_topik')->get();
 
-        return view('admin.khotbah.index', compact('khotbahs', 'statuses'));
+        return view('admin.khotbah.index', compact('khotbahs', 'statuses', 'topiks'));
     }
 
     /**
-     * Show the form for creating a new resource.
+     * Step 1: Show form to upload audio + metadata
      */
     public function create()
-    {
-        $topiks = \App\Models\TopikKhotbah::orderBy('nama_topik')->get();
-        
-        // Get distinct kitab singkatan from database
-        $kitabsFromDb = \App\Models\AyatReferensi::select('kitab')
-            ->distinct()
-            ->pluck('kitab');
-        
-        // Get ordered kitab list (singkatan => nama lengkap) using helper
-        $kitabs = KitabHelper::getOrderedKitabs($kitabsFromDb);
-        
-        return view('admin.khotbah.create', compact('topiks', 'kitabs'));
-    }
-    
+{
+    // Ambil semua topik khotbah
+    $topiks = TopikKhotbah::orderBy('nama_topik')->get();
+
+    // Ambil daftar kitab yang pernah digunakan
+    $kitabsFromDb = \App\Models\AyatReferensi::select('kitab')
+        ->distinct()
+        ->pluck('kitab');
+
+    // Urutkan kitab berdasarkan urutan resmi Alkitab
+    $kitabs = KitabHelper::getOrderedKitabs($kitabsFromDb);
+
+    return view('admin.khotbah.create', compact('topiks', 'kitabs'));
+}
+
+
     /**
      * API: Get pasal list by kitab
      */
@@ -66,10 +97,10 @@ class AdminKhotbahController extends Controller
             ->distinct()
             ->orderByRaw('CAST(pasal AS UNSIGNED)')
             ->pluck('pasal');
-        
+
         return response()->json($pasals);
     }
-    
+
     /**
      * API: Get ayat list by kitab and pasal
      */
@@ -79,97 +110,244 @@ class AdminKhotbahController extends Controller
             ->where('pasal', $pasal)
             ->select('ayat', 'id_ayat_referensi', 'firman')
             ->get()
-            ->sortBy(function($item) {
+            ->sortBy(function ($item) {
                 // Extract first number from ayat (handles "16", "16-17", "16a", etc)
                 preg_match('/^(\d+)/', $item->ayat, $matches);
-                return isset($matches[1]) ? (int)$matches[1] : 0;
+                return isset($matches[1]) ? (int) $matches[1] : 0;
             })
             ->values(); // Reset array keys after sorting
-        
+
         return response()->json($ayats);
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Step 2: Process uploaded audio + metadata
+     * Store khotbah, trigger STT & TextRank processing
      */
-    public function store(Request $request)
-    {
-        $validated = $request->validate([
-            'judul' => 'required|string|max:200',
-            'nama_pengkhotbah' => 'required|string|max:100',
-            'audio_file' => 'required|file|mimes:mp3,wav|max:10240',
-            'durasi' => 'required|integer',
-            'tanggal' => 'required|date'
+     public function store(Request $request)
+{
+    $validated = $request->validate([
+        'judul' => 'required|string|max:200',
+        'nama_pengkhotbah' => 'required|string|max:100',
+        'tanggal_khotbah' => 'required|date',
+        'audio_file' => 'required|file|mimes:mp3,wav,m4a|max:51200', // 50MB
+        'topik' => 'nullable|array',
+        'topik.*' => 'exists:topik_khotbahs,id_topik_khotbah',
+        'ayat_referensi' => 'nullable|array',
+        'ayat_referensi.*.id_ayat' => 'nullable|exists:ayat_referensis,id_ayat_referensi',
+    ]);
+
+    try {
+        /** =========================
+         * 1. SIMPAN AUDIO KE LOCAL (sementara)
+         * ========================= */
+        $localPath = $request->file('audio_file')->store('khotbah', 'public');
+        $localFullPath = storage_path('app/public/' . $localPath);
+
+        /** =========================
+         * 2. UPLOAD KE GCS
+         * ========================= */
+        $keyFilePath = storage_path('app/google/credentials.json');
+
+
+        $gcs = new \Google\Cloud\Storage\StorageClient([
+            'projectId'   => env('GOOGLE_PROJECT_ID'),
+            'keyFilePath' => $keyFilePath,
         ]);
 
-        $audioPath = $request->file('audio_file')->store('khotbah/audio');
+        $bucket = $gcs->bucket(env('GOOGLE_BUCKET'));
+
+        // nama object di GCS
+        $gcsObjectName = 'audio/' . time() . '-' . basename($localPath);
+
+        $bucket->upload(
+            fopen($localFullPath, 'r'),
+            ['name' => $gcsObjectName]
+        );
+
+        /** =========================
+         * 3. SIMPAN KE DATABASE
+         * ========================= */
+        // Ambil / buat status awal 'Diproses'
+        $statusDiproses = StatusKhotbah::firstOrCreate(
+            ['nama_status' => 'Diproses'],
+            ['deskripsi' => 'Sedang diproses (STT & Ringkasan)']
+        );
 
         $khotbah = Khotbah::create([
-            'judul' => $validated['judul'],
-            'nama_pengkhotbah' => $validated['nama_pengkhotbah'],
-            'audio_file' => $audioPath,
-            'durasi' => $validated['durasi'],
-            'tanggal' => $validated['tanggal'],
-            'status_khotbah_id' => 1 // Draft status
+            'judul'           => $validated['judul'],
+            'nama_pengkhotbah'=> $validated['nama_pengkhotbah'],
+            'tanggal_khotbah' => $validated['tanggal_khotbah'],
+            // simpan path GCS agar job bisa pakai gs://
+            'audio_file'      => $gcsObjectName,
+            'transkrip_awal'  => null,
+            'ringkasan_awal'  => null,
+            'id_status_khotbah' => $statusDiproses->id_status_khotbah,
         ]);
 
-        // Process speech-to-text and TextRank here
-        // This should be handled by a job queue
-
-        return redirect()->route('admin.khotbah.index')
-            ->with('success', 'Khotbah berhasil diunggah dan sedang diproses');
-    }
-
-    /**
-     * Validate transcription and summary
-     */
-    public function validate(Request $request, Khotbah $khotbah)
-    {
-        $validated = $request->validate([
-            'validasi_transkrip' => 'required|in:setuju,revisi',
-            'validasi_ringkasan' => 'required|in:setuju,revisi',
-            'transkrip_final' => 'required_if:validasi_transkrip,revisi',
-            'ringkasan_final' => 'required_if:validasi_ringkasan,revisi'
-        ]);
-
-        RiwayatValidasi::create([
-            'khotbah_id' => $khotbah->id,
-            'validasi_transkrip' => $validated['validasi_transkrip'],
-            'validasi_ringkasan' => $validated['validasi_ringkasan'],
-            'transkrip_final' => $validated['transkrip_final'] ?? null,
-            'ringkasan_final' => $validated['ringkasan_final'] ?? null
-        ]);
-
-        $khotbah->status_khotbah_id = 2; // Set to validated
-        $khotbah->save();
-
-        return redirect()->route('admin.khotbah.show', $khotbah)
-            ->with('success', 'Validasi berhasil disimpan');
-    }
-
-    /**
-     * Publish the sermon
-     */
-    public function publish(Khotbah $khotbah)
-    {
-        if ($khotbah->status_khotbah_id !== 2) {
-            return back()->with('error', 'Khotbah harus divalidasi terlebih dahulu');
+        /** =========================
+         * 4. SYNC TOPIK
+         * ========================= */
+        if (!empty($validated['topik'])) {
+            $khotbah->topiks()->sync($validated['topik']);
         }
 
-        $khotbah->status_khotbah_id = 3; // Set to published
-        $khotbah->save();
+        /** =========================
+         * 5. SYNC AYAT REFERENSI (dari repeater)
+         * ========================= */
+        if (!empty($validated['ayat_referensi'])) {
+            // ambil hanya id_ayat yang terisi
+            $ayatIds = collect($validated['ayat_referensi'])
+                ->pluck('id_ayat')
+                ->filter()
+                ->values()
+                ->all();
+
+            if (!empty($ayatIds)) {
+                $khotbah->ayatReferensis()->sync($ayatIds);
+            }
+        }
+
+        /** =========================
+         * 6. DISPATCH JOB STT + SUMMARY
+         * ========================= */
+        \App\Jobs\ProcessKhotbahJob::dispatch($khotbah->id_khotbah);
+
+        return redirect()
+            ->route('admin.khotbah.show', $khotbah->id_khotbah)
+            ->with('success', 'Audio berhasil diunggah. Sistem sedang memproses transkrip & ringkasan.');
+
+    } catch (\Throwable $e) {
+        \Log::error("STORE KHOTBAH ERROR: ".$e->getMessage());
+
+        return back()->withInput()->with('error',
+            'Terjadi kesalahan saat upload/proses audio: '.$e->getMessage()
+        );
+    }
+}
+
+
+    public function process(Khotbah $khotbah)
+    {
+        $topiks = TopikKhotbah::orderBy('nama_topik')->get();
+
+        $kitabsFromDb = \App\Models\AyatReferensi::select('kitab')->distinct()->pluck('kitab');
+        $kitabs = KitabHelper::getOrderedKitabs($kitabsFromDb);
+
+        return view('admin.khotbah.process', compact('khotbah', 'topiks', 'kitabs'));
+    }
+    /**
+     * Step 4: Save admin edits & send to gembala for validation
+     */
+    public function sendToGembala(Request $request, Khotbah $khotbah)
+    {
+        $validated = $request->validate([
+            'transkrip_awal' => 'required|string',
+            'ringkasan_awal' => 'required|string',
+            'topik' => 'nullable|array',
+            'topik.*' => 'exists:topik_khotbahs,id_topik_khotbah',
+            'ayat_referensi' => 'nullable|array',
+            'ayat_referensi.*' => 'exists:ayat_referensis,id_ayat_referensi'
+        ]);
+
+        // Update transkrip & ringkasan awal (hasil edit admin)
+        $khotbah->update([
+            'transkrip_awal' => $validated['transkrip_awal'],
+            'ringkasan_awal' => $validated['ringkasan_awal'],
+        ]);
+
+        // Update topiks
+        if (isset($validated['topik'])) {
+            $khotbah->topiks()->sync($validated['topik']);
+        }
+
+        // Update ayat referensi
+        if (isset($validated['ayat_referensi'])) {
+            $khotbah->ayatReferensis()->sync($validated['ayat_referensi']);
+        }
+
+        // Change status to "Menunggu Gembala"
+        $statusMenungguGembala = StatusKhotbah::firstOrCreate(
+            ['nama_status' => 'Menunggu Gembala'],
+            ['deskripsi' => 'Menunggu validasi dari gembala']
+        );
+        $khotbah->update(['id_status_khotbah' => $statusMenungguGembala->id_status_khotbah]);
 
         return redirect()->route('admin.khotbah.index')
-            ->with('success', 'Khotbah berhasil dipublikasikan');
+            ->with('success', 'Khotbah berhasil dikirim ke gembala untuk validasi.');
     }
 
     /**
-     * Show details of a sermon
+     * Show khotbah detail with revisi from gembala (if any)
      */
     public function show(Khotbah $khotbah)
     {
-        $khotbah->load(['topiks', 'statusKhotbah', 'riwayatValidasi']);
-        return view('admin.khotbah.show', compact('khotbah'));
+        $khotbah->load(['topiks', 'statusKhotbah', 'ayatReferensis']);
+
+        // Get latest riwayat validasi from gembala
+        $latestValidasi = RiwayatValidasi::where('id_khotbah', $khotbah->id_khotbah)
+            ->with('user')
+            ->orderByDesc('tanggal_validasi')
+            ->first();
+
+        return view('admin.khotbah.show', compact('khotbah', 'latestValidasi'));
+    }
+
+    /**
+     * Accept gembala revision and calculate estimasi durasi
+     * 
+     * Menghitung estimasi waktu baca otomatis berdasarkan:
+     * - Jumlah kata dari transkrip + ringkasan
+     * - Rata-rata kecepatan baca: 175 kata/menit (standar reading speed)
+     * 
+     * Formula: estimasi (menit) = ceil(total_kata / 175)
+     * Contoh: 2000 kata → ceil(2000/175) = 12 menit
+     */
+    public function acceptRevision(Request $request, Khotbah $khotbah)
+    {
+        // Gunakan transkrip_final & ringkasan_final dari gembala (jika ada)
+        // Fallback ke versi awal jika final belum tersedia
+        $transkrip = $khotbah->transkrip_final ?: $khotbah->transkrip_awal;
+        $ringkasan = $khotbah->ringkasan_final ?: $khotbah->ringkasan_awal;
+
+        // Hitung total jumlah kata (gabungan transkrip + ringkasan)
+        // strip_tags() untuk membersihkan HTML jika ada
+        $wordCount = str_word_count(strip_tags($transkrip . ' ' . $ringkasan));
+
+        // Rata-rata kecepatan baca orang dewasa: 175 kata per menit
+        // Sumber: National Center for Education Statistics (NCES)
+        $averageReadingSpeed = 175;
+        $estimasiMenit = ceil($wordCount / $averageReadingSpeed);
+
+        // Simpan estimasi ke database
+        $khotbah->update(['estimasi' => $estimasiMenit]);
+
+        return redirect()->route('admin.khotbah.show', $khotbah)
+            ->with('success', "Revisi diterima. Estimasi durasi: {$estimasiMenit} menit (berdasarkan {$wordCount} kata).");
+    }
+
+    /**
+     * Publish the sermon (final step)
+     */
+    public function publish(Request $request, Khotbah $khotbah)
+    {
+        // Check if khotbah sudah divalidasi gembala (status "Revisi" atau "Dipublikasikan")
+        $statusName = $khotbah->statusKhotbah->nama_status ?? '';
+
+        if (!in_array($statusName, ['Revisi', 'Disetujui'])) {
+            return back()->with('error', 'Khotbah harus divalidasi gembala terlebih dahulu.');
+        }
+
+        // Change status to "Dipublikasikan"
+        $statusPublish = StatusKhotbah::firstOrCreate(
+            ['nama_status' => 'Dipublikasikan'],
+            ['deskripsi' => 'Khotbah sudah dipublikasikan']
+        );
+
+        $khotbah->update(['id_status_khotbah' => $statusPublish->id_status_khotbah]);
+
+        return redirect()->route('admin.khotbah.index')
+            ->with('success', 'Khotbah berhasil dipublikasikan dan dapat dibaca oleh jemaat.');
     }
 
     /**
@@ -215,4 +393,57 @@ class AdminKhotbahController extends Controller
         return redirect()->route('admin.khotbah.index')
             ->with('success', 'Khotbah berhasil dihapus');
     }
+
+    public function runSTT($id)
+    {
+        $khotbah = Khotbah::findOrFail($id);
+
+        // audio_file berisi gcs_path (contoh: ukkp-audio/audio/123456-file.mp3)
+        $gcsPath = $khotbah->audio_file;
+
+        if (empty($gcsPath)) {
+            return back()->with('error', 'GCS path audio tidak tersedia.');
+        }
+
+        try {
+            $client = new \GuzzleHttp\Client(['timeout' => 600]);
+
+            // 1. Kirim gcs_path ke FastAPI STT (form param)
+            $response = $client->post("http://127.0.0.1:8001/google-stt", [
+                'form_params' => [
+                    'gcs_path' => $gcsPath
+                ]
+            ]);
+
+            $json = json_decode($response->getBody(), true);
+            $transcript = $json['transcript'] ?? '';
+
+            // 2. Kirim teks ke Summarizer (jika ada endpoint)
+            $summary = '';
+            if (!empty($transcript)) {
+                try {
+                    $response2 = $client->post("http://127.0.0.1:8001/summarize", [
+                        'json' => ['text' => $transcript]
+                    ]);
+                    $json2 = json_decode($response2->getBody(), true);
+                    $summary = $json2['summary'] ?? '';
+                } catch (\Exception $e) {
+                    Log::warning('Summarizer error: ' . $e->getMessage());
+                    $summary = '[Summarizer belum tersedia]';
+                }
+            }
+
+            // 3. Simpan ke database
+            $khotbah->update([
+                'transkrip_awal' => $transcript,
+                'ringkasan_awal' => $summary
+            ]);
+
+            return back()->with("success", "STT + Ringkasan berhasil diproses!");
+        } catch (\Exception $e) {
+            Log::error('runSTT error: ' . $e->getMessage());
+            return back()->with('error', 'Gagal memproses STT: ' . $e->getMessage());
+        }
+    }
+
 }

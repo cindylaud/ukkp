@@ -20,14 +20,12 @@ class DoneKhotbah extends Model
 
     public function khotbah(): BelongsTo
     {
-        // Updated FK name after migration
-        return $this->belongsTo(Khotbah::class, 'khotbah_id_khotbah');
+        return $this->belongsTo(Khotbah::class, 'id_khotbah', 'id_khotbah');
     }
 
     public function user(): BelongsTo
     {
-        // Updated FK name after migration
-        return $this->belongsTo(User::class, 'user_id_user');
+        return $this->belongsTo(User::class, 'user_id_user', 'id_user');
     }
 
     public function kesaksians(): HasMany

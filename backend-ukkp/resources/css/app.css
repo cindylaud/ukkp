@@ -10,3 +10,239 @@
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 }
+
+/* Light of Generation - Colorful & Elegant Palette */
+:root {
+    --ukkp-primary: #FFD93D;   /* Golden Light - terang Kristus */
+    --ukkp-secondary: #FF6B9D; /* Radiant Pink - kasih & semangat */
+    --ukkp-accent: #4ECDC4;    /* Sky Blue - kedamaian & spiritualitas */
+    --ukkp-highlight: #FFA07A; /* Coral - warmth & energy (optional accent) */
+    
+    /* Neutral colors for balance */
+    --ukkp-dark: #2D3436;      /* text utama */
+    --ukkp-light: #F8F9FA;     /* background section */
+}
+
+/* Simple utility classes to apply palette without changing Bootstrap */
+.ukkp-bg-primary { background-color: var(--ukkp-primary) !important; }
+.ukkp-bg-secondary { background-color: var(--ukkp-secondary) !important; }
+.ukkp-bg-accent { background-color: var(--ukkp-accent) !important; }
+.ukkp-bg-highlight { background-color: var(--ukkp-highlight) !important; }
+
+.ukkp-text-primary { color: var(--ukkp-primary) !important; }
+.ukkp-text-secondary { color: var(--ukkp-secondary) !important; }
+.ukkp-text-accent { color: var(--ukkp-accent) !important; }
+.ukkp-text-highlight { color: var(--ukkp-highlight) !important; }
+
+.ukkp-border-primary { border-color: var(--ukkp-primary) !important; }
+.ukkp-border-secondary { border-color: var(--ukkp-secondary) !important; }
+.ukkp-border-accent { border-color: var(--ukkp-accent) !important; }
+.ukkp-border-highlight { border-color: var(--ukkp-highlight) !important; }
+
+/* Outline button using primary brand color */
+.btn-outline-ukkp {
+    border: 2px solid var(--ukkp-primary) !important;
+    color: var(--ukkp-dark) !important;
+    background-color: transparent !important;
+    font-weight: 600 !important;
+}
+.btn-outline-ukkp:hover,
+.btn-outline-ukkp:focus {
+    background-color: var(--ukkp-primary) !important;
+    color: var(--ukkp-dark) !important;
+    border-color: var(--ukkp-primary) !important;
+}
+
+/* Filled state for toggled outline buttons (e.g., liked) */
+.btn-outline-ukkp.active,
+.btn-outline-ukkp[aria-pressed="true"] {
+    background-color: var(--ukkp-secondary) !important;
+    border-color: var(--ukkp-secondary) !important;
+    color: #fff !important;
+}
+
+/* Solid primary button - Golden glow */
+.btn-ukkp {
+    background-color: var(--ukkp-primary) !important;
+    border-color: var(--ukkp-primary) !important;
+    color: var(--ukkp-dark) !important;
+    font-weight: 600 !important;
+    box-shadow: 0 2px 8px rgba(255, 217, 61, 0.3) !important;
+}
+.btn-ukkp:hover,
+.btn-ukkp:focus {
+    background-color: color-mix(in oklab, var(--ukkp-primary), white 15%) !important;
+    border-color: var(--ukkp-primary) !important;
+    color: var(--ukkp-dark) !important;
+    box-shadow: 0 4px 12px rgba(255, 217, 61, 0.4) !important;
+}
+
+/* Secondary button - Pink vibrant */
+.btn-ukkp-secondary {
+    background-color: var(--ukkp-secondary) !important;
+    border-color: var(--ukkp-secondary) !important;
+    color: #fff !important;
+    font-weight: 600 !important;
+    box-shadow: 0 2px 8px rgba(255, 107, 157, 0.3) !important;
+}
+.btn-ukkp-secondary:hover,
+.btn-ukkp-secondary:focus {
+    background-color: color-mix(in oklab, var(--ukkp-secondary), black 10%) !important;
+    border-color: var(--ukkp-secondary) !important;
+    color: #fff !important;
+    box-shadow: 0 4px 12px rgba(255, 107, 157, 0.4) !important;
+}
+
+/* Accent button - Turquoise calm */
+.btn-ukkp-accent {
+    background-color: var(--ukkp-accent) !important;
+    border-color: var(--ukkp-accent) !important;
+    color: #fff !important;
+    font-weight: 600 !important;
+}
+.btn-ukkp-accent:hover,
+.btn-ukkp-accent:focus {
+    background-color: color-mix(in oklab, var(--ukkp-accent), black 10%) !important;
+    border-color: var(--ukkp-accent) !important;
+    color: #fff !important;
+}
+
+/* Soft card backgrounds - pastel untuk readability */
+.ukkp-soft-primary { background-color: color-mix(in oklab, var(--ukkp-primary), white 75%); }
+.ukkp-soft-secondary { background-color: color-mix(in oklab, var(--ukkp-secondary), white 75%); }
+.ukkp-soft-accent { background-color: color-mix(in oklab, var(--ukkp-accent), white 70%); }
+.ukkp-soft-highlight { background-color: color-mix(in oklab, var(--ukkp-highlight), white 70%); }
+
+/* Gradient backgrounds for hero sections */
+.ukkp-gradient-primary {
+    background: linear-gradient(135deg, var(--ukkp-primary) 0%, var(--ukkp-highlight) 100%);
+}
+.ukkp-gradient-secondary {
+    background: linear-gradient(135deg, var(--ukkp-secondary) 0%, var(--ukkp-accent) 100%);
+}
+
+/* Navbar link theming - colorful active states */
+.navbar-light .navbar-nav .nav-link.active {
+    color: var(--ukkp-secondary) !important;
+    font-weight: 600 !important;
+}
+.navbar-light .navbar-nav .nav-link:hover {
+    color: var(--ukkp-accent) !important;
+}
+
+/* Card hover effects - colorful glow */
+.card-hover-glow:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(255, 217, 61, 0.2);
+    transition: all 0.3s ease;
+}
+
+/* Kategori pill checkbox styling */
+.kategori-pill {
+    display: inline-block;
+    cursor: pointer;
+    margin: 0;
+}
+
+.kategori-checkbox {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.kategori-label {
+    display: inline-block;
+    padding: 0.5rem 1rem;
+    border: 2px solid #4ECDC4;
+    border-radius: 50px;
+    background-color: rgba(78, 205, 196, 0.05);
+    color: #2D3436;
+    font-weight: 600;
+    transition: all 0.2s ease;
+    user-select: none;
+}
+
+.kategori-pill:hover .kategori-label {
+    background-color: rgba(78, 205, 196, 0.15);
+    transform: translateY(-1px);
+}
+
+.kategori-checkbox:checked + .kategori-label {
+    background-color: #4ECDC4;
+    color: #fff;
+    border-color: #4ECDC4;
+    box-shadow: 0 2px 8px rgba(78, 205, 196, 0.3);
+}
+
+/* Anonim toggle box styling - Modern switch design */
+.anonim-toggle-box {
+    display: flex;
+    align-items: center;
+    padding: 1rem;
+    border: 2px solid #FF6B9D;
+    border-radius: 12px;
+    background-color: rgba(255, 107, 157, 0.05);
+    cursor: pointer;
+    margin: 0;
+    transition: all 0.3s ease;
+}
+
+.anonim-toggle-box:hover {
+    background-color: rgba(255, 107, 157, 0.1);
+    box-shadow: 0 2px 8px rgba(255, 107, 157, 0.15);
+}
+
+.anonim-checkbox {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.anonim-switch {
+    position: relative;
+    width: 56px;
+    height: 28px;
+    background-color: #e0e0e0;
+    border-radius: 14px;
+    transition: all 0.3s ease;
+    flex-shrink: 0;
+    margin-right: 1rem;
+}
+
+.anonim-switch::before {
+    content: '';
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background-color: #fff;
+    top: 3px;
+    left: 3px;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.anonim-checkbox:checked ~ .anonim-switch {
+    background-color: #FF6B9D;
+}
+
+.anonim-checkbox:checked ~ .anonim-switch::before {
+    transform: translateX(28px);
+}
+
+.anonim-content {
+    flex-grow: 1;
+}
+
+.anonim-title {
+    font-weight: 600;
+    color: #2D3436;
+    margin-bottom: 0.25rem;
+    font-size: 1rem;
+}
+
+.anonim-desc {
+    font-size: 0.875rem;
+    color: #6c757d;
+    margin: 0;
+}

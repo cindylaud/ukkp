@@ -43,7 +43,7 @@ class KhotbahWebController extends Controller
         if ($user) {
             // Cek apakah ada sesi membaca yang belum selesai
             $openSession = $user->doneKhotbahs()
-                ->where('khotbah_id_khotbah', $khotbah->id_khotbah)
+                ->where('id_khotbah', $khotbah->id_khotbah)
                 ->whereNull('selesai')
                 ->latest('mulai')
                 ->first();
@@ -51,7 +51,7 @@ class KhotbahWebController extends Controller
             // Jika belum ada, buat sesi baru
             if (!$openSession) {
                 $user->doneKhotbahs()->create([
-                    'khotbah_id_khotbah' => $khotbah->id_khotbah,
+                    'id_khotbah' => $khotbah->id_khotbah,
                     'mulai' => now(),
                 ]);
             }

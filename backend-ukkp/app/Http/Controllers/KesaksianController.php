@@ -24,6 +24,7 @@ class KesaksianController extends Controller
         $isJson = $request->wantsJson();
 
         $query = Kesaksian::with(['user', 'statusKesaksian', 'panduan', 'likes', 'kategoriKesaksian'])
+            ->withCount('reports') // Add reports count
             ->when($request->filled('kategori'), function ($q) use ($request) {
                 $q->whereHas('kategoriKesaksian', function ($k) use ($request) {
                     $k->where('nama_kategori', $request->kategori);
@@ -52,7 +53,7 @@ class KesaksianController extends Controller
             ]);
         }
 
-        $kesaksians = $query->take(20)->get();
+        $kesaksians = $query->paginate(12); // 12 items per page (4 cols x 3 rows)
         $kategoriList = \App\Models\KategoriKesaksian::orderBy('nama_kategori')->get();
 
         return view('jemaat.kesaksian.index', compact('kesaksians', 'kategoriList'));
@@ -75,7 +76,8 @@ class KesaksianController extends Controller
     {
         $rules = [
             'judul' => 'required|string|max:100',
-            'id_kategori_kesaksian' => 'required|exists:kategori_kesaksians,id_kategori_kesaksian',
+            'kategori' => 'required|array|min:1', // Multiple categories
+            'kategori.*' => 'exists:kategori_kesaksians,id_kategori_kesaksian',
             'tipe' => 'required|in:bebas,panduan',
             'is_anonim' => 'sometimes|boolean',
         ];
@@ -101,22 +103,25 @@ class KesaksianController extends Controller
 
         try {
             // Kesaksian langsung published tanpa perlu approval
-                // Status awal kesaksian: 'Dipublikasikan' (auto-published)
-                $statusDipublikasikan = StatusKesaksian::where('nama_status', 'Dipublikasikan')->first();
+            // Status awal kesaksian: 'Dipublikasikan' (auto-published)
+            $statusDipublikasikan = StatusKesaksian::where('nama_status', 'Dipublikasikan')->first();
 
             // Create kesaksian with new structure
             $payload = [
                 'user_id_user' => Auth::id(),
                 'anonim' => $request->is_anonim ? 'yes' : 'no',
-                'kategori_kesaksian_id_kategori' => $request->id_kategori_kesaksian,
+                'kategori_kesaksian_id_kategori' => $request->kategori[0], // Keep first category for backward compatibility
                 'judul' => $request->judul,
                 'tipe_penulisan' => $request->tipe,
                 'created_at' => now(), // Set created_at explicitly
             ];
-                if (\Schema::hasColumn('kesaksians', 'id_status_kesaksian') && $statusDipublikasikan) {
-                    $payload['id_status_kesaksian'] = $statusDipublikasikan->id_status_kesaksian;
+            if (\Schema::hasColumn('kesaksians', 'id_status_kesaksian') && $statusDipublikasikan) {
+                $payload['id_status_kesaksian'] = $statusDipublikasikan->id_status_kesaksian;
             }
             $kesaksian = Kesaksian::create($payload);
+
+            // Attach multiple categories to pivot table
+            $kesaksian->kategoris()->attach($request->kategori);
 
             // Always create panduan record
             if ($request->tipe === 'panduan') {
@@ -140,7 +145,7 @@ class KesaksianController extends Controller
             return response()->json([
                 'status' => 'success',
                 'message' => 'Kesaksian berhasil disimpan',
-                'data' => $kesaksian->load('panduan')
+                'data' => $kesaksian->load(['panduan', 'kategoris'])
             ], 201);
 
         } catch (\Exception $e) {
@@ -404,8 +409,8 @@ class KesaksianController extends Controller
 
     /**
      * Generate alias anonim dengan masking username.
-     * Pattern: 2 huruf awal + *** + 2 huruf akhir + ****
-     * Contoh: cindycantik -> ci***ca****
+     * Format: 2 huruf pertama + bintang(jumlah dinamis) + 1 huruf terakhir
+     * Contoh: cindycantik → ci********k, daniel → da****l, joe → j**
      */
     private function generateAnonimAlias(): string
     {
@@ -415,14 +420,12 @@ class KesaksianController extends Controller
         $len = mb_strlen($username);
         
         if ($len <= 2) {
-            // Username terlalu pendek, gunakan format berbeda
-            return str_repeat('*', $len) . '****';
-        } elseif ($len <= 4) {
-            // Username pendek (3-4 karakter): 1 huruf awal + *** + 1 huruf akhir + ****
-            return mb_substr($username, 0, 1) . '***' . mb_substr($username, -1) . '****';
+            // Username terlalu pendek, tampilkan dengan bintang saja
+            return str_repeat('*', $len);
         } else {
-            // Username normal: 2 huruf awal + *** + 2 huruf akhir + ****
-            return mb_substr($username, 0, 2) . '***' . mb_substr($username, -2) . '****';
+            // Username 3+ huruf: 2 huruf pertama + bintang(dinamis) + 1 huruf terakhir
+            $stars = str_repeat('*', $len - 2);
+            return mb_substr($username, 0, 2) . $stars . mb_substr($username, -1);
         }
     }
 }
