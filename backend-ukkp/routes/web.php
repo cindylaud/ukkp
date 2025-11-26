@@ -58,6 +58,10 @@ Route::middleware('auth')->group(function () {
     Route::get('refleksi-saya', [JemaatRefleksiWebController::class, 'index'])->name('jemaat.refleksi.index');
     Route::get('bookmark', [JemaatBookmarkWebController::class, 'index'])->name('jemaat.bookmarks.index');
 
+    // Direct Messages (basic inbox)
+    Route::get('dm', [\App\Http\Controllers\DirectMessageController::class, 'index'])->name('dm.inbox');
+    Route::post('dm/send', [\App\Http\Controllers\DirectMessageController::class, 'store'])->name('dm.send');
+
     // Kesaksian Routes
     Route::prefix('kesaksian')->name('kesaksian.')->group(function () {
         Route::get('/', [KesaksianController::class, 'index'])->name('index');
@@ -86,7 +90,15 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         // Admin Khotbah Management
         Route::resource('khotbah', AdminKhotbahController::class);
-        Route::post('khotbah/{khotbah}/validate', [AdminKhotbahController::class, 'validate'])->name('khotbah.validate');
+        // Re-run STT & summarization for an existing khotbah
+        Route::post('khotbah/{khotbah}/run-stt', [AdminKhotbahController::class, 'runSTT'])->name('khotbah.runstt');
+        
+        // Workflow: Step 3 - Process STT & TextRank
+        Route::get('khotbah/{khotbah}/process', [AdminKhotbahController::class, 'process'])->name('khotbah.process');
+        Route::post('khotbah/{khotbah}/send-to-gembala', [AdminKhotbahController::class, 'sendToGembala'])->name('khotbah.send-to-gembala');
+        
+        // Workflow: Accept gembala revision & publish
+        Route::post('khotbah/{khotbah}/accept-revision', [AdminKhotbahController::class, 'acceptRevision'])->name('khotbah.accept-revision');
         Route::post('khotbah/{khotbah}/publish', [AdminKhotbahController::class, 'publish'])->name('khotbah.publish');
         
         // API endpoints for ayat referensi
@@ -104,8 +116,16 @@ Route::prefix('admin')->name('admin.')->group(function () {
 });
 
 // Gembala Routes
-Route::middleware(['auth', 'roles:gembala'])->group(function () {
-    Route::get('/gembala/dashboard', [DashboardController::class, 'gembala'])->name('gembala.dashboard');
+Route::middleware(['auth', 'roles:gembala'])->prefix('gembala')->name('gembala.')->group(function () {
+    Route::get('/dashboard', [DashboardController::class, 'gembala'])->name('dashboard');
+    
+    // Validasi khotbah
+    Route::get('/validate/{khotbah}', [\App\Http\Controllers\Gembala\ValidationController::class, 'show'])->name('validate.show');
+    Route::post('/validate/{khotbah}', [\App\Http\Controllers\Gembala\ValidationController::class, 'store'])->name('validate.store');
+    
+    // API untuk ayat referensi
+    Route::get('/api/ayat/pasal/{kitab}', [\App\Http\Controllers\Gembala\ValidationController::class, 'getPasal'])->name('api.ayat.pasal');
+    Route::get('/api/ayat/ayat/{kitab}/{pasal}', [\App\Http\Controllers\Gembala\ValidationController::class, 'getAyat'])->name('api.ayat.ayat');
 });
 
 // Jemaat Routes

@@ -352,7 +352,7 @@ class KhotbahController extends Controller
         $user = Auth::user();
         // Ambil sesi membaca terbaru yang belum selesai
         $openSession = $user->doneKhotbahs()
-            ->where('khotbah_id_khotbah', $khotbah->id_khotbah)
+            ->where('id_khotbah', $khotbah->id_khotbah)
             ->whereNull('selesai')
             ->latest('mulai')
             ->first();
@@ -389,7 +389,7 @@ class KhotbahController extends Controller
         } else {
             // Jika sudah pernah selesai, toggle untuk menghapus session terakhir selesai
             $lastFinished = $user->doneKhotbahs()
-                ->where('khotbah_id_khotbah', $khotbah->id_khotbah)
+                ->where('id_khotbah', $khotbah->id_khotbah)
                 ->whereNotNull('selesai')
                 ->latest('selesai')
                 ->first();
@@ -401,7 +401,7 @@ class KhotbahController extends Controller
             } else {
                 // Tidak ada sesi terbuka maupun selesai -> buat sesi baru & langsung tutup (quick mark)
                 $new = $user->doneKhotbahs()->create([
-                    'khotbah_id_khotbah' => $khotbah->id_khotbah,
+                    'id_khotbah' => $khotbah->id_khotbah,
                     'mulai' => now(),
                     'selesai' => now(),
                     'durasi' => 1,

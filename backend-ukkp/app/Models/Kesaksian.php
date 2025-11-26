@@ -49,9 +49,23 @@ class Kesaksian extends Model
         return $this->hasMany(RiwayatValidasi::class, 'id_kesaksian');
     }
 
+    // Old single category relationship - keep for backward compatibility if needed
     public function kategoriKesaksian(): BelongsTo
     {
         return $this->belongsTo(KategoriKesaksian::class, 'kategori_kesaksian_id_kategori', 'id_kategori_kesaksian');
+    }
+
+    // New many-to-many relationship for multiple categories
+    public function kategoris(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(
+            KategoriKesaksian::class,
+            'kesaksian_kategori',
+            'id_kesaksian',
+            'id_kategori_kesaksian',
+            'id_kesaksian',
+            'id_kategori_kesaksian'
+        )->withTimestamps();
     }
 
     public function panduan(): \Illuminate\Database\Eloquent\Relations\HasOne
@@ -64,9 +78,18 @@ class Kesaksian extends Model
         return $this->hasMany(LikeKesaksian::class, 'id_kesaksian', 'id_kesaksian');
     }
 
+    // Reports relationship (via ReviewKesaksian where report is not null)
+    public function reports(): HasMany
+    {
+        return $this->hasMany(ReviewKesaksian::class, 'id_kesaksian', 'id_kesaksian')
+                    ->whereNotNull('report');
+    }
+
     /**
      * Attribute accessor untuk nama yang ditampilkan.
      * Jika anonim = 'yes' maka generate masked username on-the-fly, kalau tidak pakai username asli.
+     * Format: 2 huruf pertama + bintang(jumlah dinamis) + 1 huruf terakhir
+     * Contoh: cindycantik → ci********k, daniel → da****l, joe → j**
      */
     public function getDisplayNamaAttribute(): string
     {
@@ -77,11 +100,12 @@ class Kesaksian extends Model
                 $len = mb_strlen($username);
                 
                 if ($len <= 2) {
-                    return str_repeat('*', $len) . '****';
-                } elseif ($len <= 4) {
-                    return mb_substr($username, 0, 1) . '***' . mb_substr($username, -1) . '****';
+                    // Username terlalu pendek, tampilkan dengan bintang saja
+                    return str_repeat('*', $len);
                 } else {
-                    return mb_substr($username, 0, 2) . '***' . mb_substr($username, -2) . '****';
+                    // Username 3+ huruf: 2 huruf pertama + bintang(dinamis) + 1 huruf terakhir
+                    $stars = str_repeat('*', $len - 2);
+                    return mb_substr($username, 0, 2) . $stars . mb_substr($username, -1);
                 }
             }
             return 'Anonim';

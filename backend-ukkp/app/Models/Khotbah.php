@@ -11,9 +11,23 @@ class Khotbah extends Model
 {
     protected $table = 'khotbahs';
     protected $primaryKey = 'id_khotbah';
+    // Use guarded empty to allow mass assignment of all valid columns
     protected $guarded = [];
-    protected $fillable = ['judul', 'nama_pengkhotbah', 'tanggal_khotbah', 'audio_file', 'transkrip_awal', 'transkrip_final', 'ringkasan_awal', 'ringkasan_final', 'id_status_khotbah', 'estimasi', 'status_highlight'];
-    
+    // Align fillable with actual migration columns (optional clarity)
+    protected $fillable = [
+        'judul',
+        'nama_pengkhotbah',
+        'tanggal_khotbah',
+        'audio_file',
+        'transkrip_awal',
+        'transkrip_final',
+        'ringkasan_awal',
+        'ringkasan_final',
+        'id_status_khotbah',
+        'estimasi',
+        'status_highlight'
+    ];
+
     protected $casts = [
         'tanggal_khotbah' => 'date',
     ];

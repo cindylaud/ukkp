@@ -245,13 +245,24 @@ class DashboardController extends Controller
             ->take(10)
             ->values();
 
+        // Statistik aktivitas
+        $stats = [
+            'total_khotbah_disukai' => \App\Models\LikeKhotbah::where('id_user', $user->id_user)->count(),
+            'total_khotbah_bookmark' => \App\Models\BookmarkKhotbah::where('id_user', $user->id_user)->count(),
+            'total_khotbah_selesai' => \App\Models\DoneKhotbah::where('user_id_user', $user->id_user)->count(),
+            'total_refleksi' => \App\Models\Refleksi::where('id_user', $user->id_user)->count(),
+            'total_kesaksian_ditulis' => \App\Models\Kesaksian::where('user_id_user', $user->id_user)->count(),
+            'total_kesaksian_disukai' => \App\Models\LikeKesaksian::where('id_user', $user->id_user)->count(),
+        ];
+
         return view('jemaat.dashboard', compact(
             'totalKhotbah',
             'khotbahSelesai',
             'myKesaksian',
             'latestKhotbah',
             'popularKesaksian',
-            'recentActivities'
+            'recentActivities',
+            'stats'
         ));
     }
 }
