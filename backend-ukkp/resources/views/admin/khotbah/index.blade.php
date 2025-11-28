@@ -127,6 +127,35 @@
                                     <span class="badge bg-{{ $statusBadge }}">
                                         {{ $statusNama }}
                                     </span>
+                                    @if($khotbah->processing_status)
+                                        <br>
+                                        @php
+                                            $procBadge = match($khotbah->processing_status) {
+                                                'queued' => 'secondary',
+                                                'running-stt' => 'primary',
+                                                'running-summary' => 'info',
+                                                'done' => 'success',
+                                                'error' => 'danger',
+                                                default => 'secondary'
+                                            };
+                                            $procLabel = match($khotbah->processing_status) {
+                                                'queued' => 'Antrian',
+                                                'running-stt' => 'STT...',
+                                                'running-summary' => 'Ringkasan...',
+                                                'done' => 'Selesai',
+                                                'error' => 'Error',
+                                                default => $khotbah->processing_status
+                                            };
+                                        @endphp
+                                        <small>
+                                            <span class="badge bg-{{ $procBadge }}">
+                                                @if(in_array($khotbah->processing_status, ['running-stt', 'running-summary']))
+                                                    <i class="fas fa-spinner fa-spin"></i>
+                                                @endif
+                                                {{ $procLabel }} {{ $khotbah->processing_percent }}%
+                                            </span>
+                                        </small>
+                                    @endif
                                 </td>
                                 <td>
                                     @if($khotbah->estimasi)

@@ -81,43 +81,39 @@
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    const evtSource = new EventSource(`http://127.0.0.1:8000/stream-stt?file_path={{ urlencode(storage_path('app/public/' . $khotbah->audio_file)) }}`);
     const progressBar = document.getElementById('progressBar');
     const sttStatus = document.getElementById('sttStatus');
     const liveText = document.getElementById('liveText');
     const transkrip = document.getElementById('transkripAwal');
     const ringkasan = document.getElementById('ringkasanAwal');
 
-    evtSource.onmessage = function (event) {
-        const data = JSON.parse(event.data || '{}');
+    async function poll() {
+        try {
+            const res = await fetch(`{{ route('admin.khotbah.progress', $khotbah->id_khotbah) }}`);
+            const data = await res.json();
+            const p = data.percent ?? 0;
+            progressBar.style.width = p + '%';
+            progressBar.innerText = p + '%';
 
-        if (data.text) {
-            liveText.innerHTML += data.text + ' ';
-            transkrip.value += data.text + ' ';
-            liveText.scrollTop = liveText.scrollHeight;
+            if (data.message) {
+                sttStatus.innerHTML = data.message;
+            }
+
+            if (data.status === 'done') {
+                sttStatus.innerHTML = '<i class="fas fa-check text-success"></i> Proses selesai ✅';
+                // Textareas already bound to model; keep current values
+                return; // stop polling
+            }
+            if (data.status === 'error') {
+                sttStatus.innerHTML = '<span class="text-danger">Gagal: ' + (data.message || 'Terjadi kesalahan') + '</span>';
+                return; // stop polling
+            }
+            setTimeout(poll, 3000);
+        } catch (e) {
+            setTimeout(poll, 5000);
         }
-
-        if (data.progress) {
-            progressBar.style.width = data.progress + '%';
-            progressBar.innerText = data.progress + '%';
-        }
-
-        if (data.summary) {
-            ringkasan.value = data.summary;
-            sttStatus.innerHTML = '<i class="fas fa-check text-success"></i> Proses selesai ✅';
-            evtSource.close();
-        }
-
-        if (data.error) {
-            sttStatus.innerHTML = '<span class="text-danger">Gagal: ' + data.error + '</span>';
-            evtSource.close();
-        }
-    };
-
-    evtSource.onerror = function () {
-        sttStatus.innerHTML = '<span class="text-danger">Koneksi terputus ke server STT.</span>';
-        evtSource.close();
-    };
+    }
+    poll();
 });
 </script>
 @endpush

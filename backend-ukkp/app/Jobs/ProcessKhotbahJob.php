@@ -25,27 +25,61 @@ class ProcessKhotbahJob implements ShouldQueue
     public function handle()
     {
         $khotbah = Khotbah::find($this->khotbahId);
-        if (!$khotbah) return;
+        if (!$khotbah) {
+            Log::error("ProcessKhotbahJob: Khotbah tidak ditemukan (ID: {$this->khotbahId})");
+            return;
+        }
 
         try {
+            $client = new Client(['timeout' => 3600]);
 
-            $client = new Client(['timeout' => 600]);
+            // Mark as running STT
+            $khotbah->update([
+                'processing_status'  => 'running-stt',
+                'processing_percent' => 10,
+                'processing_message' => 'Mengirim audio ke layanan STT'
+            ]);
 
-            // ==== 1. STT PAKAI GCS PATH ====
+            // ============================
+            // 1. CALL STT API (Long Running)
+            // ============================
+            Log::info("ProcessKhotbahJob: Mengirim ke STT API: " . $khotbah->audio_file);
+
             $sttResponse = $client->post(env('FASTAPI_STT_URL'), [
                 'form_params' => [
-                    'gcs_path' => $khotbah->audio_file   // contoh: ukkp-audio/audio/123-file.mp3
+                    'gcs_path' => $khotbah->audio_file
                 ]
+            ]);
+
+            $khotbah->update([
+                'processing_status'  => 'running-stt',
+                'processing_percent' => 40,
+                'processing_message' => 'STT sedang memproses...'
             ]);
 
             $sttJson = json_decode($sttResponse->getBody(), true);
             $transcript = $sttJson['transcript'] ?? '';
 
-            // ==== 2. SUMMARY ====
-            $summaryText = '';
-            if ($transcript) {
+            if (!$transcript) {
+                Log::warning("ProcessKhotbahJob: STT menghasilkan transcript kosong.");
+            }
+
+            // ============================
+            // 2. CALL SUMMARY API (JSON)
+            // ============================
+            $summaryText = "";
+
+            if (!empty($transcript)) {
+                $khotbah->update([
+                    'processing_status'  => 'running-summary',
+                    'processing_percent' => 70,
+                    'processing_message' => 'Menyusun ringkasan...'
+                ]);
+
+                Log::info("ProcessKhotbahJob: Mengirim teks ke summarizer...");
+
                 $summaryResponse = $client->post(env('FASTAPI_SUMMARIZE_URL'), [
-                    'form_params' => [
+                    'json' => [
                         'text' => $transcript
                     ]
                 ]);
@@ -54,18 +88,28 @@ class ProcessKhotbahJob implements ShouldQueue
                 $summaryText = $summaryJson['summary'] ?? '';
             }
 
-            // ==== 3. SIMPAN KE DATABASE ====
+            // ============================
+            // 3. SIMPAN KE DATABASE
+            // ============================
             $khotbah->update([
-                'transkrip_awal' => $transcript,
-                'ringkasan_awal' => $summaryText,
-                'id_status_khotbah' => 2  // Selesai diproses
+                'transkrip_awal'      => $transcript,
+                'ringkasan_awal'      => $summaryText,
+                'processing_status'   => 'done',
+                'processing_percent'  => 100,
+                'processing_message'  => 'Selesai diproses',
             ]);
 
+            Log::info("ProcessKhotbahJob: Berhasil memproses khotbah ID {$this->khotbahId}");
+
         } catch (\Exception $e) {
+
             Log::error("ProcessKhotbahJob Error: " . $e->getMessage());
 
+            // Simpan error ke database supaya admin bisa lihat
             $khotbah->update([
-                'transkrip_awal' => '[ERROR] ' . $e->getMessage(),
+                'processing_status'  => 'error',
+                'processing_percent' => 100,
+                'processing_message' => $e->getMessage(),
             ]);
         }
     }
