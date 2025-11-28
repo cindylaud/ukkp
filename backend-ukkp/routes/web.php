@@ -92,6 +92,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::resource('khotbah', AdminKhotbahController::class);
         // Re-run STT & summarization for an existing khotbah
         Route::post('khotbah/{khotbah}/run-stt', [AdminKhotbahController::class, 'runSTT'])->name('khotbah.runstt');
+        // Progress polling endpoint
+        Route::get('khotbah/{khotbah}/progress', [AdminKhotbahController::class, 'progress'])->name('khotbah.progress');
         
         // Workflow: Step 3 - Process STT & TextRank
         Route::get('khotbah/{khotbah}/process', [AdminKhotbahController::class, 'process'])->name('khotbah.process');

@@ -23,6 +23,9 @@ class Khotbah extends Model
         'transkrip_final',
         'ringkasan_awal',
         'ringkasan_final',
+        'processing_status',
+        'processing_percent',
+        'processing_message',
         'id_status_khotbah',
         'estimasi',
         'status_highlight'
@@ -30,6 +33,7 @@ class Khotbah extends Model
 
     protected $casts = [
         'tanggal_khotbah' => 'date',
+        'processing_percent' => 'integer',
     ];
 
     public function getRouteKeyName()

@@ -125,107 +125,112 @@ class AdminKhotbahController extends Controller
      * Store khotbah, trigger STT & TextRank processing
      */
      public function store(Request $request)
-{
-    $validated = $request->validate([
-        'judul' => 'required|string|max:200',
-        'nama_pengkhotbah' => 'required|string|max:100',
-        'tanggal_khotbah' => 'required|date',
-        'audio_file' => 'required|file|mimes:mp3,wav,m4a|max:51200', // 50MB
-        'topik' => 'nullable|array',
-        'topik.*' => 'exists:topik_khotbahs,id_topik_khotbah',
-        'ayat_referensi' => 'nullable|array',
-        'ayat_referensi.*.id_ayat' => 'nullable|exists:ayat_referensis,id_ayat_referensi',
-    ]);
-
-    try {
-        /** =========================
-         * 1. SIMPAN AUDIO KE LOCAL (sementara)
-         * ========================= */
-        $localPath = $request->file('audio_file')->store('khotbah', 'public');
-        $localFullPath = storage_path('app/public/' . $localPath);
-
-        /** =========================
-         * 2. UPLOAD KE GCS
-         * ========================= */
-        $keyFilePath = storage_path('app/google/credentials.json');
-
-
-        $gcs = new \Google\Cloud\Storage\StorageClient([
-            'projectId'   => env('GOOGLE_PROJECT_ID'),
-            'keyFilePath' => $keyFilePath,
+    {
+        $validated = $request->validate([
+            'judul'            => 'required|string|max:200',
+            'nama_pengkhotbah' => 'required|string|max:100',
+            'tanggal_khotbah'  => 'required|date',
+            'audio_file'       => 'required|file|mimes:mp3,wav,m4a|max:51200', // 50MB
+            'topik'            => 'nullable|array',
+            'topik.*'          => 'exists:topik_khotbahs,id_topik_khotbah',
+            'ayat_referensi'   => 'nullable|array',
+            'ayat_referensi.*.id_ayat' => 'nullable|exists:ayat_referensis,id_ayat_referensi',
         ]);
 
-        $bucket = $gcs->bucket(env('GOOGLE_BUCKET'));
+        try {
+            /** =========================
+             * 1. SIMPAN AUDIO SEMENTARA DI LOCAL
+             * ========================= */
+            $localPath     = $request->file('audio_file')->store('khotbah', 'public');
+            $localFullPath = storage_path('app/public/' . $localPath);
 
-        // nama object di GCS
-        $gcsObjectName = 'audio/' . time() . '-' . basename($localPath);
-
-        $bucket->upload(
-            fopen($localFullPath, 'r'),
-            ['name' => $gcsObjectName]
-        );
-
-        /** =========================
-         * 3. SIMPAN KE DATABASE
-         * ========================= */
-        // Ambil / buat status awal 'Diproses'
-        $statusDiproses = StatusKhotbah::firstOrCreate(
-            ['nama_status' => 'Diproses'],
-            ['deskripsi' => 'Sedang diproses (STT & Ringkasan)']
-        );
-
-        $khotbah = Khotbah::create([
-            'judul'           => $validated['judul'],
-            'nama_pengkhotbah'=> $validated['nama_pengkhotbah'],
-            'tanggal_khotbah' => $validated['tanggal_khotbah'],
-            // simpan path GCS agar job bisa pakai gs://
-            'audio_file'      => $gcsObjectName,
-            'transkrip_awal'  => null,
-            'ringkasan_awal'  => null,
-            'id_status_khotbah' => $statusDiproses->id_status_khotbah,
-        ]);
-
-        /** =========================
-         * 4. SYNC TOPIK
-         * ========================= */
-        if (!empty($validated['topik'])) {
-            $khotbah->topiks()->sync($validated['topik']);
-        }
-
-        /** =========================
-         * 5. SYNC AYAT REFERENSI (dari repeater)
-         * ========================= */
-        if (!empty($validated['ayat_referensi'])) {
-            // ambil hanya id_ayat yang terisi
-            $ayatIds = collect($validated['ayat_referensi'])
-                ->pluck('id_ayat')
-                ->filter()
-                ->values()
-                ->all();
-
-            if (!empty($ayatIds)) {
-                $khotbah->ayatReferensis()->sync($ayatIds);
+            /** =========================
+             * 2. UPLOAD KE GOOGLE CLOUD STORAGE
+             * ========================= */
+            $keyFilePath = env('GOOGLE_APPLICATION_CREDENTIALS');
+            
+            // Jika path relatif, jadikan absolut
+            if (!file_exists($keyFilePath)) {
+                $keyFilePath = storage_path('app/' . $keyFilePath);
             }
+
+            $gcs = new StorageClient([
+                'projectId'   => env('GOOGLE_PROJECT_ID'),
+                'keyFilePath' => $keyFilePath,
+            ]);
+
+            $bucket = $gcs->bucket(env('GOOGLE_BUCKET'));
+
+            // nama object di GCS
+            $gcsObjectName = 'audio/' . time() . '-' . basename($localPath);
+
+            $bucket->upload(
+                fopen($localFullPath, 'r'),
+                ['name' => $gcsObjectName]
+            );
+
+            /** =========================
+             * 3. SIMPAN KE DATABASE
+             * ========================= */
+            $statusDiproses = StatusKhotbah::firstOrCreate(
+                ['nama_status' => 'Diproses'],
+                ['deskripsi'   => 'Sedang diproses (STT & Ringkasan)']
+            );
+
+            // Buat full GCS URI untuk disimpan di DB
+            $fullGcsUri = 'gs://' . env('GOOGLE_BUCKET') . '/' . $gcsObjectName;
+
+            $khotbah = Khotbah::create([
+                'judul'             => $validated['judul'],
+                'nama_pengkhotbah'  => $validated['nama_pengkhotbah'],
+                'tanggal_khotbah'   => $validated['tanggal_khotbah'],
+                'audio_file'        => $fullGcsUri,
+                'transkrip_awal'    => null,
+                'ringkasan_awal'    => null,
+                'processing_status' => 'queued',
+                'processing_percent'=> 0,
+                'processing_message'=> 'Menunggu worker memproses STT',
+                'id_status_khotbah' => $statusDiproses->id_status_khotbah,
+            ]);
+
+            /** =========================
+             * 4. SYNC TOPIK (opsional)
+             * ========================= */
+            if (!empty($validated['topik'])) {
+                $khotbah->topiks()->sync($validated['topik']);
+            }
+
+            /** =========================
+             * 5. SYNC AYAT REFERENSI (opsional)
+             * ========================= */
+            if (!empty($validated['ayat_referensi'])) {
+                $ayatIds = collect($validated['ayat_referensi'])
+                    ->pluck('id_ayat')
+                    ->filter()
+                    ->values()
+                    ->all();
+
+                if (!empty($ayatIds)) {
+                    $khotbah->ayatReferensis()->sync($ayatIds);
+                }
+            }
+
+            /** =========================
+             * 6. DISPATCH JOB STT + SUMMARY
+             * ========================= */
+            ProcessKhotbahJob::dispatch($khotbah->id_khotbah);
+
+            return redirect()
+                ->route('admin.khotbah.show', $khotbah->id_khotbah)
+                ->with('success', 'Audio berhasil diunggah. Sistem sedang memproses transkrip & ringkasan.');
+        } catch (\Throwable $e) {
+            \Log::error('STORE KHOTBAH ERROR: ' . $e->getMessage());
+
+            return back()
+                ->withInput()
+                ->with('error', 'Terjadi kesalahan saat upload/proses audio: ' . $e->getMessage());
         }
-
-        /** =========================
-         * 6. DISPATCH JOB STT + SUMMARY
-         * ========================= */
-        \App\Jobs\ProcessKhotbahJob::dispatch($khotbah->id_khotbah);
-
-        return redirect()
-            ->route('admin.khotbah.show', $khotbah->id_khotbah)
-            ->with('success', 'Audio berhasil diunggah. Sistem sedang memproses transkrip & ringkasan.');
-
-    } catch (\Throwable $e) {
-        \Log::error("STORE KHOTBAH ERROR: ".$e->getMessage());
-
-        return back()->withInput()->with('error',
-            'Terjadi kesalahan saat upload/proses audio: '.$e->getMessage()
-        );
     }
-}
-
 
     public function process(Khotbah $khotbah)
     {
@@ -235,6 +240,23 @@ class AdminKhotbahController extends Controller
         $kitabs = KitabHelper::getOrderedKitabs($kitabsFromDb);
 
         return view('admin.khotbah.process', compact('khotbah', 'topiks', 'kitabs'));
+    }
+
+    /**
+     * Endpoint untuk polling progress STT & ringkasan
+     */
+    public function progress($id)
+    {
+        $khotbah = Khotbah::select('id_khotbah','processing_status','processing_percent','processing_message','transkrip_awal','ringkasan_awal')
+            ->findOrFail($id);
+
+        return response()->json([
+            'status'   => $khotbah->processing_status,
+            'percent'  => (int) ($khotbah->processing_percent ?? 0),
+            'message'  => $khotbah->processing_message,
+            'has_text' => !empty($khotbah->transkrip_awal),
+            'has_sum'  => !empty($khotbah->ringkasan_awal),
+        ]);
     }
     /**
      * Step 4: Save admin edits & send to gembala for validation

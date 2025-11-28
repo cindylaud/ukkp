@@ -12,7 +12,7 @@ return new class extends Migration {
             $table->string('judul', 200);
             $table->string('nama_pengkhotbah', 100);
             $table->date('tanggal_khotbah')->nullable();
-            $table->string('audio_file', 255)->nullable();
+            $table->text('audio_file')->nullable();
 
             $table->text('transkrip_awal')->nullable();
             $table->text('transkrip_final')->nullable();
