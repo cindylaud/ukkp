@@ -46,7 +46,7 @@ class ProcessKhotbahJob implements ShouldQueue
             Log::info("ProcessKhotbahJob: Mengirim ke STT API: " . $khotbah->audio_file);
 
             $sttResponse = $client->post(env('FASTAPI_STT_URL'), [
-                'form_params' => [
+                'json' => [
                     'gcs_path' => $khotbah->audio_file
                 ]
             ]);
@@ -60,8 +60,11 @@ class ProcessKhotbahJob implements ShouldQueue
             $sttJson = json_decode($sttResponse->getBody(), true);
             $transcript = $sttJson['transcript'] ?? '';
 
+            if (isset($sttJson['error']) && $sttJson['error']) {
+                throw new \RuntimeException('STT gagal: ' . (is_string($sttJson['error']) ? $sttJson['error'] : json_encode($sttJson['error'])));
+            }
             if (!$transcript) {
-                Log::warning("ProcessKhotbahJob: STT menghasilkan transcript kosong.");
+                throw new \RuntimeException('STT tidak menghasilkan transcript. Periksa kredensial, GCS URI, model, atau format audio.');
             }
 
             // ============================
@@ -86,6 +89,7 @@ class ProcessKhotbahJob implements ShouldQueue
 
                 $summaryJson = json_decode($summaryResponse->getBody(), true);
                 $summaryText = $summaryJson['summary'] ?? '';
+                $summaryWarning = $summaryJson['warning'] ?? null;
             }
 
             // ============================
@@ -96,7 +100,7 @@ class ProcessKhotbahJob implements ShouldQueue
                 'ringkasan_awal'      => $summaryText,
                 'processing_status'   => 'done',
                 'processing_percent'  => 100,
-                'processing_message'  => 'Selesai diproses',
+                'processing_message'  => $summaryWarning ? ('Selesai (ringkasan fallback): ' . $summaryWarning) : 'Selesai diproses',
             ]);
 
             Log::info("ProcessKhotbahJob: Berhasil memproses khotbah ID {$this->khotbahId}");

@@ -1,5 +1,7 @@
 fastapi
-uvicorn
-google-cloud-speech
+uvicorn[standard]
+google-cloud-speech>=2.26.0
 google-cloud-storage
+google-cloud-aiplatform>=1.63.0
 python-dotenv
+python-multipart
