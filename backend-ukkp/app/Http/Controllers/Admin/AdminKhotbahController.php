@@ -239,7 +239,69 @@ class AdminKhotbahController extends Controller
         $kitabsFromDb = \App\Models\AyatReferensi::select('kitab')->distinct()->pluck('kitab');
         $kitabs = KitabHelper::getOrderedKitabs($kitabsFromDb);
 
-        return view('admin.khotbah.process', compact('khotbah', 'topiks', 'kitabs'));
+        // Generate signed URL for audio (same approach as show)
+        $audioUrl = null;
+        try {
+            if (!empty($khotbah->audio_file)) {
+                if (str_starts_with($khotbah->audio_file, 'gs://')) {
+                    $keyFilePath = env('GOOGLE_APPLICATION_CREDENTIALS');
+                    if (!file_exists($keyFilePath)) {
+                        $keyFilePath = storage_path('app/' . $keyFilePath);
+                    }
+                    $gcs = new \Google\Cloud\Storage\StorageClient([
+                        'projectId'   => env('GOOGLE_PROJECT_ID'),
+                        'keyFilePath' => $keyFilePath,
+                    ]);
+                    $gs = substr($khotbah->audio_file, 5);
+                    [$bucketName, $objectName] = explode('/', $gs, 2);
+                    $bucket = $gcs->bucket($bucketName);
+                    $object = $bucket->object($objectName);
+                    $audioUrl = $object->signedUrl(now()->addHour(), ['version' => 'v4']);
+                } else {
+                    $audioUrl = asset('storage/' . ltrim($khotbah->audio_file, '/'));
+                }
+            }
+        } catch (\Throwable $e) {
+            \Log::warning('GCS signed URL (process) error: ' . $e->getMessage());
+            $audioUrl = null;
+        }
+
+        return view('admin.khotbah.process', compact('khotbah', 'topiks', 'kitabs', 'audioUrl'));
+    }
+
+    /**
+     * Manual re-summarize using current transkrip_awal + Vertex AI summarization service.
+     */
+    public function resummarize(Request $request, Khotbah $khotbah)
+    {
+        $text = $khotbah->transkrip_awal ?? '';
+        if (empty($text)) {
+            return back()->with('error', 'Transkrip masih kosong. Jalankan STT terlebih dahulu.');
+        }
+
+        try {
+            $client = new Client(['timeout' => 600]);
+            $resp = $client->post(env('FASTAPI_SUMMARIZE_URL'), [
+                'json' => ['text' => $text]
+            ]);
+            $json = json_decode($resp->getBody(), true);
+            $summary = $json['summary'] ?? '';
+            $warning = $json['warning'] ?? null;
+
+            if (!$summary) {
+                return back()->with('error', 'Ringkasan kosong atau gagal diproses.');
+            }
+
+            $khotbah->update([
+                'ringkasan_awal' => $summary,
+                'processing_message' => $warning ? ('Ringkasan fallback: ' . $warning) : $khotbah->processing_message,
+            ]);
+
+            return back()->with('success', 'Ringkasan berhasil diperbarui.' . ($warning ? ' (fallback digunakan)' : ''));
+        } catch (\Throwable $e) {
+            \Log::error('RESUMMARIZE ERROR: ' . $e->getMessage());
+            return back()->with('error', 'Gagal merangkum ulang: ' . $e->getMessage());
+        }
     }
 
     /**
@@ -312,7 +374,40 @@ class AdminKhotbahController extends Controller
             ->orderByDesc('tanggal_validasi')
             ->first();
 
-        return view('admin.khotbah.show', compact('khotbah', 'latestValidasi'));
+        // Generate playable audio URL (signed URL for GCS)
+        $audioUrl = null;
+        try {
+            if (!empty($khotbah->audio_file)) {
+                if (str_starts_with($khotbah->audio_file, 'gs://')) {
+                    $keyFilePath = env('GOOGLE_APPLICATION_CREDENTIALS');
+                    if (!file_exists($keyFilePath)) {
+                        $keyFilePath = storage_path('app/' . $keyFilePath);
+                    }
+
+                    $gcs = new \Google\Cloud\Storage\StorageClient([
+                        'projectId'   => env('GOOGLE_PROJECT_ID'),
+                        'keyFilePath' => $keyFilePath,
+                    ]);
+
+                    // Parse gs://bucket/object
+                    $gs = substr($khotbah->audio_file, 5); // remove 'gs://'
+                    [$bucketName, $objectName] = explode('/', $gs, 2);
+                    $bucket = $gcs->bucket($bucketName);
+                    $object = $bucket->object($objectName);
+                    // Signed URL for 1 hour
+                    $audioUrl = $object->signedUrl(now()->addHour(), [
+                        'version' => 'v4',
+                    ]);
+                } else {
+                    // Fallback: local storage path
+                    $audioUrl = asset('storage/' . ltrim($khotbah->audio_file, '/'));
+                }
+            }
+        } catch (\Throwable $e) {
+            \Log::warning('GCS signed URL error: ' . $e->getMessage());
+            $audioUrl = null;
+        }
+        return view('admin.khotbah.show', compact('khotbah', 'latestValidasi', 'audioUrl'));
     }
 
     /**

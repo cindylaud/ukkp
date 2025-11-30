@@ -81,11 +81,13 @@
                     <tr>
                         <th>Audio File:</th>
                         <td>
-                            @if($khotbah->audio_file)
+                            @if(!empty($audioUrl))
                                 <audio controls style="max-width: 100%;">
-                                    <source src="{{ asset('storage/' . $khotbah->audio_file) }}" type="audio/mpeg">
+                                    <source src="{{ $audioUrl }}" type="audio/mpeg">
                                     Browser Anda tidak mendukung audio.
                                 </audio>
+                            @elseif($khotbah->audio_file)
+                                <span class="text-muted">Audio tersimpan: {{ $khotbah->audio_file }}</span>
                             @else
                                 <span class="text-muted">Tidak tersedia</span>
                             @endif

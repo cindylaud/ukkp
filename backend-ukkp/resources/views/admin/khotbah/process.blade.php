@@ -15,15 +15,26 @@
     <div class="card-body">
         <h5 class="card-title">{{ $khotbah->judul }}</h5>
         <p><strong>Pengkhotbah:</strong> {{ $khotbah->nama_pengkhotbah }}</p>
-        <audio controls style="max-width:300px;">
-            <source src="{{ asset('storage/' . $khotbah->audio_file) }}" type="audio/mpeg">
-        </audio>
+        @if(!empty($audioUrl))
+            <audio controls style="max-width:300px;">
+                <source src="{{ $audioUrl }}" type="audio/mpeg">
+            </audio>
+        @else
+            <small class="text-muted">Audio: {{ $khotbah->audio_file ?? 'Tidak tersedia' }}</small>
+        @endif
 
         <!-- Tombol manual re-run STT -->
         <form action="{{ route('admin.khotbah.runstt', $khotbah) }}" method="POST" class="mt-3">
             @csrf
             <button type="submit" class="btn btn-outline-primary btn-sm">
                 🎙️ Proses Speech-to-Text Ulang
+            </button>
+        </form>
+        <!-- Tombol re-summarize Vertex AI -->
+        <form action="{{ route('admin.khotbah.resummarize', $khotbah) }}" method="POST" class="mt-2">
+            @csrf
+            <button type="submit" class="btn btn-outline-success btn-sm">
+                🔄 Ringkas Ulang (Vertex AI)
             </button>
         </form>
 

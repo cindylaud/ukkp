@@ -5,6 +5,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\KhotbahController;
 use App\Http\Controllers\KesaksianController;
 use App\Http\Controllers\RiwayatValidasiController;
+use App\Http\Controllers\ProcessController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -69,4 +70,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/users/{id}', [UserController::class, 'show']);
     Route::put('/users/{id}', [UserController::class, 'update']);
     Route::get('/users/{id}/stats', [UserController::class, 'getStats']);
+    
+    // Audio Processing Pipeline (STT → Cleaning → Summarization)
+    Route::post('/process-audio', [ProcessController::class, 'processAudio']);
 });
