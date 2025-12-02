@@ -11,13 +11,15 @@ class CleaningService
     private $projectId;
     private $location;
     private $model;
+    private $host;
 
     public function __construct()
     {
-        $this->client = new Client(['timeout' => 300]);
+        $this->client = new Client(['timeout' => 600, 'connect_timeout' => 30]);
         $this->projectId = env('GOOGLE_PROJECT_ID', 'peaceful-bruin-479114-h0');
         $this->location = env('VERTEX_LOCATION', 'us-central1');
-        $this->model = env('VERTEX_CLEANING_MODEL', 'gemini-2.0-flash-exp');
+        $this->model = env('VERTEX_CLEANING_MODEL', 'gemini-1.5-flash');
+        $this->host = env('VERTEX_API_HOST', 'aiplatform.googleapis.com');
     }
 
     public function clean(string $rawText): string
@@ -27,8 +29,26 @@ class CleaningService
         }
 
         try {
-            $prompt = $this->buildCleaningPrompt($rawText);
-            return $this->callGemini($prompt);
+            // Panggil ChunkingService
+            $chunking = new \App\Services\ChunkingService();
+            // pecah teks menjadi potongan aman (3000 karakter untuk transkrip panjang)
+            $chunks = $chunking->split($rawText, 3000);
+
+            $cleanedChunks = [];
+
+            foreach ($chunks as $i => $chunk) {
+                $prompt = $this->buildCleaningPrompt($chunk);
+                // panggil Gemini, tetapi selalu dengan output kecil yang aman
+                $result = $this->callGeminiTrimmed($prompt);
+                $cleanedChunks[] = $result;
+                // Delay antar chunk untuk menghindari rate limit
+                if ($i < count($chunks) - 1) {
+                    usleep(500000); // 0.5 detik
+                }
+            }
+
+            return implode("\n\n", $cleanedChunks);
+
         } catch (Exception $e) {
             throw new Exception("Text cleaning failed: " . $e->getMessage());
         }
@@ -37,25 +57,27 @@ class CleaningService
     private function buildCleaningPrompt(string $text): string
     {
         return "
-TUGAS: Bersihkan dan rapikan transkrip mentah berikut menjadi teks formal Bahasa Indonesia.
+Anda adalah ahli linguistik Bahasa Indonesia.
 
-ATURAN:
-1. Tambahkan tanda baca lengkap.
-2. Buat paragraf yang rapi.
-3. Ubah kata informal → formal.
-4. Hapus kata filler (eee, anu, gitu, dll).
-5. Jangan ubah makna.
+TUGAS:
+- Tambahkan tanda baca lengkap (titik, koma, tanda tanya).
+- Rapikan paragraf.
+- Perbaiki bahasa menjadi formal tetapi tetap natural.
+- Hilangkan kata-kata tidak baku (misal: 'tuh', 'gitu', 'loh', 'lah', 'kan', 'eee', 'anu').
+- Jangan mengubah makna kalimat.
+- Jangan merangkum.
+- Output harus berupa teks final yang sudah rapi.
 
-OUTPUT: Hanya teks yang sudah dibersihkan.
+TEKS ASLI:
+{$text}
 
-TRANSKRIP:
-$text
+HASIL:
 ";
     }
 
     private function callGemini(string $prompt): string
     {
-        $endpoint = "https://{$this->location}-aiplatform.googleapis.com/v1/projects/{$this->projectId}/locations/{$this->location}/publishers/google/models/{$this->model}:generateContent";
+        $endpoint = "https://{$this->host}/v1/projects/{$this->projectId}/locations/{$this->location}/publishers/google/models/{$this->model}:generateContent";
 
         $token = $this->getAccessToken();
 
@@ -74,8 +96,8 @@ $text
                     ]
                 ],
                 'generationConfig' => [
-                    'temperature' => 0.3,
-                    'maxOutputTokens' => 16000, // lebih aman
+                    'temperature' => 0.2,
+                    'maxOutputTokens' => 2048, // lebih aman
                 ]
             ]
         ]);
@@ -98,22 +120,81 @@ $text
         return trim($finalText);
     }
 
+    private function callGeminiTrimmed(string $prompt): string
+    {
+        $endpoint = "https://{$this->host}/v1/projects/{$this->projectId}/locations/{$this->location}/publishers/google/models/{$this->model}:generateContent";
+
+        $token = $this->getAccessToken();
+
+        $payload = [
+            'contents' => [
+                [
+                    'role' => 'user',
+                    'parts' => [ ['text' => $prompt] ]
+                ]
+            ],
+            'generationConfig' => [
+                'temperature' => 0.2,
+                'maxOutputTokens' => 2048
+            ],
+            'safetySettings' => [
+                [ 'category' => 'HARM_CATEGORY_DANGEROUS_CONTENT', 'threshold' => 'BLOCK_NONE' ],
+                [ 'category' => 'HARM_CATEGORY_HARASSMENT', 'threshold' => 'BLOCK_NONE' ],
+                [ 'category' => 'HARM_CATEGORY_HATE_SPEECH', 'threshold' => 'BLOCK_NONE' ],
+                [ 'category' => 'HARM_CATEGORY_SEXUALLY_EXPLICIT', 'threshold' => 'BLOCK_NONE' ]
+            ]
+        ];
+
+        $tries = 0;
+        $maxTries = 3;
+        $lastException = null;
+        while ($tries < $maxTries) {
+            try {
+                $response = $this->client->post($endpoint, [
+                    'headers' => [
+                        'Authorization' => 'Bearer ' . $token,
+                        'Content-Type' => 'application/json',
+                    ],
+                    'json' => $payload
+                ]);
+                $status = $response->getStatusCode();
+                $bodyRaw = $response->getBody()->getContents();
+                $result = json_decode($bodyRaw, true);
+                if (!isset($result['candidates'][0]['content']['parts'])) {
+                    throw new Exception("Gemini API invalid response (status {$status}): {$bodyRaw}");
+                }
+                $final = "";
+                foreach ($result['candidates'][0]['content']['parts'] as $p) {
+                    if (isset($p['text'])) $final .= $p['text'] . " ";
+                }
+                return trim($final);
+            } catch (\GuzzleHttp\Exception\RequestException $e) {
+                $resp = $e->getResponse();
+                $code = $resp ? $resp->getStatusCode() : $e->getCode();
+                $body = $resp ? $resp->getBody()->getContents() : $e->getMessage();
+                $lastException = new Exception("Gemini request failed (HTTP {$code}): {$body}");
+                if ($code === 429 || strpos($body, '429') !== false) {
+                    sleep(5);
+                    $tries++;
+                    continue;
+                }
+                throw $lastException;
+            } catch (Exception $e) {
+                $lastException = $e;
+                if ($e->getCode() === 429 || strpos($e->getMessage(), '429') !== false) {
+                    sleep(5);
+                    $tries++;
+                    continue;
+                }
+                throw $e;
+            }
+        }
+        throw $lastException ?? new Exception('Gemini request failed after retries');
+    }
+
     private function getAccessToken(): string
     {
-        $credentialsPath = env('GOOGLE_APPLICATION_CREDENTIALS');
-
-        if (!$credentialsPath || !file_exists($credentialsPath)) {
-            throw new Exception("Google credentials file not found");
-        }
-
-        // sementara masih pakai gcloud (di local OK)
-        $command = "gcloud auth print-access-token 2>&1";
-        $token = trim(shell_exec($command));
-
-        if (empty($token) || strpos($token, 'ERROR') !== false) {
-            throw new Exception("Failed to get access token");
-        }
-
-        return $token;
+        $auth = new \App\Services\VertexAuthService();
+        return $auth->getAccessToken();
     }
 }

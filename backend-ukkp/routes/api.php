@@ -73,4 +73,8 @@ Route::middleware('auth:sanctum')->group(function () {
     
     // Audio Processing Pipeline (STT → Cleaning → Summarization)
     Route::post('/process-audio', [ProcessController::class, 'processAudio']);
+    
+    // Khotbah Processing Routes (Staged)
+    Route::post('/khotbah/{id}/process', [KhotbahController::class, 'startProcessing']); // Stage 1: STT + Cleaning
+    Route::post('/khotbah/{id}/summarize', [KhotbahController::class, 'startSummarization']); // Stage 2: Summarization
 });

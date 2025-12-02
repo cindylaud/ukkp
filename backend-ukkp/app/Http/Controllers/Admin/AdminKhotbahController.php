@@ -11,6 +11,7 @@ use App\Models\RiwayatValidasi;
 use App\Models\StatusKhotbah;
 use App\Models\TopikKhotbah;
 use App\Helpers\KitabHelper;
+use App\Helpers\GCSHelper;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use GuzzleHttp\Client;
@@ -71,20 +72,20 @@ class AdminKhotbahController extends Controller
      * Step 1: Show form to upload audio + metadata
      */
     public function create()
-{
-    // Ambil semua topik khotbah
-    $topiks = TopikKhotbah::orderBy('nama_topik')->get();
+    {
+        // Ambil semua topik khotbah
+        $topiks = TopikKhotbah::orderBy('nama_topik')->get();
 
-    // Ambil daftar kitab yang pernah digunakan
-    $kitabsFromDb = \App\Models\AyatReferensi::select('kitab')
-        ->distinct()
-        ->pluck('kitab');
+        // Ambil daftar kitab yang pernah digunakan
+        $kitabsFromDb = \App\Models\AyatReferensi::select('kitab')
+            ->distinct()
+            ->pluck('kitab');
 
-    // Urutkan kitab berdasarkan urutan resmi Alkitab
-    $kitabs = KitabHelper::getOrderedKitabs($kitabsFromDb);
+        // Urutkan kitab berdasarkan urutan resmi Alkitab
+        $kitabs = KitabHelper::getOrderedKitabs($kitabsFromDb);
 
-    return view('admin.khotbah.create', compact('topiks', 'kitabs'));
-}
+        return view('admin.khotbah.create', compact('topiks', 'kitabs'));
+    }
 
 
     /**
@@ -124,105 +125,99 @@ class AdminKhotbahController extends Controller
      * Step 2: Process uploaded audio + metadata
      * Store khotbah, trigger STT & TextRank processing
      */
-     public function store(Request $request)
+    public function store(Request $request)
     {
         $validated = $request->validate([
-            'judul'            => 'required|string|max:200',
+            'judul' => 'required|string|max:200',
             'nama_pengkhotbah' => 'required|string|max:100',
-            'tanggal_khotbah'  => 'required|date',
-            'audio_file'       => 'required|file|mimes:mp3,wav,m4a|max:51200', // 50MB
-            'topik'            => 'nullable|array',
-            'topik.*'          => 'exists:topik_khotbahs,id_topik_khotbah',
-            'ayat_referensi'   => 'nullable|array',
+            'tanggal_khotbah' => 'required|date',
+            'audio_file' => 'required|file|mimes:mp3,wav,m4a|max:51200',
+            'topik' => 'nullable|array',
+            'topik.*' => 'exists:topik_khotbahs,id_topik_khotbah',
+            'ayat_referensi' => 'nullable|array',
             'ayat_referensi.*.id_ayat' => 'nullable|exists:ayat_referensis,id_ayat_referensi',
         ]);
 
         try {
-            /** =========================
-             * 1. SIMPAN AUDIO SEMENTARA DI LOCAL
-             * ========================= */
-            $localPath     = $request->file('audio_file')->store('khotbah', 'public');
+
+            // === 1. SIMPAN AUDIO LOKAL ===
+            $localPath = $request->file('audio_file')->store('khotbah', 'public');
             $localFullPath = storage_path('app/public/' . $localPath);
 
-            /** =========================
-             * 2. UPLOAD KE GOOGLE CLOUD STORAGE
-             * ========================= */
-            $keyFilePath = env('GOOGLE_APPLICATION_CREDENTIALS');
-            
-            // Jika path relatif, jadikan absolut
+            // === 2. SET PATH CREDENTIALS ===
+            $keyFilePath = base_path('storage/app/google/ukkp-gcs.json');
+
+            putenv("GOOGLE_APPLICATION_CREDENTIALS={$keyFilePath}");
+
             if (!file_exists($keyFilePath)) {
-                $keyFilePath = storage_path('app/' . $keyFilePath);
+                throw new \Exception("GCS credentials not found at: {$keyFilePath}");
             }
 
+            $projectId = env('GOOGLE_PROJECT_ID', 'peaceful-bruin-479114-h0');
+            $bucketName = env('GOOGLE_BUCKET', 'ukkp-audio');
+
+            // === 3. INISIALISASI GCS CLIENT ===
             $gcs = new StorageClient([
-                'projectId'   => env('GOOGLE_PROJECT_ID'),
                 'keyFilePath' => $keyFilePath,
+                'projectId' => $projectId,
             ]);
 
-            $bucket = $gcs->bucket(env('GOOGLE_BUCKET'));
+            $bucket = $gcs->bucket($bucketName);
 
-            // nama object di GCS
+            // === 4. UPLOAD FILE ===
             $gcsObjectName = 'audio/' . time() . '-' . basename($localPath);
 
             $bucket->upload(
                 fopen($localFullPath, 'r'),
-                ['name' => $gcsObjectName]
+                [
+                    'name' => $gcsObjectName,
+                    'metadata' => [
+                        'contentType' => $request->file('audio_file')->getMimeType(),
+                    ]
+                ]
             );
 
-            /** =========================
-             * 3. SIMPAN KE DATABASE
-             * ========================= */
+            // === 5. SIMPAN DB ===
             $statusDiproses = StatusKhotbah::firstOrCreate(
                 ['nama_status' => 'Diproses'],
-                ['deskripsi'   => 'Sedang diproses (STT & Ringkasan)']
+                ['deskripsi' => 'Sedang diproses (STT & Ringkasan)']
             );
 
-            // Buat full GCS URI untuk disimpan di DB
-            $fullGcsUri = 'gs://' . env('GOOGLE_BUCKET') . '/' . $gcsObjectName;
+            $fullGcsUri = "gs://{$bucketName}/{$gcsObjectName}";
 
             $khotbah = Khotbah::create([
-                'judul'             => $validated['judul'],
-                'nama_pengkhotbah'  => $validated['nama_pengkhotbah'],
-                'tanggal_khotbah'   => $validated['tanggal_khotbah'],
-                'audio_file'        => $fullGcsUri,
-                'transkrip_awal'    => null,
-                'ringkasan_awal'    => null,
+                'judul' => $validated['judul'],
+                'nama_pengkhotbah' => $validated['nama_pengkhotbah'],
+                'tanggal_khotbah' => $validated['tanggal_khotbah'],
+                'audio_file' => $fullGcsUri,
+                'transkrip_awal' => null,
+                'ringkasan_awal' => null,
                 'processing_status' => 'queued',
-                'processing_percent'=> 0,
-                'processing_message'=> 'Menunggu worker memproses STT',
+                'processing_percent' => 0,
+                'processing_message' => 'Menunggu worker memproses STT',
                 'id_status_khotbah' => $statusDiproses->id_status_khotbah,
             ]);
 
-            /** =========================
-             * 4. SYNC TOPIK (opsional)
-             * ========================= */
             if (!empty($validated['topik'])) {
                 $khotbah->topiks()->sync($validated['topik']);
             }
 
-            /** =========================
-             * 5. SYNC AYAT REFERENSI (opsional)
-             * ========================= */
             if (!empty($validated['ayat_referensi'])) {
-                $ayatIds = collect($validated['ayat_referensi'])
-                    ->pluck('id_ayat')
-                    ->filter()
-                    ->values()
-                    ->all();
-
-                if (!empty($ayatIds)) {
-                    $khotbah->ayatReferensis()->sync($ayatIds);
-                }
+                $khotbah->ayatReferensis()->sync(
+                    collect($validated['ayat_referensi'])
+                        ->pluck('id_ayat')
+                        ->filter()
+                        ->toArray()
+                );
             }
 
-            /** =========================
-             * 6. DISPATCH JOB STT + SUMMARY
-             * ========================= */
+            // === 6. DISPATCH JOB ===
             ProcessKhotbahJob::dispatch($khotbah->id_khotbah);
 
             return redirect()
                 ->route('admin.khotbah.show', $khotbah->id_khotbah)
                 ->with('success', 'Audio berhasil diunggah. Sistem sedang memproses transkrip & ringkasan.');
+
         } catch (\Throwable $e) {
             \Log::error('STORE KHOTBAH ERROR: ' . $e->getMessage());
 
@@ -231,6 +226,7 @@ class AdminKhotbahController extends Controller
                 ->with('error', 'Terjadi kesalahan saat upload/proses audio: ' . $e->getMessage());
         }
     }
+
 
     public function process(Khotbah $khotbah)
     {
@@ -244,14 +240,14 @@ class AdminKhotbahController extends Controller
         try {
             if (!empty($khotbah->audio_file)) {
                 if (str_starts_with($khotbah->audio_file, 'gs://')) {
-                    $keyFilePath = env('GOOGLE_APPLICATION_CREDENTIALS');
-                    if (!file_exists($keyFilePath)) {
-                        $keyFilePath = storage_path('app/' . $keyFilePath);
-                    }
-                    $gcs = new \Google\Cloud\Storage\StorageClient([
-                        'projectId'   => env('GOOGLE_PROJECT_ID'),
+                    $keyFilePath = base_path('storage/app/google/ukkp-gcs.json');
+                    putenv("GOOGLE_APPLICATION_CREDENTIALS={$keyFilePath}");
+
+                    $gcs = new StorageClient([
                         'keyFilePath' => $keyFilePath,
+                        'projectId' => env('GOOGLE_PROJECT_ID'),
                     ]);
+
                     $gs = substr($khotbah->audio_file, 5);
                     [$bucketName, $objectName] = explode('/', $gs, 2);
                     $bucket = $gcs->bucket($bucketName);
@@ -309,15 +305,21 @@ class AdminKhotbahController extends Controller
      */
     public function progress($id)
     {
-        $khotbah = Khotbah::select('id_khotbah','processing_status','processing_percent','processing_message','transkrip_awal','ringkasan_awal')
+        $khotbah = Khotbah::select('id_khotbah', 'processing_status', 'processing_percent', 'processing_message', 'transkrip_awal', 'ringkasan_awal')
             ->findOrFail($id);
 
+        $isError = in_array($khotbah->processing_status, ['error', 'summary-error']);
+
         return response()->json([
-            'status'   => $khotbah->processing_status,
-            'percent'  => (int) ($khotbah->processing_percent ?? 0),
-            'message'  => $khotbah->processing_message,
+            'status' => $khotbah->processing_status,
+            'percent' => (int) ($khotbah->processing_percent ?? 0),
+            'message' => $khotbah->processing_message,
             'has_text' => !empty($khotbah->transkrip_awal),
-            'has_sum'  => !empty($khotbah->ringkasan_awal),
+            'has_sum' => !empty($khotbah->ringkasan_awal),
+            'is_error' => $isError,
+            'error_details' => $isError ? $khotbah->processing_message : null,
+            'transkrip_awal' => $khotbah->transkrip_awal,
+            'ringkasan_awal' => $khotbah->ringkasan_awal,
         ]);
     }
     /**
@@ -379,15 +381,14 @@ class AdminKhotbahController extends Controller
         try {
             if (!empty($khotbah->audio_file)) {
                 if (str_starts_with($khotbah->audio_file, 'gs://')) {
-                    $keyFilePath = env('GOOGLE_APPLICATION_CREDENTIALS');
-                    if (!file_exists($keyFilePath)) {
-                        $keyFilePath = storage_path('app/' . $keyFilePath);
-                    }
+                    $keyFilePath = base_path('storage/app/google/ukkp-gcs.json');
+                    putenv("GOOGLE_APPLICATION_CREDENTIALS={$keyFilePath}");
 
-                    $gcs = new \Google\Cloud\Storage\StorageClient([
-                        'projectId'   => env('GOOGLE_PROJECT_ID'),
+                    $gcs = new StorageClient([
                         'keyFilePath' => $keyFilePath,
+                        'projectId' => env('GOOGLE_PROJECT_ID'),
                     ]);
+
 
                     // Parse gs://bucket/object
                     $gs = substr($khotbah->audio_file, 5); // remove 'gs://'
@@ -511,11 +512,13 @@ class AdminKhotbahController extends Controller
             ->with('success', 'Khotbah berhasil dihapus');
     }
 
-    public function runSTT($id)
+    /**
+     * Manual STT processing (Speech-to-Text v2 API via FastAPI)
+     * Endpoint: /transcribe
+     */
+    public function runSTT(Khotbah $khotbah)
     {
-        $khotbah = Khotbah::findOrFail($id);
-
-        // audio_file berisi gcs_path (contoh: ukkp-audio/audio/123456-file.mp3)
+        // audio_file berisi gcs_path (gs://bucket/audio/file.mp3)
         $gcsPath = $khotbah->audio_file;
 
         if (empty($gcsPath)) {
@@ -523,30 +526,60 @@ class AdminKhotbahController extends Controller
         }
 
         try {
-            $client = new \GuzzleHttp\Client(['timeout' => 600]);
+            $client = new \GuzzleHttp\Client([
+                'timeout' => 900,           // 15 menit untuk audio panjang
+                'connect_timeout' => 30
+            ]);
 
-            // 1. Kirim gcs_path ke FastAPI STT (form param)
-            $response = $client->post("http://127.0.0.1:8001/google-stt", [
-                'form_params' => [
+            // 1. Kirim gcs_path ke FastAPI STT v2 (JSON payload)
+            Log::info("runSTT: Sending to STT API", ['gcs_path' => $gcsPath]);
+
+            $response = $client->post(env('FASTAPI_STT_URL', 'http://127.0.0.1:8001/transcribe'), [
+                'headers' => [
+                    'Content-Type' => 'application/json',
+                    'Accept' => 'application/json',
+                ],
+                'json' => [
                     'gcs_path' => $gcsPath
                 ]
             ]);
 
             $json = json_decode($response->getBody(), true);
+
+            // Check for error in response
+            if (isset($json['error']) && $json['error']) {
+                $errorMsg = $json['message'] ?? 'Unknown STT error';
+                Log::error("runSTT: STT failed", ['error' => $errorMsg]);
+                return back()->with('error', 'STT gagal: ' . $errorMsg);
+            }
+
             $transcript = $json['transcript'] ?? '';
+
+            if (empty($transcript)) {
+                Log::warning("runSTT: Empty transcript returned");
+                return back()->with('error', 'STT tidak menghasilkan transkrip. Periksa audio.');
+            }
+
+            Log::info("runSTT: STT success", ['transcript_length' => strlen($transcript)]);
 
             // 2. Kirim teks ke Summarizer (jika ada endpoint)
             $summary = '';
             if (!empty($transcript)) {
                 try {
-                    $response2 = $client->post("http://127.0.0.1:8001/summarize", [
-                        'json' => ['text' => $transcript]
+                    $response2 = $client->post(env('FASTAPI_SUMMARIZE_URL', 'http://127.0.0.1:8001/summarize'), [
+                        'json' => ['text' => $transcript],
+                        'timeout' => 600
                     ]);
                     $json2 = json_decode($response2->getBody(), true);
                     $summary = $json2['summary'] ?? '';
+
+                    if (empty($summary)) {
+                        Log::warning('runSTT: Summarizer returned empty');
+                        $summary = '[Ringkasan tidak tersedia]';
+                    }
                 } catch (\Exception $e) {
-                    Log::warning('Summarizer error: ' . $e->getMessage());
-                    $summary = '[Summarizer belum tersedia]';
+                    Log::warning('runSTT: Summarizer error', ['error' => $e->getMessage()]);
+                    $summary = '[Ringkasan gagal dibuat]';
                 }
             }
 
@@ -556,9 +589,19 @@ class AdminKhotbahController extends Controller
                 'ringkasan_awal' => $summary
             ]);
 
-            return back()->with("success", "STT + Ringkasan berhasil diproses!");
+            return back()->with("success", "STT v2 + Ringkasan berhasil diproses! Transkrip: " . strlen($transcript) . " karakter.");
+
+        } catch (\GuzzleHttp\Exception\ConnectException $e) {
+            Log::error('runSTT: Connection failed', ['error' => $e->getMessage()]);
+            return back()->with('error', 'Tidak dapat terhubung ke FastAPI. Pastikan service berjalan di port 8001.');
+
+        } catch (\GuzzleHttp\Exception\RequestException $e) {
+            Log::error('runSTT: Request failed', ['error' => $e->getMessage()]);
+            $statusCode = $e->hasResponse() ? $e->getResponse()->getStatusCode() : 'N/A';
+            return back()->with('error', 'STT request failed (HTTP ' . $statusCode . '): ' . $e->getMessage());
+
         } catch (\Exception $e) {
-            Log::error('runSTT error: ' . $e->getMessage());
+            Log::error('runSTT: Unexpected error', ['error' => $e->getMessage()]);
             return back()->with('error', 'Gagal memproses STT: ' . $e->getMessage());
         }
     }

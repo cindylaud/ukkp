@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Request, Form
+from fastapi import FastAPI
 from pydantic import BaseModel
 from google.cloud.speech_v2 import SpeechClient
 from google.cloud.speech_v2.types import cloud_speech
@@ -115,141 +115,153 @@ load_dotenv()
 
 app = FastAPI()
 
-class STTRequest(BaseModel):
+class STTPayload(BaseModel):
     gcs_path: str
 
-@app.post("/google-stt")
-async def google_stt(request: Request, gcs_path_form: str = Form(None)):
-    """
-    Menerima GCS path (gs://bucket/file.mp3) dan menjalankan
-    Google Speech-to-Text v2 API dengan batch_recognize (chirp_3 model).
-    Mendukung audio panjang dengan akurasi tinggi dan auto-decoding.
-    """
-    try:
-        gcs_path = None
-        # Coba baca JSON jika dikirim sebagai application/json
-        if request.headers.get("content-type", "").startswith("application/json"):
-            try:
-                body = await request.json()
-                gcs_path = body.get("gcs_path")
-            except Exception:
-                pass
-        # Fallback ke form field
-        if not gcs_path:
-            gcs_path = gcs_path_form
-        if not gcs_path:
-            return {"error": "gcs_path tidak diberikan", "transcript": "", "summary": ""}
-        
-        print(f"[STT v2] Received gcs_path: {gcs_path}")
-        
-        # Pastikan path memiliki prefix gs://
-        if not gcs_path.startswith('gs://'):
-            gcs_path = f"gs://{gcs_path}"
-        
-        print(f"[STT v2] Using gcs_path: {gcs_path}")
-        
-        # Dapatkan PROJECT_ID dari environment variable
-        project_id = os.getenv("GOOGLE_PROJECT_ID") or os.getenv("GOOGLE_CLOUD_PROJECT")
-        if not project_id:
-            raise ValueError("GOOGLE_PROJECT_ID atau GOOGLE_CLOUD_PROJECT harus diset di environment variable")
-        
-        # Instantiate v2 client
-        client = SpeechClient()
-        
-        # Config dengan auto-decoding dan punctuation
-        base_features = cloud_speech.RecognitionFeatures(
-            enable_automatic_punctuation=True,
-            enable_word_time_offsets=False,
-            enable_spoken_punctuation=False,
-            enable_spoken_emojis=False,
-        )
+@app.get("/health")
+async def health():
+    return {"status": "ok"}
 
-        # Stabilize: force long model to avoid location mismatch
-        config = cloud_speech.RecognitionConfig(
-            auto_decoding_config=cloud_speech.AutoDetectDecodingConfig(),
-            language_codes=["id-ID"],
-            model="long",
-            features=base_features,
-        )
-        
-        # File metadata
-        file_metadata = cloud_speech.BatchRecognizeFileMetadata(uri=gcs_path)
-        
-        # Force recognizer location to global to avoid mismatch errors
-        location = "global"
-        
-        # Request batch recognize dengan inline output
-        request_obj = cloud_speech.BatchRecognizeRequest(
-            recognizer=f"projects/{project_id}/locations/{location}/recognizers/_",
-            config=config,
-            files=[file_metadata],
-            recognition_output_config=cloud_speech.RecognitionOutputConfig(
-                inline_response_config=cloud_speech.InlineOutputConfig(),
-            ),
-        )
-        
-        print(f"[STT v2] Recognizer: projects/{project_id}/locations/{location}/recognizers/_")
-        print(f"[STT v2] Calling batch_recognize (long) at {location} for project {project_id}...")
+@app.post("/transcribe")
+async def transcribe(payload: STTPayload):
+    """
+    Speech-to-Text v2 API endpoint.
+    Input: { "gcs_path": "gs://bucket/audio.mp3" }
+    Output: { "transcript": "..." } atau { "error": true, "message": "..." }
+    
+    Menggunakan Google Cloud Speech-to-Text v2 API:
+    - batch_recognize untuk audio panjang (>30 menit)
+    - auto_decoding_config untuk semua format audio
+    - model "latest_long" untuk akurasi terbaik
+    - location "global" untuk stabilitas
+    """
+    max_retries = 2
+    retry_count = 0
+    
+    while retry_count <= max_retries:
         try:
+            # Validate input
+            gcs_path = payload.gcs_path if payload and getattr(payload, 'gcs_path', None) else None
+            if not gcs_path:
+                return {"error": True, "message": "gcs_path tidak diberikan"}
+            
+            print(f"[STT v2] Attempt {retry_count + 1}/{max_retries + 1} - Received: {gcs_path}")
+            
+            # Pastikan path memiliki prefix gs://
+            if not gcs_path.startswith('gs://'):
+                gcs_path = f"gs://{gcs_path}"
+            
+            # Get PROJECT_ID dari environment
+            project_id = os.getenv("GOOGLE_PROJECT_ID", "peaceful-bruin-479114-h0")
+            if not project_id:
+                return {"error": True, "message": "GOOGLE_PROJECT_ID tidak diset"}
+            
+            # Instantiate Speech v2 client
+            client = SpeechClient()
+            
+            # Config dengan auto-decoding dan punctuation
+            base_features = cloud_speech.RecognitionFeatures(
+                enable_automatic_punctuation=True,
+                enable_word_time_offsets=False,
+                enable_spoken_punctuation=False,
+                enable_spoken_emojis=False,
+            )
+
+            # Use latest_long model untuk audio panjang
+            config = cloud_speech.RecognitionConfig(
+                auto_decoding_config=cloud_speech.AutoDetectDecodingConfig(),
+                language_codes=["id-ID"],
+                model="latest_long",
+                features=base_features,
+            )
+            
+            # File metadata
+            file_metadata = cloud_speech.BatchRecognizeFileMetadata(uri=gcs_path)
+            
+            # Force recognizer location to global
+            location = "global"
+            recognizer = f"projects/{project_id}/locations/{location}/recognizers/_"
+            
+            # Request batch recognize dengan inline output
+            request_obj = cloud_speech.BatchRecognizeRequest(
+                recognizer=recognizer,
+                config=config,
+                files=[file_metadata],
+                recognition_output_config=cloud_speech.RecognitionOutputConfig(
+                    inline_response_config=cloud_speech.InlineOutputConfig(),
+                ),
+            )
+            
+            print(f"[STT v2] Recognizer: {recognizer}")
+            print(f"[STT v2] Calling batch_recognize...")
+            
             operation = client.batch_recognize(request=request_obj)
-        except Exception as model_err:
-            msg = str(model_err)
-            if "location" in msg.lower():
-                print(f"[STT v2 WARNING] location error: {msg}. Retrying with global recognizer.")
-                location = "global"
-                request_obj.recognizer = f"projects/{project_id}/locations/{location}/recognizers/_"
-                operation = client.batch_recognize(request=request_obj)
-            else:
-                raise
+            
+            print(f"[STT v2] Waiting for operation to complete (timeout: 900s)...")
+            response = operation.result(timeout=900)
+            
+            # Extract transcript dari response
+            if gcs_path not in response.results:
+                print(f"[STT v2 WARNING] No results for {gcs_path}")
+                return {
+                    "error": True,
+                    "message": f"Tidak ada hasil transkrip. Periksa format audio atau permissions."
+                }
+            
+            transcript_result = response.results[gcs_path].transcript
+            
+            if not transcript_result or not transcript_result.results:
+                print(f"[STT v2 WARNING] Empty transcript results")
+                return {
+                    "error": True,
+                    "message": "STT tidak menghasilkan transcript. Periksa apakah audio berisi ucapan yang jelas."
+                }
+            
+            # Gabungkan semua hasil transkrip dan hilangkan whitespace berlebihan
+            transcript_parts = []
+            for i, result in enumerate(transcript_result.results):
+                if result.alternatives:
+                    segment = result.alternatives[0].transcript.strip()
+                    if segment:
+                        transcript_parts.append(segment)
+                        print(f"[STT v2] Segment {i}: {segment[:100]}...")
+            
+            # Join dengan spasi, hilangkan duplikasi newline/whitespace
+            raw_transcript = " ".join(transcript_parts)
+            raw_transcript = re.sub(r'\s+', ' ', raw_transcript).strip()
+            
+            # Clean transcript
+            cleaned = clean_transcript(raw_transcript)
+            
+            print(f"[STT v2] SUCCESS - Raw: {len(raw_transcript)} chars | Clean: {len(cleaned)} chars")
+            
+            return {"transcript": cleaned}
         
-        print(f"[STT v2] Waiting for operation to complete (timeout: 900s)...")
-        response = operation.result(timeout=900)  # 15 menit timeout untuk audio panjang
-        
-        # Extract transcript dari response
-        if gcs_path not in response.results:
-            print(f"[STT v2 WARNING] No results for {gcs_path}")
+        except Exception as e:
+            error_msg = str(e)
+            print(f"[STT v2 ERROR] Attempt {retry_count + 1} failed: {error_msg}")
+            
+            # Check if retry-able error (429, 503, network)
+            if retry_count < max_retries and any(x in error_msg.lower() for x in ['429', '503', 'quota', 'backend', 'deadline', 'timeout']):
+                retry_count += 1
+                import time
+                wait_time = 2 ** retry_count  # Exponential backoff: 2s, 4s
+                print(f"[STT v2] Retrying in {wait_time}s...")
+                time.sleep(wait_time)
+                continue
+            
+            # Non-retryable error or max retries reached
+            import traceback
+            traceback.print_exc()
             return {
-                "error": f"Tidak ada hasil transkrip untuk {gcs_path}. Periksa format audio atau permissions.",
-                "transcript": "",
-                "summary": ""
+                "error": True,
+                "message": f"STT failed: {error_msg}"
             }
-        
-        transcript_result = response.results[gcs_path].transcript
-        
-        if not transcript_result or not transcript_result.results:
-            print(f"[STT v2 WARNING] Empty transcript results")
-            return {
-                "error": "STT tidak menghasilkan transcript. Periksa apakah audio berisi ucapan yang jelas.",
-                "transcript": "",
-                "summary": ""
-            }
-        
-        # Gabungkan semua hasil transkrip
-        transcript = ""
-        for i, result in enumerate(transcript_result.results):
-            if result.alternatives:
-                segment = result.alternatives[0].transcript
-                print(f"[STT v2] Segment {i}: {segment[:100]}...")  # Print first 100 chars
-                transcript += segment + " "
-        
-        final_transcript = transcript.strip()
-        cleaned = clean_transcript(final_transcript)
-        print(f"[STT v2] SUCCESS - Raw length: {len(final_transcript)} chars | Clean length: {len(cleaned)} chars")
-        
-        return {
-            "transcript": cleaned,
-            "summary": ""
-        }
-        
-    except Exception as e:
-        print(f"[STT v2 ERROR] {str(e)}")
-        import traceback
-        traceback.print_exc()
-        return {
-            "error": str(e),
-            "transcript": "",
-            "summary": ""
-        }
+    
+    return {
+        "error": True,
+        "message": f"STT failed after {max_retries + 1} attempts"
+    }
 
 def _chunk_text(text: str, max_chars: int = 6000) -> List[str]:
     if len(text) <= max_chars:

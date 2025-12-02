@@ -421,4 +421,52 @@ class KhotbahController extends Controller
 
         return back()->with('success', $message);
     }
+
+    /**
+     * Stage 1: Start STT + Cleaning (no summary yet)
+     */
+    public function startProcessing($id)
+    {
+        $khotbah = Khotbah::findOrFail($id);
+
+        // Check if already processing
+        if (in_array($khotbah->processing_status, ['running-stt', 'running-clean', 'running-summary'])) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Khotbah sedang diproses'
+            ], 409);
+        }
+
+        // Dispatch job for STT + Cleaning only
+        \App\Jobs\ProcessKhotbahJob::dispatch($khotbah->id_khotbah);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Proses STT + Cleaning dimulai. Tunggu hingga status "cleaned".'
+        ]);
+    }
+
+    /**
+     * Stage 2: Start Summarization (after cleaning is done)
+     */
+    public function startSummarization($id)
+    {
+        $khotbah = Khotbah::findOrFail($id);
+
+        // Check if cleaning is done
+        if ($khotbah->processing_status !== 'cleaned') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Transkrip belum dibersihkan. Lakukan proses cleaning terlebih dahulu.'
+            ], 400);
+        }
+
+        // Dispatch summarization job
+        \App\Jobs\SummarizeKhotbahJob::dispatch($khotbah->id_khotbah);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Proses ringkasan dimulai.'
+        ]);
+    }
 }

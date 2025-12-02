@@ -24,5 +24,12 @@ class AppServiceProvider extends ServiceProvider
         $router->aliasMiddleware('roles', \App\Http\Middleware\CheckRole::class);
         // Backward-compat alias in case some routes still use 'role:'
         $router->aliasMiddleware('role', \App\Http\Middleware\CheckRole::class);
+
+        // Register console commands if running in CLI
+        if ($this->app->runningInConsole()) {
+            $this->commands([
+                \App\Console\Commands\VertexModelsList::class,
+            ]);
+        }
     }
 }

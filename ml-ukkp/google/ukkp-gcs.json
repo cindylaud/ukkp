@@ -1,0 +1,13 @@
+{
+  "type": "service_account",
+  "project_id": "peaceful-bruin-479114-h0",
+  "private_key_id": "cc360da3a710dfcabc48cfa2bfe007e890e0ecea",
+  "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvAIBADANBgkqhkiG9w0BAQEFAASCBKYwggSiAgEAAoIBAQCmpQGVp1o82rV9\nZsk2KT5saW7L0LBLYMYwStP3EWVqR0VMvsK/gXMXdXoz/yVDNG2Np3X06kLl9zue\nFyQFJfSVpBrD1pJQ6heA0z67IjRcPesrCaOFyaWYFZrHYaS/XMirnj6eXfRFeSB9\nvGqJ4Yl9vUU2gL0zfvkLUDstPLu2/KRxmsJD0D3EWTBXnBjYLYtXhWnafy4tNCyL\nPyCLtvCQlX1j5qexlw70W3QP+jd8/X50hp4KfZXfOSyc0w2amfAOzR8K/+mGkDNM\noyGzzBmXShKQvO5jqGbwQG+jfIRAyR9MCdJhZz1rseIHZKCoHu2HoZ5YUJEotKmx\nLQ4aawVLAgMBAAECggEAQNYhXDMtMlEb3OsRbU+1uGN7FrSe6uz/n0l12AJ+NU/+\ngAIWboE0oNN11OY3/sJWv48An2ZH2gaLvRIe0xv14gTj3v9MlUvHEjnehdukiKEU\nrv2EkGio05fQTTPJ8CRu9QrQLTi78g3THOiigPvtzSzHUZHcSz1jM0onhA3FsUdR\nDlCDIoX7tSqH4GqSAGgWOORDgn5qjVYnG/MPu3D2iEV6Vbe+iaoQ1Tk8Ho6bk8RA\nVCQRCkGqY2WkqOXDzGWfDl3b/C6nTgKeSl8p/WqjkLy1hIWfP6kj8jV0T0jcfcTT\n9q+6FqiF2Q6czTpOgOaoVXyZ8UARv+GBCDEItvh3mQKBgQDQt0vytKWaVMscmqAn\ntIlgVL+EKbD+x/pm8n5AdSZjzMALBYdMWDSsfz/wfjjYFlNVbRpIGHH34Ef55wC3\nI+V61qr0hJXm8pfZVF80rnEr+kKsxCxdKMdobMlSGRP2W1+glkWkzQsTJYRLBSfj\nNp6j4O7qWzNv13AcMwnu8MeEIwKBgQDMZbtaBJIkOEnZ5kDYkSjc4uRLMg24ujXo\nNoHWrkoM9LUbgycLx5M+S9K3hb2OYjGUzB/GflWk7DZtT+sZVa9O1Qqaq1WHbE8D\nFJP6yioKHh4zVOitz3vz172MqfJeMNFf32OyoNF8N93ioVJp49fFr76carAoeKgL\nBLmjsrXYuQKBgEy6pewS5zKGa6kXWztdjodggIu4u/3eTLrd+PX/W16jHhKvNJ8n\nai3kFgB2lrUx9+7Wziuk+Pj0deF0P/oT80AmfPCpcWZW1uYps1ptquNM/IgBEoIp\nBK3qGFTbLVCLJOuncvD0BFdEmo7t1U0dflKm1Y5Ieu9p1yg2xzcVQ3PbAoGAS816\nwvKpBDe/48jJycdj4S9gPSbuAdFFRr5YPrbajZ1/QRnNtEeqqtLR7e/ykciG3Mkr\nC6E0v/o+YSHfbcDiSBkoWp4qFRQs5VaPXtX061WqG51kwXkOXitnh7BLS3VNYQHm\n5otPxYKujmsHtm+iSRVZWocSl5/Pqm5xLm2LlTkCgYAqbKGn7i0sa5PzrjdL6Li9\nZZQNRTL1Ea8t1zF0zQ3gf9wlDJvwPs5GmoXtPMSfZaJv2RvQzAna5bO2lsXmcSVr\n5wTsUw0vmrKzjIdzrCcfgGKEcdPWDI9pYYEELlvQoO56Taf9UejOq4HlqZOIRjIU\nuSDmIfPdDj83ZkBLwfB8tg==\n-----END PRIVATE KEY-----\n",
+  "client_email": "ukkp-speech-service@peaceful-bruin-479114-h0.iam.gserviceaccount.com",
+  "client_id": "110318815740083405225",
+  "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+  "token_uri": "https://oauth2.googleapis.com/token",
+  "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+  "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/ukkp-speech-service%40peaceful-bruin-479114-h0.iam.gserviceaccount.com",
+  "universe_domain": "googleapis.com"
+}
