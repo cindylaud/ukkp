@@ -3,8 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\SpeechToTextService;
-use App\Services\CleaningService;
-use App\Services\SummarizationService;
+use App\Services\CombinedLLMService;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Exception;
@@ -12,17 +11,14 @@ use Exception;
 class ProcessController extends Controller
 {
     private $sttService;
-    private $cleaningService;
-    private $summarizationService;
+    private $combinedService;
 
     public function __construct(
         SpeechToTextService $sttService,
-        CleaningService $cleaningService,
-        SummarizationService $summarizationService
+        CombinedLLMService $combinedService
     ) {
         $this->sttService = $sttService;
-        $this->cleaningService = $cleaningService;
-        $this->summarizationService = $summarizationService;
+        $this->combinedService = $combinedService;
     }
 
     /**
@@ -52,8 +48,11 @@ class ProcessController extends Controller
                 ], 422);
             }
 
-            // Step 2: Clean and normalize text
-            $cleanText = $this->cleaningService->clean($rawTranscript);
+            // Step 2+3: Combined cleaning + summarization
+            $combined = $this->combinedService->process($rawTranscript);
+            $cleanText = $combined['clean_text'] ?? '';
+            $summary = $combined['summary'] ?? '';
+            $mainMessage = $combined['main_message'] ?? '';
 
             if (empty($cleanText)) {
                 return response()->json([
@@ -62,22 +61,19 @@ class ProcessController extends Controller
                 ], 422);
             }
 
-            // Step 3: Summarization
-            $summaryResult = $this->summarizationService->summarize($cleanText);
-
             // Format output according to specification
             $formattedOutput = $this->formatOutput(
                 $cleanText,
-                $summaryResult['summary'],
-                $summaryResult['main_message']
+                $summary,
+                $mainMessage
             );
 
             return response()->json([
                 'success' => true,
                 'data' => [
                     'clean_text' => $cleanText,
-                    'summary' => $summaryResult['summary'],
-                    'main_message' => $summaryResult['main_message'],
+                    'summary' => $summary,
+                    'main_message' => $mainMessage,
                     'formatted_output' => $formattedOutput
                 ]
             ]);

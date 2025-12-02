@@ -9,6 +9,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use GuzzleHttp\Client;
+use App\Services\SpeechToTextService;
 use Illuminate\Support\Facades\Log;
 
 class ProcessKhotbahJob implements ShouldQueue
@@ -31,7 +32,7 @@ class ProcessKhotbahJob implements ShouldQueue
         }
 
         try {
-            $client = new Client(['timeout' => 3600]);
+            $sttService = new SpeechToTextService();
 
             // Mark as running STT
             $khotbah->update([
@@ -45,69 +46,44 @@ class ProcessKhotbahJob implements ShouldQueue
             // ============================
             Log::info("ProcessKhotbahJob: Mengirim ke STT API: " . $khotbah->audio_file);
 
-            $sttResponse = $client->post(env('FASTAPI_STT_URL'), [
-                'json' => [
-                    'gcs_path' => $khotbah->audio_file
-                ]
-            ]);
+            $rawTranscript = $sttService->transcribe($khotbah->audio_file);
 
             $khotbah->update([
                 'processing_status'  => 'running-stt',
                 'processing_percent' => 40,
                 'processing_message' => 'STT sedang memproses...'
             ]);
-
-            $sttJson = json_decode($sttResponse->getBody(), true);
-            $transcript = $sttJson['transcript'] ?? '';
-
-            if (isset($sttJson['error']) && $sttJson['error']) {
-                throw new \RuntimeException('STT gagal: ' . (is_string($sttJson['error']) ? $sttJson['error'] : json_encode($sttJson['error'])));
-            }
-            if (!$transcript) {
-                throw new \RuntimeException('STT tidak menghasilkan transcript. Periksa kredensial, GCS URI, model, atau format audio.');
-            }
-
             // ============================
-            // 2. CALL SUMMARY API (JSON)
-            // ============================
-            $summaryText = "";
-
-            if (!empty($transcript)) {
-                $khotbah->update([
-                    'processing_status'  => 'running-summary',
-                    'processing_percent' => 70,
-                    'processing_message' => 'Menyusun ringkasan...'
-                ]);
-
-                Log::info("ProcessKhotbahJob: Mengirim teks ke summarizer...");
-
-                $summaryResponse = $client->post(env('FASTAPI_SUMMARIZE_URL'), [
-                    'json' => [
-                        'text' => $transcript
-                    ]
-                ]);
-
-                $summaryJson = json_decode($summaryResponse->getBody(), true);
-                $summaryText = $summaryJson['summary'] ?? '';
-                $summaryWarning = $summaryJson['warning'] ?? null;
-            }
-
-            // ============================
-            // 3. SIMPAN KE DATABASE
+            // 2. CLEAN TRANSCRIPT (LLM)
             // ============================
             $khotbah->update([
-                'transkrip_awal'      => $transcript,
-                'ringkasan_awal'      => $summaryText,
-                'processing_status'   => 'done',
+                'processing_status'  => 'running-clean',
+                'processing_percent' => 55,
+                'processing_message' => 'Membersihkan teks (LLM)...'
+            ]);
+
+            $cleaningService = new \App\Services\CleaningService();
+            $cleanTranscript = $cleaningService->clean($rawTranscript);
+            
+            if (!$cleanTranscript) {
+                throw new \RuntimeException('Cleaning menghasilkan teks kosong');
+            }
+
+            // ============================
+            // 3. SIMPAN KE DATABASE (STT + CLEANING SELESAI)
+            // ============================
+            $khotbah->update([
+                'transkrip_awal'      => $cleanTranscript,
+                'processing_status'   => 'cleaned',
                 'processing_percent'  => 100,
-                'processing_message'  => $summaryWarning ? ('Selesai (ringkasan fallback): ' . $summaryWarning) : 'Selesai diproses',
+                'processing_message'  => 'Transkrip sudah dibersihkan. Klik "Buat Ringkasan" untuk melanjutkan.',
             ]);
 
             Log::info("ProcessKhotbahJob: Berhasil memproses khotbah ID {$this->khotbahId}");
 
         } catch (\Exception $e) {
 
-            Log::error("ProcessKhotbahJob Error: " . $e->getMessage());
+            Log::error("ProcessKhotbahJob STT Error: " . $e->getMessage());
 
             // Simpan error ke database supaya admin bisa lihat
             $khotbah->update([
