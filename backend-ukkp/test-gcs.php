@@ -1,73 +1,48 @@
 <?php
-/**
- * Test GCS Connection and Permissions
- */
 
 require __DIR__ . '/vendor/autoload.php';
-
 use Google\Cloud\Storage\StorageClient;
 
-putenv('GOOGLE_APPLICATION_CREDENTIALS=' . __DIR__ . '/storage/app/google/ukkp-gcs.json');
-$keyFilePath = __DIR__ . '/storage/app/google/ukkp-gcs.json';
+$credentials = realpath(__DIR__ . '/storage/app/google/ukkp-gcs.json');
+putenv("GOOGLE_APPLICATION_CREDENTIALS=$credentials");
 
-if (!file_exists($keyFilePath)) {
-    die("❌ Credentials file not found at: {$keyFilePath}\n");
-}
+echo "\n🔍 Credentials: $credentials\n";
 
-echo "✅ Credentials file found: {$keyFilePath}\n";
+// Load JSON
+$json = json_decode(file_get_contents($credentials), true);
+echo "🔍 project_id in JSON: {$json['project_id']}\n";
+echo "🔍 client_email: {$json['client_email']}\n\n";
 
-$projectId = 'peaceful-bruin-479114-h0';
+$projectId  = $json['project_id'];
 $bucketName = 'ukkp-audio';
 
 try {
-    echo "🔄 Creating StorageClient...\n";
-    $gcs = new StorageClient([
-        'keyFilePath' => $keyFilePath,
-        'projectId'   => $projectId,
+    echo "🚀 Creating StorageClient...\n";
+    $storage = new StorageClient([
+        'projectId' => $projectId,
+        'keyFilePath' => $credentials
     ]);
-    echo "✅ StorageClient created\n";
 
-    echo "🔄 Getting bucket: {$bucketName}...\n";
-    $bucket = $gcs->bucket($bucketName);
-    
-    echo "🔄 Checking bucket exists...\n";
-    if ($bucket->exists()) {
-        echo "✅ Bucket exists: gs://{$bucketName}\n";
-    } else {
-        die("❌ Bucket does not exist: {$bucketName}\n");
+    echo "📦 Fetching bucket: $bucketName...\n";
+    $bucket = $storage->bucket($bucketName);
+
+    echo "🔎 Checking bucket exists...\n";
+    if (!$bucket->exists()) {
+        die("❌ Bucket NOT FOUND in project $projectId\n");
     }
 
-    echo "🔄 Testing bucket permissions (list objects)...\n";
-    $objects = $bucket->objects(['prefix' => 'audio/', 'maxResults' => 5]);
-    $count = 0;
-    foreach ($objects as $object) {
-        $count++;
-        echo "   - {$object->name()}\n";
-    }
-    echo "✅ Listed {$count} objects in audio/ folder\n";
-
-    echo "🔄 Testing upload permission (create test file)...\n";
-    $testContent = "Test upload at " . date('Y-m-d H:i:s');
-    $testObjectName = 'test/test-' . time() . '.txt';
+    echo "✅ Bucket exists!\n";
     
-    $bucket->upload($testContent, [
-        'name' => $testObjectName,
-        'metadata' => ['contentType' => 'text/plain']
-    ]);
-    echo "✅ Upload successful: gs://{$bucketName}/{$testObjectName}\n";
+    echo "🔄 Listing objects...\n";
+    $objects = $bucket->objects(['maxResults' => 5]);
+    foreach ($objects as $obj) {
+        echo "   - " . $obj->name() . "\n";
+    }
 
-    echo "🔄 Cleaning up test file...\n";
-    $bucket->object($testObjectName)->delete();
-    echo "✅ Test file deleted\n";
+    echo "🎉 SUCCESS — GCS connection works!\n";
 
-    echo "\n✅ ALL TESTS PASSED! GCS access is working correctly.\n";
-    echo "Project: {$projectId}\n";
-    echo "Bucket: {$bucketName}\n";
-    echo "Credentials: {$keyFilePath}\n";
-
-} catch (\Exception $e) {
-    echo "\n❌ ERROR: " . $e->getMessage() . "\n";
-    echo "\nStack trace:\n";
-    echo $e->getTraceAsString() . "\n";
-    exit(1);
+} catch (Exception $e) {
+    echo "\n❌ ERROR:\n";
+    echo $e->getMessage() . "\n\n";
+    echo $e->getTraceAsString();
 }
