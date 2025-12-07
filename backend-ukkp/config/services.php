@@ -34,5 +34,9 @@ return [
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
     ],
+    'ml' => [
+        'stt_url' => env('FASTAPI_STT_URL', 'http://127.0.0.1:8001/transcribe'),
+        'summary_url' => env('FASTAPI_SUMMARIZE_URL', 'http://127.0.0.1:8001/summarize'),
+    ],
 
 ];

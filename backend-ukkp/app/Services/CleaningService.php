@@ -25,31 +25,70 @@ class CleaningService
     public function clean(string $rawText): string
     {
         if (empty(trim($rawText))) {
+            \Log::warning("CleaningService: Input text is empty");
             return '';
         }
 
         try {
+            // FIXED: Log input text statistics
+            \Log::info("CleaningService: Starting cleaning process");
+            \Log::info("CleaningService: Input length: " . strlen($rawText) . " characters");
+            
             // Panggil ChunkingService
             $chunking = new \App\Services\ChunkingService();
             // pecah teks menjadi potongan aman (3000 karakter untuk transkrip panjang)
             $chunks = $chunking->split($rawText, 3000);
 
+            // FIXED: Log chunk statistics
+            \Log::info("CleaningService: Split into " . count($chunks) . " chunks");
+
             $cleanedChunks = [];
 
             foreach ($chunks as $i => $chunk) {
+                // FIXED: Log per-chunk processing
+                \Log::info("CleaningService: Processing chunk " . ($i + 1) . "/" . count($chunks) . " (length: " . strlen($chunk) . " chars)");
+                
                 $prompt = $this->buildCleaningPrompt($chunk);
-                // panggil Gemini, tetapi selalu dengan output kecil yang aman
+                
+                // FIXED: Retry 3x jika result kosong
                 $result = $this->callGeminiTrimmed($prompt);
+                
+                // FIXED: Retry if empty
+                $retryCount = 0;
+                while (empty(trim($result)) && $retryCount < 3) {
+                    $retryCount++;
+                    \Log::warning("CleaningService: Chunk " . ($i + 1) . " returned empty result, retry #{$retryCount}...");
+                    sleep(2);
+                    $result = $this->callGeminiTrimmed($prompt);
+                }
+                
+                // FIXED: Fallback ke chunk asli jika masih kosong
+                if (empty(trim($result))) {
+                    \Log::error("CleaningService: Chunk " . ($i + 1) . " still empty after 3 retries. Using original chunk.");
+                    $result = $chunk;
+                } else {
+                    \Log::info("CleaningService: Chunk " . ($i + 1) . " cleaned successfully (output: " . strlen($result) . " chars)");
+                }
+                
                 $cleanedChunks[] = $result;
+                
                 // Delay antar chunk untuk menghindari rate limit
                 if ($i < count($chunks) - 1) {
                     usleep(500000); // 0.5 detik
                 }
             }
 
-            return implode("\n\n", $cleanedChunks);
+            $finalText = implode("\n\n", $cleanedChunks);
+            
+            // FIXED: Log final statistics
+            \Log::info("CleaningService: ✅ Cleaning complete");
+            \Log::info("CleaningService: ✅ Output length: " . strlen($finalText) . " characters");
+            \Log::info("CleaningService: ✅ Chunks processed: " . count($cleanedChunks));
+
+            return $finalText;
 
         } catch (Exception $e) {
+            \Log::error("CleaningService: Exception - " . $e->getMessage());
             throw new Exception("Text cleaning failed: " . $e->getMessage());
         }
     }

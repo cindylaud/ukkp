@@ -23,70 +23,64 @@
             <small class="text-muted">Audio: {{ $khotbah->audio_file ?? 'Tidak tersedia' }}</small>
         @endif
 
-        <!-- Tombol Staged Processing -->
+        <!-- Processing Status Info -->
         <div class="mt-3">
-            @if(empty($khotbah->processing_status) || $khotbah->processing_status === 'error')
-                <!-- Stage 1: STT + Cleaning -->
-                <button type="button" id="btnStartProcessing" class="btn btn-primary">
-                    <i class="fas fa-play-circle"></i> Mulai Proses (STT + Cleaning)
-                </button>
-            @elseif($khotbah->processing_status === 'cleaned')
-                <!-- Stage 2: Summarization -->
-                <div class="alert alert-success">
-                    <i class="fas fa-check-circle"></i> Transkrip sudah dibersihkan! 
-                </div>
-                <button type="button" id="btnStartSummary" class="btn btn-success">
-                    <i class="fas fa-file-alt"></i> Buat Ringkasan
-                </button>
-            @elseif($khotbah->processing_status === 'done')
+            @if(empty($khotbah->transkrip_awal))
                 <div class="alert alert-info">
-                    <i class="fas fa-check-circle"></i> Proses selesai! Transkrip & ringkasan sudah tersedia.
+                    <i class="fas fa-spinner fa-spin me-2"></i> 
+                    <strong>Proses Speech-to-Text sedang berjalan...</strong>
+                    <p class="mb-0 mt-1 small">Sistem sedang memproses audio menjadi teks. Halaman ini akan otomatis update.</p>
                 </div>
-                <button type="button" id="btnReprocess" class="btn btn-outline-primary btn-sm">
-                    🔄 Proses Ulang (STT + Cleaning)
-                </button>
-                <button type="button" id="btnResummarize" class="btn btn-outline-success btn-sm">
-                    🔄 Ringkas Ulang
-                </button>
+
+                <!-- Progress Bar -->
+                <div id="progress-container" class="mt-3">
+                    <label class="fw-bold mb-1">Progress Speech-to-Text</label>
+                    <div class="progress" style="height: 20px;">
+                        <div id="progress-bar"
+                             class="progress-bar progress-bar-striped progress-bar-animated bg-info"
+                             role="progressbar"
+                             style="width: 0%;"
+                             aria-valuenow="0"
+                             aria-valuemin="0"
+                             aria-valuemax="100">
+                            0%
+                        </div>
+                    </div>
+                    <div class="mt-1 text-muted" id="progress-label">
+                        Memulai proses Speech-to-Text...
+                    </div>
+                </div>
+            @else
+                <div class="alert alert-success">
+                    <i class="fas fa-check-circle me-2"></i> 
+                    <strong>Transkrip berhasil dibuat!</strong>
+                </div>
+
+                {{-- Button Ringkas (muncul kalau transkrip_awal sudah ada) --}}
+                @if(empty($khotbah->ringkasan_awal))
+                    <form method="POST" action="{{ route('admin.khotbah.summarize', $khotbah) }}" class="d-inline">
+                        @csrf
+                        <button type="submit" class="btn btn-success">
+                            <i class="fas fa-align-left"></i> Buat Ringkasan
+                        </button>
+                    </form>
+                @else
+                    <div class="alert alert-success mt-2">
+                        <i class="fas fa-check-circle me-2"></i> 
+                        <strong>Ringkasan sudah tersedia!</strong>
+                    </div>
+                    
+                    {{-- Re-summarize button --}}
+                    <form method="POST" action="{{ route('admin.khotbah.summarize', $khotbah) }}" class="d-inline">
+                        @csrf
+                        <button type="submit" class="btn btn-outline-secondary btn-sm">
+                            <i class="fas fa-redo"></i> Ringkas Ulang
+                        </button>
+                    </form>
+                @endif
             @endif
         </div>
 
-        <!-- 🔹 Error Alert (Hidden by default) -->
-        <div id="errorAlert" class="alert alert-danger mt-3" style="display:none;">
-            <div class="d-flex justify-content-between align-items-start">
-                <div class="flex-grow-1">
-                    <h6 class="alert-heading mb-2">
-                        <i class="fas fa-exclamation-triangle"></i> Proses Gagal
-                    </h6>
-                    <p id="errorMessage" class="mb-2"></p>
-                    <details id="errorDetails" style="display:none;">
-                        <summary class="cursor-pointer text-muted small">Tampilkan detail teknis</summary>
-                        <pre id="errorDetailsContent" class="small mt-2 p-2 bg-light border rounded" style="max-height:200px;overflow-y:auto;white-space:pre-wrap;"></pre>
-                    </details>
-                </div>
-                <button type="button" class="btn-close" onclick="document.getElementById('errorAlert').style.display='none'"></button>
-            </div>
-            <div class="mt-2">
-                <button type="button" id="btnRetryFromError" class="btn btn-sm btn-outline-danger">
-                    <i class="fas fa-redo"></i> Coba Lagi
-                </button>
-            </div>
-        </div>
-
-        <!-- 🔹 Progress Bar -->
-        <div class="mt-3">
-            <div class="progress" style="height: 18px;">
-                <div id="progressBar" class="progress-bar progress-bar-striped progress-bar-animated bg-info" style="width:0%">0%</div>
-            </div>
-            <div id="sttStatus" class="small text-muted mt-2">
-                <i class="fas fa-spinner fa-spin me-1"></i> Menjalankan Speech-to-Text...
-            </div>
-        </div>
-
-        <!-- 🔹 Real-time Live Text -->
-        <div id="liveText" class="border rounded p-2 mt-3" style="height:180px; overflow-y:auto; background:#fafafa; white-space:pre-wrap;">
-            Menunggu hasil transkripsi...
-        </div>
     </div>
 </div>
 
@@ -122,217 +116,107 @@
         </button>
     </div>
 </form>
+
+<!-- Display Results Section -->
+<div class="row mt-4">
+    <div class="col-md-6">
+        <div class="mt-3">
+            <label class="form-label"><strong>Transkrip Awal (hasil STT + cleaning)</strong></label>
+            <textarea class="form-control" rows="10" readonly>{{ $khotbah->transkrip_awal }}</textarea>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="mt-3">
+            <label class="form-label"><strong>Ringkasan Awal (TextRank)</strong></label>
+            <textarea class="form-control" rows="10" readonly>{{ $khotbah->ringkasan_awal }}</textarea>
+        </div>
+    </div>
+</div>
+
 @endsection
 
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    const progressBar = document.getElementById('progressBar');
-    const sttStatus = document.getElementById('sttStatus');
-    const liveText = document.getElementById('liveText');
     const transkrip = document.getElementById('transkripAwal');
     const ringkasan = document.getElementById('ringkasanAwal');
     const khotbahId = {{ $khotbah->id_khotbah }};
 
-    // Button handlers
-    const btnStartProcessing = document.getElementById('btnStartProcessing');
-    const btnStartSummary = document.getElementById('btnStartSummary');
-    const btnReprocess = document.getElementById('btnReprocess');
-    const btnResummarize = document.getElementById('btnResummarize');
+    // ========== PROGRESS BAR ==========
+    let fakeProgress = 0;
+    let progressInterval;
 
-    if (btnStartProcessing) {
-        btnStartProcessing.addEventListener('click', async () => {
-            btnStartProcessing.disabled = true;
-            btnStartProcessing.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Memulai...';
-            try {
-                const res = await fetch(`/api/khotbah/${khotbahId}/process`, { method: 'POST', headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' }});
-                const data = await res.json();
-                if (data.success) {
-                    sttStatus.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Proses STT + Cleaning dimulai...';
-                    startPolling();
-                } else {
-                    alert(data.message || 'Gagal memulai proses');
-                    btnStartProcessing.disabled = false;
-                    btnStartProcessing.innerHTML = '<i class="fas fa-play-circle"></i> Mulai Proses (STT + Cleaning)';
-                }
-            } catch (e) {
-                alert('Error: ' + e.message);
-                btnStartProcessing.disabled = false;
+    // Mulai fake progress otomatis
+    function startFakeProgress() {
+        progressInterval = setInterval(() => {
+            if (fakeProgress < 85) {
+                fakeProgress += 1;
+                updateProgressUI(fakeProgress, "Mengonversi audio menjadi teks...");
             }
-        });
+        }, 600); // 0.6 detik per 1%
     }
 
-    if (btnStartSummary) {
-        btnStartSummary.addEventListener('click', async () => {
-            btnStartSummary.disabled = true;
-            btnStartSummary.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Membuat ringkasan...';
-            try {
-                const res = await fetch(`/api/khotbah/${khotbahId}/summarize`, { method: 'POST', headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' }});
-                const data = await res.json();
-                if (data.success) {
-                    sttStatus.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Proses ringkasan dimulai...';
-                    startPolling();
-                } else {
-                    alert(data.message || 'Gagal membuat ringkasan');
-                    btnStartSummary.disabled = false;
-                    btnStartSummary.innerHTML = '<i class="fas fa-file-alt"></i> Buat Ringkasan';
-                }
-            } catch (e) {
-                alert('Error: ' + e.message);
-                btnStartSummary.disabled = false;
-            }
-        });
+    // Update tampilan progress bar
+    function updateProgressUI(value, text) {
+        let bar = document.getElementById("progress-bar");
+        let label = document.getElementById("progress-label");
+        if (!bar) return;
+
+        bar.style.width = value + "%";
+        bar.setAttribute("aria-valuenow", value);
+        bar.textContent = value + "%";
+        if (label) label.innerText = text;
     }
 
-    if (btnReprocess) {
-        btnReprocess.addEventListener('click', async () => {
-            if (!confirm('Yakin ingin proses ulang? Transkrip lama akan diganti.')) return;
-            btnReprocess.disabled = true;
-            try {
-                const res = await fetch(`/api/khotbah/${khotbahId}/process`, { method: 'POST', headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' }});
-                const data = await res.json();
-                if (data.success) location.reload();
-                else alert(data.message);
-            } catch (e) { alert('Error: ' + e.message); }
-        });
+    // Selesaikan progress ketika STT selesai
+    function finishProgress() {
+        clearInterval(progressInterval);
+        fakeProgress = 100;
+
+        updateProgressUI(100, "Speech-to-Text selesai!");
+
+        let bar = document.getElementById("progress-bar");
+        if (bar) {
+            bar.classList.remove("bg-info");
+            bar.classList.add("bg-success");
+            bar.classList.remove("progress-bar-animated");
+        }
     }
 
-    if (btnResummarize) {
-        btnResummarize.addEventListener('click', async () => {
-            if (!confirm('Yakin ingin ringkas ulang?')) return;
-            btnResummarize.disabled = true;
-            try {
-                const res = await fetch(`/api/khotbah/${khotbahId}/summarize`, { method: 'POST', headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' }});
-                const data = await res.json();
-                if (data.success) location.reload();
-                else alert(data.message);
-            } catch (e) { alert('Error: ' + e.message); }
-        });
-    }
-
+    // ========== POLLING ==========
     let pollingActive = false;
-
-    function startPolling() {
-        if (pollingActive) return;
+    
+    @if(empty($khotbah->transkrip_awal))
+        // Auto-start polling and fake progress if no transcript yet
         pollingActive = true;
+        startFakeProgress();
         poll();
-    }
+    @endif
 
-    async function poll() {
+    function poll() {
         if (!pollingActive) return;
-        try {
-            const res = await fetch(`{{ route('admin.khotbah.progress', $khotbah->id_khotbah) }}`);
-            const data = await res.json();
-            const p = data.percent ?? 0;
-            progressBar.style.width = p + '%';
-            progressBar.innerText = p + '%';
-
-            if (data.message) {
-                sttStatus.innerHTML = data.message;
-            }
-
-            // Update textareas if available
-            if (data.transkrip_awal) {
-                transkrip.value = data.transkrip_awal;
-            }
-            if (data.ringkasan_awal) {
-                ringkasan.value = data.ringkasan_awal;
-            }
-
-            // Handle errors with detailed display
-            if (data.is_error) {
-                showError(data.error_details || data.message || 'Terjadi kesalahan', data.status);
-                sttStatus.innerHTML = '<span class="text-danger"><i class="fas fa-times-circle"></i> Proses gagal. Lihat detail error di atas.</span>';
-                progressBar.classList.remove('bg-info');
-                progressBar.classList.add('bg-danger');
-                pollingActive = false;
-                return;
-            }
-
-            if (data.status === 'cleaned') {
-                sttStatus.innerHTML = '<i class="fas fa-check text-success"></i> Transkrip sudah dibersihkan! Klik tombol "Buat Ringkasan" untuk melanjutkan.';
-                pollingActive = false;
-                setTimeout(() => location.reload(), 2000); // Reload to show summarize button
-                return;
-            }
-            if (data.status === 'done') {
-                sttStatus.innerHTML = '<i class="fas fa-check text-success"></i> Proses selesai ✅';
-                pollingActive = false;
-                setTimeout(() => location.reload(), 2000);
-                return;
-            }
-            setTimeout(poll, 3000);
-        } catch (e) {
-            setTimeout(poll, 5000);
-        }
-    }
-
-    function showError(errorMsg, status) {
-        const errorAlert = document.getElementById('errorAlert');
-        const errorMessage = document.getElementById('errorMessage');
-        const errorDetails = document.getElementById('errorDetails');
-        const errorDetailsContent = document.getElementById('errorDetailsContent');
-        const btnRetry = document.getElementById('btnRetryFromError');
-
-        // Parse error message
-        let shortMsg = errorMsg;
-        let detailMsg = '';
         
-        // Try to extract HTTP error details
-        const httpMatch = errorMsg.match(/HTTP (\d+)\):\s*(.+)/);
-        if (httpMatch) {
-            shortMsg = `HTTP ${httpMatch[1]} Error`;
-            detailMsg = httpMatch[2];
-        } else if (errorMsg.includes('Client error:')) {
-            const parts = errorMsg.split('resulted in a');
-            shortMsg = parts[1] ? parts[1].trim() : errorMsg;
-            detailMsg = errorMsg;
-        }
-
-        errorMessage.textContent = shortMsg;
-        
-        if (detailMsg && detailMsg !== shortMsg) {
-            errorDetailsContent.textContent = detailMsg;
-            errorDetails.style.display = 'block';
-        } else if (errorMsg.length > 100) {
-            errorDetailsContent.textContent = errorMsg;
-            errorDetails.style.display = 'block';
-        } else {
-            errorDetails.style.display = 'none';
-        }
-
-        // Setup retry button based on error stage
-        btnRetry.onclick = () => {
-            errorAlert.style.display = 'none';
-            if (status === 'summary-error') {
-                // Retry summarization
-                if (btnStartSummary) btnStartSummary.click();
-                else if (btnResummarize) btnResummarize.click();
-            } else {
-                // Retry full processing
-                if (btnStartProcessing) btnStartProcessing.click();
-                else if (btnReprocess) btnReprocess.click();
-            }
-        };
-
-        errorAlert.style.display = 'block';
-    }
-
-    // Auto-start polling if processing
-    const currentStatus = '{{ $khotbah->processing_status }}';
-    if (['running-stt', 'running-clean', 'running-summary'].includes(currentStatus)) {
-        startPolling();
-    }
-
-    // Show error on load if already in error state
-    if (['error', 'summary-error'].includes(currentStatus)) {
-        const errorMsg = '{{ addslashes($khotbah->processing_message ?? "Terjadi kesalahan") }}';
-        showError(errorMsg, currentStatus);
-        progressBar.style.width = '100%';
-        progressBar.classList.remove('bg-info');
-        progressBar.classList.add('bg-danger');
-        progressBar.innerText = 'Gagal';
-        sttStatus.innerHTML = '<span class="text-danger"><i class="fas fa-times-circle"></i> Proses gagal. Lihat detail error di atas.</span>';
+        fetch(`{{ route('admin.khotbah.progress', $khotbah->id_khotbah) }}`)
+            .then(response => response.json())
+            .then(data => {
+                // Cek apakah transkrip sudah tersedia
+                if (data.transkrip_awal && data.transkrip_awal.length > 0) {
+                    finishProgress();
+                    pollingActive = false;
+                    
+                    // Reload halaman setelah 2 detik untuk menampilkan hasil
+                    setTimeout(() => location.reload(), 2000);
+                } else {
+                    // Lanjut polling setelah 3 detik
+                    setTimeout(poll, 3000);
+                }
+            })
+            .catch(() => {
+                // Retry after error
+                if (pollingActive) {
+                    setTimeout(poll, 5000);
+                }
+            });
     }
 });
 </script>

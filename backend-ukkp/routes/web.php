@@ -96,6 +96,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('khotbah/{khotbah}/resummarize', [AdminKhotbahController::class, 'resummarize'])->name('khotbah.resummarize');
         // Progress polling endpoint
         Route::get('khotbah/{khotbah}/progress', [AdminKhotbahController::class, 'progress'])->name('khotbah.progress');
+        // STT processing endpoint
+        Route::post('khotbah/{khotbah}/process-stt', [AdminKhotbahController::class, 'processStt'])->name('khotbah.process-stt');
+        // Summarization endpoint
+        Route::post('khotbah/{khotbah}/summarize', [AdminKhotbahController::class, 'summarize'])->name('khotbah.summarize');
         
         // Workflow: Step 3 - Process STT & TextRank
         Route::get('khotbah/{khotbah}/process', [AdminKhotbahController::class, 'process'])->name('khotbah.process');

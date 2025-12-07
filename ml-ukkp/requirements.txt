@@ -5,3 +5,7 @@ google-cloud-storage
 google-cloud-aiplatform>=1.63.0
 python-dotenv
 python-multipart
+transformers
+torch
+summa==1.2.0
+nltk

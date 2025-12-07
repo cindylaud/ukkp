@@ -25,62 +25,40 @@ class SummarizeKhotbahJob implements ShouldQueue
     public function handle()
     {
         $khotbah = Khotbah::find($this->khotbahId);
+
         if (!$khotbah) {
-            Log::error("SummarizeKhotbahJob: Khotbah tidak ditemukan (ID: {$this->khotbahId})");
+            Log::error("SummarizeKhotbahJob: Khotbah tidak ditemukan (ID {$this->khotbahId})");
             return;
         }
 
         try {
-            // Pastikan transkrip sudah ada
-            if (empty($khotbah->transkrip_awal)) {
-                throw new \RuntimeException('Transkrip belum tersedia. Lakukan proses cleaning terlebih dahulu.');
+            Log::info("SummarizeKhotbahJob: Memulai ringkasan untuk khotbah ID {$this->khotbahId}");
+
+            $text = $khotbah->transkrip_awal;
+
+            if (!$text || strlen($text) < 50) {
+                throw new \RuntimeException("Teks untuk ringkasan terlalu pendek.");
             }
 
-            // ============================
-            // 1. SUMMARIZE (LLM)
-            // ============================
+            $service = new SummarizationService();
+
+            // LLM Summaries
+            $summary = $service->summarize($text);
+
+            // Save to DB
             $khotbah->update([
-                'processing_status'  => 'running-summary',
-                'processing_percent' => 20,
-                'processing_message' => 'Membuat ringkasan...'
+                'ringkasan_awal' => $summary['summary'] ?? '',
+                'pesan_utama'    => $summary['main_message'] ?? '',
             ]);
 
-            $summarizationService = new SummarizationService();
-            $summaryResult = $summarizationService->summarize($khotbah->transkrip_awal);
-            
-            $summaryText = $summaryResult['summary'] ?? '';
-            $mainMessage = $summaryResult['main_message'] ?? '';
-
-            if (!$summaryText) {
-                throw new \RuntimeException('Summarization menghasilkan ringkasan kosong');
-            }
-
-            // ============================
-            // 2. SIMPAN KE DATABASE
-            // ============================
-            $combinedSummary = $summaryText;
-            if ($mainMessage) {
-                $combinedSummary .= "\n\n=== PESAN UTAMA ===\n" . $mainMessage;
-            }
-
-            $khotbah->update([
-                'ringkasan_awal'      => $combinedSummary,
-                'processing_status'   => 'done',
-                'processing_percent'  => 100,
-                'processing_message'  => 'Ringkasan selesai dibuat.',
-            ]);
-
-            Log::info("SummarizeKhotbahJob: Berhasil membuat ringkasan khotbah ID {$this->khotbahId}");
+            Log::info("SummarizeKhotbahJob: Berhasil merangkum khotbah ID {$this->khotbahId}");
 
         } catch (\Exception $e) {
-            Log::error("SummarizeKhotbahJob Error: " . $e->getMessage());
-
-            // Simpan error ke database
-            $khotbah->update([
-                'processing_status'  => 'summary-error',
-                'processing_percent' => 100,
-                'processing_message' => 'Gagal membuat ringkasan: ' . $e->getMessage(),
-            ]);
+            Log::error("SummarizeKhotbahJob ERROR: " . $e->getMessage());
+            Log::error("Stack trace: " . $e->getTraceAsString());
+            
+            // Re-throw untuk failed job handling
+            throw $e;
         }
     }
 }
