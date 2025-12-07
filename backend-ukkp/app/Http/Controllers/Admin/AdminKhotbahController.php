@@ -5,6 +5,7 @@ use App\Jobs\ProcessKhotbahJob;
 use Illuminate\Support\Facades\Http;
 use Google\Cloud\Storage\StorageClient;
 use App\Services\GoogleSTTService;
+use App\Jobs\SummarizeKhotbahJob;
 use App\Http\Controllers\Controller;
 use App\Models\Khotbah;
 use App\Models\RiwayatValidasi;
@@ -131,7 +132,12 @@ class AdminKhotbahController extends Controller
             'judul' => 'required|string|max:200',
             'nama_pengkhotbah' => 'required|string|max:100',
             'tanggal_khotbah' => 'required|date',
-            'audio_file' => 'required|file|mimes:mp3,wav,m4a|max:51200',
+            'audio_file' => [
+                'required',
+                'file',
+                'max:51200',  // 50 MB
+                new \App\Rules\AudioFileRule(),  // FIXED: Custom validator untuk fleksibilitas MIME type
+            ],
             'topik' => 'nullable|array',
             'topik.*' => 'exists:topik_khotbahs,id_topik_khotbah',
             'ayat_referensi' => 'nullable|array',
@@ -164,8 +170,9 @@ class AdminKhotbahController extends Controller
 
             $bucket = $gcs->bucket($bucketName);
 
-            // === 4. UPLOAD FILE ===
-            $gcsObjectName = 'audio/' . time() . '-' . basename($localPath);
+            // === 4. UPLOAD FILE WITH ORIGINAL NAME ===
+            $originalName = $request->file('audio_file')->getClientOriginalName();
+            $gcsObjectName = 'audio/' . $originalName;
 
             $bucket->upload(
                 fopen($localFullPath, 'r'),
@@ -192,9 +199,6 @@ class AdminKhotbahController extends Controller
                 'audio_file' => $fullGcsUri,
                 'transkrip_awal' => null,
                 'ringkasan_awal' => null,
-                'processing_status' => 'queued',
-                'processing_percent' => 0,
-                'processing_message' => 'Menunggu worker memproses STT',
                 'id_status_khotbah' => $statusDiproses->id_status_khotbah,
             ]);
 
@@ -211,12 +215,13 @@ class AdminKhotbahController extends Controller
                 );
             }
 
-            // === 6. DISPATCH JOB ===
-            ProcessKhotbahJob::dispatch($khotbah->id_khotbah);
+            // === 6. DISPATCH JOB OTOMATIS ===
+            ProcessKhotbahJob::dispatch($khotbah->id_khotbah)->onQueue('default');
 
+            // Redirect ke halaman process untuk monitoring progress
             return redirect()
-                ->route('admin.khotbah.show', $khotbah->id_khotbah)
-                ->with('success', 'Audio berhasil diunggah. Sistem sedang memproses transkrip & ringkasan.');
+                ->route('admin.khotbah.process', $khotbah->id_khotbah)
+                ->with('success', 'Audio berhasil diunggah. Sistem sedang memulai proses transkripsi.');
 
         } catch (\Throwable $e) {
             \Log::error('STORE KHOTBAH ERROR: ' . $e->getMessage());
@@ -268,56 +273,19 @@ class AdminKhotbahController extends Controller
     /**
      * Manual re-summarize using current transkrip_awal + Vertex AI summarization service.
      */
-    public function resummarize(Request $request, Khotbah $khotbah)
-    {
-        $text = $khotbah->transkrip_awal ?? '';
-        if (empty($text)) {
-            return back()->with('error', 'Transkrip masih kosong. Jalankan STT terlebih dahulu.');
-        }
-
-        try {
-            $client = new Client(['timeout' => 600]);
-            $resp = $client->post(env('FASTAPI_SUMMARIZE_URL'), [
-                'json' => ['text' => $text]
-            ]);
-            $json = json_decode($resp->getBody(), true);
-            $summary = $json['summary'] ?? '';
-            $warning = $json['warning'] ?? null;
-
-            if (!$summary) {
-                return back()->with('error', 'Ringkasan kosong atau gagal diproses.');
-            }
-
-            $khotbah->update([
-                'ringkasan_awal' => $summary,
-                'processing_message' => $warning ? ('Ringkasan fallback: ' . $warning) : $khotbah->processing_message,
-            ]);
-
-            return back()->with('success', 'Ringkasan berhasil diperbarui.' . ($warning ? ' (fallback digunakan)' : ''));
-        } catch (\Throwable $e) {
-            \Log::error('RESUMMARIZE ERROR: ' . $e->getMessage());
-            return back()->with('error', 'Gagal merangkum ulang: ' . $e->getMessage());
-        }
-    }
-
+   
     /**
      * Endpoint untuk polling progress STT & ringkasan
+     * Simplified: hanya cek apakah transkrip/ringkasan sudah ada
      */
     public function progress($id)
     {
-        $khotbah = Khotbah::select('id_khotbah', 'processing_status', 'processing_percent', 'processing_message', 'transkrip_awal', 'ringkasan_awal')
+        $khotbah = Khotbah::select('id_khotbah', 'transkrip_awal', 'ringkasan_awal')
             ->findOrFail($id);
 
-        $isError = in_array($khotbah->processing_status, ['error', 'summary-error']);
-
         return response()->json([
-            'status' => $khotbah->processing_status,
-            'percent' => (int) ($khotbah->processing_percent ?? 0),
-            'message' => $khotbah->processing_message,
             'has_text' => !empty($khotbah->transkrip_awal),
             'has_sum' => !empty($khotbah->ringkasan_awal),
-            'is_error' => $isError,
-            'error_details' => $isError ? $khotbah->processing_message : null,
             'transkrip_awal' => $khotbah->transkrip_awal,
             'ringkasan_awal' => $khotbah->ringkasan_awal,
         ]);
@@ -516,94 +484,61 @@ class AdminKhotbahController extends Controller
      * Manual STT processing (Speech-to-Text v2 API via FastAPI)
      * Endpoint: /transcribe
      */
-    public function runSTT(Khotbah $khotbah)
-    {
-        // audio_file berisi gcs_path (gs://bucket/audio/file.mp3)
-        $gcsPath = $khotbah->audio_file;
-
-        if (empty($gcsPath)) {
-            return back()->with('error', 'GCS path audio tidak tersedia.');
-        }
-
-        try {
-            $client = new \GuzzleHttp\Client([
-                'timeout' => 900,           // 15 menit untuk audio panjang
-                'connect_timeout' => 30
-            ]);
-
-            // 1. Kirim gcs_path ke FastAPI STT v2 (JSON payload)
-            Log::info("runSTT: Sending to STT API", ['gcs_path' => $gcsPath]);
-
-            $response = $client->post(env('FASTAPI_STT_URL', 'http://127.0.0.1:8001/transcribe'), [
-                'headers' => [
-                    'Content-Type' => 'application/json',
-                    'Accept' => 'application/json',
-                ],
-                'json' => [
-                    'gcs_path' => $gcsPath
-                ]
-            ]);
-
-            $json = json_decode($response->getBody(), true);
-
-            // Check for error in response
-            if (isset($json['error']) && $json['error']) {
-                $errorMsg = $json['message'] ?? 'Unknown STT error';
-                Log::error("runSTT: STT failed", ['error' => $errorMsg]);
-                return back()->with('error', 'STT gagal: ' . $errorMsg);
-            }
-
-            $transcript = $json['transcript'] ?? '';
-
-            if (empty($transcript)) {
-                Log::warning("runSTT: Empty transcript returned");
-                return back()->with('error', 'STT tidak menghasilkan transkrip. Periksa audio.');
-            }
-
-            Log::info("runSTT: STT success", ['transcript_length' => strlen($transcript)]);
-
-            // 2. Kirim teks ke Summarizer (jika ada endpoint)
-            $summary = '';
-            if (!empty($transcript)) {
-                try {
-                    $response2 = $client->post(env('FASTAPI_SUMMARIZE_URL', 'http://127.0.0.1:8001/summarize'), [
-                        'json' => ['text' => $transcript],
-                        'timeout' => 600
-                    ]);
-                    $json2 = json_decode($response2->getBody(), true);
-                    $summary = $json2['summary'] ?? '';
-
-                    if (empty($summary)) {
-                        Log::warning('runSTT: Summarizer returned empty');
-                        $summary = '[Ringkasan tidak tersedia]';
-                    }
-                } catch (\Exception $e) {
-                    Log::warning('runSTT: Summarizer error', ['error' => $e->getMessage()]);
-                    $summary = '[Ringkasan gagal dibuat]';
-                }
-            }
-
-            // 3. Simpan ke database
-            $khotbah->update([
-                'transkrip_awal' => $transcript,
-                'ringkasan_awal' => $summary
-            ]);
-
-            return back()->with("success", "STT v2 + Ringkasan berhasil diproses! Transkrip: " . strlen($transcript) . " karakter.");
-
-        } catch (\GuzzleHttp\Exception\ConnectException $e) {
-            Log::error('runSTT: Connection failed', ['error' => $e->getMessage()]);
-            return back()->with('error', 'Tidak dapat terhubung ke FastAPI. Pastikan service berjalan di port 8001.');
-
-        } catch (\GuzzleHttp\Exception\RequestException $e) {
-            Log::error('runSTT: Request failed', ['error' => $e->getMessage()]);
-            $statusCode = $e->hasResponse() ? $e->getResponse()->getStatusCode() : 'N/A';
-            return back()->with('error', 'STT request failed (HTTP ' . $statusCode . '): ' . $e->getMessage());
-
-        } catch (\Exception $e) {
-            Log::error('runSTT: Unexpected error', ['error' => $e->getMessage()]);
-            return back()->with('error', 'Gagal memproses STT: ' . $e->getMessage());
-        }
+    /**
+ * Manual trigger STT + cleaning ulang (via queue job, non-blocking).
+ */
+public function runSTT(Khotbah $khotbah)
+{
+    // audio_file sudah berisi gs://bucket/path/file
+    if (empty($khotbah->audio_file)) {
+        return back()->with('error', 'GCS path audio tidak tersedia.');
     }
+
+    // Dispatch job untuk re-run STT
+    ProcessKhotbahJob::dispatch($khotbah->id_khotbah);
+
+    return back()->with(
+        'success',
+        'STT + cleaning sedang diproses di background. Silakan cek progres beberapa menit lagi.'
+    );
+}
+
+     
+
+
+   /**
+ * Manual trigger ringkasan (via queue job, non-blocking).
+ */
+public function summarize(Request $request, Khotbah $khotbah)
+{
+    if (empty($khotbah->transkrip_awal)) {
+        return back()->with('error', 'Transkrip awal belum ada. Jalankan STT terlebih dahulu.');
+    }
+
+    // Dispatch job untuk membuat ringkasan
+    SummarizeKhotbahJob::dispatch($khotbah->id_khotbah);
+
+    return back()->with(
+        'success',
+        'Ringkasan sedang diproses di background. Silakan cek beberapa saat lagi.'
+    );
+}
+public function resummarize(Request $request, Khotbah $khotbah)
+{
+    if (empty($khotbah->transkrip_awal)) {
+        return back()->with('error', 'Transkrip masih kosong. Jalankan STT terlebih dahulu.');
+    }
+
+    // Reset ringkasan agar bisa di-regenerate
+    $khotbah->update([
+        'ringkasan_awal' => null,
+        'pesan_utama' => null,
+    ]);
+
+    SummarizeKhotbahJob::dispatch($khotbah->id_khotbah);
+
+    return back()->with('success', 'Ringkasan ulang sedang diproses di background.');
+}
+
 
 }

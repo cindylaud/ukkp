@@ -1,363 +1,258 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
-from google.cloud.speech_v2 import SpeechClient
-from google.cloud.speech_v2.types import cloud_speech
+from google.cloud import speech_v1p1beta1 as speech
+from google.cloud import storage
+import logging
 import os
-from dotenv import load_dotenv
-from typing import List
-import math
-import re
+import tempfile
+import ffmpeg
+import time
 
-############################################################
-# TRANSCRIPT CLEANING & NORMALIZATION (Indonesian)
-# Follows COPILOT INSTRUCTION — STT PROCESSING
-############################################################
+from text_cleaning import clean_indonesian_text
+from sermon_cleaner import clean_sermon_text
+from transcript_formatter import format_transcript
 
-FILLER_WORDS = {
-    "eee", "ee", "eh", "anu", "apa namanya", "gitu", "kayak", "hmm", "hmmm", "gini", "jadi gitu", "semacam", "maksudnya", "ya", "nah", "loh", "gitu loh"
-}
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("stt-v1")
 
-INFORMAL_TO_FORMAL = {
-    "aku": "saya",
-    "gue": "saya",
-    "kamu": "Anda",
-    "enggak": "tidak",
-    "nggak": "tidak",
-    "gak": "tidak",
-    "kok": "",
-    "biar": "agar",
-    "kayak": "seperti",
-    "bakal": "akan",
-    "ngeliat": "melihat",
-    "liat": "lihat",
-    "pengen": "ingin",
-    "mau": "ingin",
-    "ceritain": "ceritakan",
-}
+app = FastAPI(title="Google STT V1 API")
 
-SENTENCE_END = re.compile(r"([.!?])+")
+# ------------------------------
+# REQUEST MODEL
+# ------------------------------
 
-def clean_transcript(raw: str) -> str:
-    """Clean and normalize Indonesian transcript.
-    Steps:
-      1. Lower-level normalization of whitespace
-      2. Remove filler words
-      3. Normalize informal words to formal equivalents
-      4. Ensure proper sentence segmentation & capitalization
-      5. Light punctuation fixes (add period if missing)
-    Returns cleaned formal Indonesian text.
-    """
-    if not raw:
-        return ""
-    text = raw.strip()
-    # Normalize multiple spaces
-    text = re.sub(r"\s+", " ", text)
-    # Remove filler words (whole word matches)
-    def remove_fillers(t: str) -> str:
-        words = t.split()
-        cleaned = []
-        for w in words:
-            lw = w.lower().strip(",.!?;:")
-            if lw in FILLER_WORDS:
-                continue
-            cleaned.append(w)
-        return " ".join(cleaned)
-    text = remove_fillers(text)
-    # Replace informal forms
-    def replace_informal(t: str) -> str:
-        words = t.split()
-        normalized = []
-        for w in words:
-            key = w.lower().strip(",.!?;:")
-            repl = INFORMAL_TO_FORMAL.get(key)
-            if repl is not None:
-                # preserve trailing punctuation
-                tail = ''
-                if w.endswith(('.', ',', '!', '?', ';', ':')):
-                    tail = w[-1]
-                if repl:
-                    normalized.append(repl + tail)
-                else:
-                    # If mapping to empty string (e.g., conversational particles) skip
-                    continue
-            else:
-                normalized.append(w)
-        return " ".join(normalized)
-    text = replace_informal(text)
-    # Sentence segmentation
-    # First, ensure periods after long stretches without terminal punctuation
-    if not text.endswith(tuple(".!?")):
-        text += "."
-    # Split by punctuation markers while keeping them
-    segments = re.split(r"(?<=[.!?])\s+", text)
-    cleaned_segments = []
-    for seg in segments:
-        seg = seg.strip()
-        if not seg:
-            continue
-        # Capitalize first character
-        seg = seg[0].upper() + seg[1:]
-        # Basic comma spacing fix
-        seg = re.sub(r"\s*,\s*", ", ", seg)
-        cleaned_segments.append(seg)
-    # Rejoin with double space to create paragraph-like readability for longer texts
-    final = "  ".join(cleaned_segments)
-    return final
-try:
-    from google.cloud import aiplatform
-    from vertexai.generative_models import GenerativeModel
-    _VERTEX_AVAILABLE = True
-except Exception:
-    _VERTEX_AVAILABLE = False
+class SttRequest(BaseModel):
+    gcs_path: str   # contoh: gs://ukkp-audio/audio/file.m4a
 
-# Load environment variables dari .env file
-load_dotenv()
 
-app = FastAPI()
+class SttResponse(BaseModel):
+    raw_transcript: str
+    cleaned_transcript: str
+    formatted_transcript: str
 
-class STTPayload(BaseModel):
-    gcs_path: str
 
-@app.get("/health")
-async def health():
-    return {"status": "ok"}
+class FormatRequest(BaseModel):
+    text: str  # ex: cleaned transcript to format
 
-@app.post("/transcribe")
-async def transcribe(payload: STTPayload):
-    """
-    Speech-to-Text v2 API endpoint.
-    Input: { "gcs_path": "gs://bucket/audio.mp3" }
-    Output: { "transcript": "..." } atau { "error": true, "message": "..." }
+
+# ------------------------------
+# HELPERS
+# ------------------------------
+
+def parse_gcs_uri(uri: str):
+    """Parse gs://bucket/path -> return bucket, path."""
+    assert uri.startswith("gs://")
+    uri_no_prefix = uri.replace("gs://", "")
+    bucket, path = uri_no_prefix.split("/", 1)
+    return bucket, path
+
+
+def convert_to_wav(local_input_path: str) -> str:
+    """Convert MP3/M4A to WAV 16kHz mono, return local wav path."""
+    fd, wav_path = tempfile.mkstemp(suffix=".wav")
+    os.close(fd)
+
+    logger.info(f"Converting to WAV → {wav_path}")
+
+    (
+        ffmpeg
+        .input(local_input_path)
+        .output(wav_path, format="wav", acodec="pcm_s16le", ac=1, ar="16000")
+        .overwrite_output()
+        .run(quiet=True)
+    )
+
+    wav_size = os.path.getsize(wav_path)
+    logger.info(f"Conversion done. WAV size: {wav_size} bytes ({wav_size / 1024 / 1024:.2f} MB)")
+    return wav_path
+
+
+def upload_to_gcs(local_path: str, gcs_bucket: str, dest_path: str) -> str:
+    """Upload local file to GCS → return gs:// path."""
+    client = storage.Client()
+    bucket = client.bucket(gcs_bucket)
+    blob = bucket.blob(dest_path)
+
+    logger.info(f"Uploading WAV to GCS: gs://{gcs_bucket}/{dest_path}")
+    blob.upload_from_filename(local_path)
     
-    Menggunakan Google Cloud Speech-to-Text v2 API:
-    - batch_recognize untuk audio panjang (>30 menit)
-    - auto_decoding_config untuk semua format audio
-    - model "latest_long" untuk akurasi terbaik
-    - location "global" untuk stabilitas
+    return f"gs://{gcs_bucket}/{dest_path}"
+
+
+# ------------------------------
+# MAIN STT FUNCTION
+# ------------------------------
+
+def run_stt_v1(original_gcs_uri: str) -> str:
     """
-    max_retries = 2
-    retry_count = 0
+    Google STT V1 dengan GCS URI approach (BENAR untuk file besar).
     
-    while retry_count <= max_retries:
-        try:
-            # Validate input
-            gcs_path = payload.gcs_path if payload and getattr(payload, 'gcs_path', None) else None
-            if not gcs_path:
-                return {"error": True, "message": "gcs_path tidak diberikan"}
-            
-            print(f"[STT v2] Attempt {retry_count + 1}/{max_retries + 1} - Received: {gcs_path}")
-            
-            # Pastikan path memiliki prefix gs://
-            if not gcs_path.startswith('gs://'):
-                gcs_path = f"gs://{gcs_path}"
-            
-            # Get PROJECT_ID dari environment
-            project_id = os.getenv("GOOGLE_PROJECT_ID", "peaceful-bruin-479114-h0")
-            if not project_id:
-                return {"error": True, "message": "GOOGLE_PROJECT_ID tidak diset"}
-            
-            # Instantiate Speech v2 client
-            client = SpeechClient()
-            
-            # Config dengan auto-decoding dan punctuation
-            base_features = cloud_speech.RecognitionFeatures(
-                enable_automatic_punctuation=True,
-                enable_word_time_offsets=False,
-                enable_spoken_punctuation=False,
-                enable_spoken_emojis=False,
-            )
-
-            # Use latest_long model untuk audio panjang
-            config = cloud_speech.RecognitionConfig(
-                auto_decoding_config=cloud_speech.AutoDetectDecodingConfig(),
-                language_codes=["id-ID"],
-                model="latest_long",
-                features=base_features,
-            )
-            
-            # File metadata
-            file_metadata = cloud_speech.BatchRecognizeFileMetadata(uri=gcs_path)
-            
-            # Force recognizer location to global
-            location = "global"
-            recognizer = f"projects/{project_id}/locations/{location}/recognizers/_"
-            
-            # Request batch recognize dengan inline output
-            request_obj = cloud_speech.BatchRecognizeRequest(
-                recognizer=recognizer,
-                config=config,
-                files=[file_metadata],
-                recognition_output_config=cloud_speech.RecognitionOutputConfig(
-                    inline_response_config=cloud_speech.InlineOutputConfig(),
-                ),
-            )
-            
-            print(f"[STT v2] Recognizer: {recognizer}")
-            print(f"[STT v2] Calling batch_recognize...")
-            
-            operation = client.batch_recognize(request=request_obj)
-            
-            print(f"[STT v2] Waiting for operation to complete (timeout: 900s)...")
-            response = operation.result(timeout=900)
-            
-            # Extract transcript dari response
-            if gcs_path not in response.results:
-                print(f"[STT v2 WARNING] No results for {gcs_path}")
-                return {
-                    "error": True,
-                    "message": f"Tidak ada hasil transkrip. Periksa format audio atau permissions."
-                }
-            
-            transcript_result = response.results[gcs_path].transcript
-            
-            if not transcript_result or not transcript_result.results:
-                print(f"[STT v2 WARNING] Empty transcript results")
-                return {
-                    "error": True,
-                    "message": "STT tidak menghasilkan transcript. Periksa apakah audio berisi ucapan yang jelas."
-                }
-            
-            # Gabungkan semua hasil transkrip dan hilangkan whitespace berlebihan
-            transcript_parts = []
-            for i, result in enumerate(transcript_result.results):
-                if result.alternatives:
-                    segment = result.alternatives[0].transcript.strip()
-                    if segment:
-                        transcript_parts.append(segment)
-                        print(f"[STT v2] Segment {i}: {segment[:100]}...")
-            
-            # Join dengan spasi, hilangkan duplikasi newline/whitespace
-            raw_transcript = " ".join(transcript_parts)
-            raw_transcript = re.sub(r'\s+', ' ', raw_transcript).strip()
-            
-            # Clean transcript
-            cleaned = clean_transcript(raw_transcript)
-            
-            print(f"[STT v2] SUCCESS - Raw: {len(raw_transcript)} chars | Clean: {len(cleaned)} chars")
-            
-            return {"transcript": cleaned}
-        
-        except Exception as e:
-            error_msg = str(e)
-            print(f"[STT v2 ERROR] Attempt {retry_count + 1} failed: {error_msg}")
-            
-            # Check if retry-able error (429, 503, network)
-            if retry_count < max_retries and any(x in error_msg.lower() for x in ['429', '503', 'quota', 'backend', 'deadline', 'timeout']):
-                retry_count += 1
-                import time
-                wait_time = 2 ** retry_count  # Exponential backoff: 2s, 4s
-                print(f"[STT v2] Retrying in {wait_time}s...")
-                time.sleep(wait_time)
-                continue
-            
-            # Non-retryable error or max retries reached
-            import traceback
-            traceback.print_exc()
-            return {
-                "error": True,
-                "message": f"STT failed: {error_msg}"
-            }
+    Alur:
+    1. Download file original dari GCS (m4a/mp3/mp4)
+    2. Convert ke WAV (16kHz, mono, LINEAR16)
+    3. Upload WAV ke GCS (folder converted/)
+    4. Call Google STT menggunakan URI WAV (BUKAN bytes)
+    5. Cleanup file lokal & optional cleanup WAV di GCS
     
-    return {
-        "error": True,
-        "message": f"STT failed after {max_retries + 1} attempts"
-    }
+    Kenapa pakai URI bukan bytes?
+    - Google Speech-to-Text membatasi payload 10MB
+    - File WAV bisa > 10MB untuk audio panjang
+    - GCS URI support file unlimited size
+    """
+    logger.info(f"Step 1 — STT start for: {original_gcs_uri}")
 
-def _chunk_text(text: str, max_chars: int = 6000) -> List[str]:
-    if len(text) <= max_chars:
-        return [text]
-    chunks = []
-    words = text.split()
-    current = []
-    current_len = 0
-    for w in words:
-        current.append(w)
-        current_len += len(w) + 1
-        if current_len >= max_chars:
-            chunks.append(" ".join(current))
-            current = []
-            current_len = 0
-    if current:
-        chunks.append(" ".join(current))
-    return chunks
+    # 1. UNDUH FILE DARI GCS
+    bucket_name, object_path = parse_gcs_uri(original_gcs_uri)
+    storage_client = storage.Client()
+    bucket = storage_client.bucket(bucket_name)
+    blob = bucket.blob(object_path)
 
-@app.post("/summarize")
-async def summarize(data: dict):
-    """Summarize transcript using Vertex AI (Gemini) if available, fallback to simple heuristic."""
-    transcript = data.get("text", "").strip()
-    if not transcript:
-        return {"summary": ""}
+    fd, local_input = tempfile.mkstemp(suffix=os.path.splitext(object_path)[1])
+    os.close(fd)
 
-    project_id = os.getenv("GOOGLE_PROJECT_ID") or os.getenv("GOOGLE_CLOUD_PROJECT")
-    location = os.getenv("VERTEX_LOCATION", "us-central1")
-    # Use Gemini 2.0 which is more widely available
-    model_name = os.getenv("VERTEX_SUMMARY_MODEL", "gemini-2.0-flash-exp")
+    logger.info(f"Step 2 — Downloading original audio → {local_input}")
+    blob.download_to_filename(local_input)
+    input_size = os.path.getsize(local_input)
+    logger.info(f"Step 3 — Downloaded. Size: {input_size} bytes ({input_size / 1024 / 1024:.2f} MB)")
 
-    # Require Vertex AI; if not available, return an error to avoid copying behavior
-    if not _VERTEX_AVAILABLE or not project_id:
-        return {"summary": "", "warning": "Vertex AI SDK not available or PROJECT_ID missing. Please ensure google-cloud-aiplatform is installed and env vars set."}
+    # 2. KONVERSI KE WAV
+    logger.info("Step 4 — Converting to WAV (16kHz, mono, LINEAR16)...")
+    wav_path = convert_to_wav(local_input)
 
-    try:
-        # Init Vertex AI
-        # Initialize with Gemini 2.0
-        print(f"[SUM] Init Vertex AI with project={project_id}, location={location}, model={model_name}")
-        aiplatform.init(project=project_id, location=location)
-        model = GenerativeModel(model_name)
+    # 3. UPLOAD WAV KE GCS (folder converted/)
+    converted_name = f"audio/converted/{int(time.time())}_{os.path.basename(wav_path)}"
+    gcs_wav_uri = upload_to_gcs(wav_path, bucket_name, converted_name)
 
-        # Use cleaned transcript for summarization
-        cleaned_transcript = clean_transcript(transcript)
-        # Calculate dynamic target length: ~1/3 of cleaned transcript words
-        total_words = len(cleaned_transcript.split())
-        target_words = max(80, math.floor(total_words / 3))  # minimum 80 words
-        target_words = min(target_words, 300)  # Hard cap
+    logger.info(f"Step 5 — WAV uploaded → {gcs_wav_uri}")
 
-        chunks = _chunk_text(cleaned_transcript, max_chars=8000)
-        partial_summaries = []
-        for idx, chunk in enumerate(chunks):
-            prompt = (
-                "Tugas: Parafrase isi khotbah menjadi ringkasan singkat dan padat. JANGAN menyalin kalimat asli. Gunakan kata-kata sendiri.\n\n"
-                "Struktur ringkasan:\n"
-                "1. Tema Utama (1 kalimat): Apa inti pesan khotbah ini?\n"
-                "2. Poin-Poin Kunci (3-5 bullet points): Gagasan utama yang disampaikan\n"
-                "3. Ayat Alkitab (jika disebutkan): Referensi ayat yang dipakai\n"
-                "4. Aplikasi Praktis (1-2 kalimat): Bagaimana jemaat menerapkan pesan ini?\n\n"
-                f"Gunakan bahasa sendiri, BUKAN kutipan langsung. Batas maksimum {target_words} kata. Fokus pada pesan inti.\n\n"
-                f"Teks dibersihkan bagian {idx+1}/{len(chunks)}:\n{chunk}"
-            )
-            resp = model.generate_content([prompt])
-            partial = getattr(resp, 'text', '')
-            partial = partial.strip() if isinstance(partial, str) else ''
-            partial_summaries.append(partial)
+    # Cleanup lokal file input (sudah tidak diperlukan)
+    os.remove(local_input)
+    logger.info("Step 6 — Cleaned up original temp file")
 
-        # Combine partial summaries if multiple chunks
-        if len(partial_summaries) > 1:
-            combined = '\n\n'.join(partial_summaries)
-            final_prompt = (
-                f"Gabungkan ringkasan berikut menjadi SATU ringkasan koheren (maksimal {target_words} kata). "
-                "Hilangkan duplikasi dan kalimat yang berulang. Gunakan parafrase. Fokus pada tema utama, poin kunci, ayat, dan aplikasi praktis. "
-                "JANGAN tambahkan informasi baru.\n\n" + combined
-            )
-            final_resp = model.generate_content([final_prompt])
-            final_summary = getattr(final_resp, 'text', combined)
-            final_summary = final_summary.strip() if isinstance(final_summary, str) else combined
+    # 4. STT LONG RUNNING (MENGGUNAKAN URI WAV - BUKAN BYTES!)
+    client = speech.SpeechClient()
+
+    config = speech.RecognitionConfig(
+        encoding=speech.RecognitionConfig.AudioEncoding.LINEAR16,  # WAV raw PCM
+        language_code="id-ID",
+        enable_automatic_punctuation=True,
+        model="latest_long",
+        use_enhanced=True,
+        sample_rate_hertz=16000,
+        audio_channel_count=1,
+    )
+
+    # CRITICAL: Pakai URI, BUKAN content=bytes
+    # Ini yang fix error "Request payload size exceeds the limit: 10485760 bytes"
+    audio = speech.RecognitionAudio(uri=gcs_wav_uri)
+
+    logger.info("Step 7 — Submitting long_running_recognize...")
+    operation = client.long_running_recognize(config=config, audio=audio)
+
+    logger.info("Step 8 — Waiting for STT result (timeout: 7200s = 2 hours)...")
+    response = operation.result(timeout=7200)
+
+    # 5. Gabung semua hasil
+    logger.info("Step 9 — Processing results...")
+    results = []
+    total_results = len(response.results)
+    
+    for i, r in enumerate(response.results, start=1):
+        if r.alternatives:
+            text = r.alternatives[0].transcript.strip()
+            confidence = r.alternatives[0].confidence
+            logger.info(f"Result {i}/{total_results} - Confidence: {confidence:.3f} - Length: {len(text)} - Preview: {text[:80]}")
+            results.append(text)
         else:
-            final_summary = partial_summaries[0]
-        # Extract main message (1–2 sentences) via a second generation call
-        main_prompt = (
-            "Ambil inti utama khotbah ini dalam 1-2 kalimat formal Bahasa Indonesia tanpa menambah informasi baru.\n\n" + cleaned_transcript[:4000]
-        )
-        try:
-            main_resp = model.generate_content([main_prompt])
-            main_msg = getattr(main_resp, 'text', '').strip()
-        except Exception:
-            # Heuristic fallback: first sentence of summary
-            main_msg = final_summary.split('\n')[0].strip()
+            logger.warning(f"Result {i}/{total_results} has no alternatives - SKIPPED")
 
-        formatted = (
-            "=== RINGKASAN (3x lebih singkat) ===\n" + final_summary.strip() + "\n\n=== PESAN UTAMA ===\n" + main_msg.strip()
-        )
-        return {"summary": formatted}
+    full_text = " ".join(results).strip()
+    
+    logger.info(f"✅ STT COMPLETED")
+    logger.info(f"✅ Total results: {len(results)}/{total_results}")
+    logger.info(f"✅ Total chars: {len(full_text)}")
+    logger.info(f"✅ First 300 chars: {full_text[:300]}")
+    logger.info(f"✅ Last 200 chars: {full_text[-200:]}")
+
+    # 6. Cleanup WAV di lokal
+    if os.path.exists(wav_path):
+        os.remove(wav_path)
+        logger.info("Step 10 — Cleaned up WAV temp file")
+
+    # Optional: hapus WAV dari GCS untuk hemat storage
+    # Uncomment jika mau auto-delete setelah STT selesai
+    # try:
+    #     storage_client.bucket(bucket_name).blob(converted_name).delete()
+    #     logger.info(f"Deleted WAV from GCS: {gcs_wav_uri}")
+    # except Exception as e:
+    #     logger.warning(f"Could not delete WAV from GCS: {str(e)}")
+
+    return full_text
+
+
+# ------------------------------
+# FASTAPI ENDPOINT
+# ------------------------------
+
+@app.post("/transcribe", response_model=SttResponse)
+async def transcribe(req: SttRequest):
+    try:
+        logger.info(f"=== NEW TRANSCRIBE REQUEST ===")
+        logger.info(f"GCS Path: {req.gcs_path}")
+        
+        # Run STT
+        raw = run_stt_v1(req.gcs_path)
+        
+        if not raw:
+            raise Exception("Transkrip kosong dari Google STT")
+
+        logger.info(f"=== STARTING TEXT CLEANING ===")
+        logger.info(f"Raw transcript length: {len(raw)}")
+        
+        # Clean transcript dengan sermon cleaner (comprehensive)
+        cleaned = clean_sermon_text(raw)
+        
+        logger.info(f"=== TEXT CLEANING DONE ===")
+        logger.info(f"Cleaned transcript length: {len(cleaned)}")
+        
+        # Format transcript untuk tampilan yang rapi
+        logger.info(f"=== STARTING TRANSCRIPT FORMATTING ===")
+        formatted = format_transcript(cleaned)
+        
+        logger.info(f"=== TRANSCRIPT FORMATTING DONE ===")
+        logger.info(f"Formatted transcript length: {len(formatted)}")
+
+        return {
+            "raw_transcript": raw,
+            "cleaned_transcript": cleaned,
+            "formatted_transcript": formatted
+        }
+
     except Exception as e:
-        print(f"[SUMMARY ERROR] {e}")
-        import traceback; traceback.print_exc()
-        return {"summary": "", "warning": str(e)}
+        logger.exception("❌ TRANSCRIBE ERROR")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/format")
+async def format_text(req: FormatRequest):
+    """
+    Format transkrip yang sudah dibersihkan menjadi naskah yang rapi.
+    
+    Input: Text (usually cleaned transcript)
+    Output: Formatted transcript dengan paragraf dan tanda baca otomatis
+    """
+    try:
+        logger.info(f"=== NEW FORMAT REQUEST ===")
+        logger.info(f"Input length: {len(req.text)}")
+        
+        formatted = format_transcript(req.text)
+        
+        logger.info(f"Formatted length: {len(formatted)}")
+        
+        return {
+            "formatted_transcript": formatted
+        }
+        
+    except Exception as e:
+        logger.exception("❌ FORMAT ERROR")
+        raise HTTPException(status_code=500, detail=str(e))
