@@ -512,17 +512,55 @@ public function runSTT(Khotbah $khotbah)
 public function summarize(Request $request, Khotbah $khotbah)
 {
     if (empty($khotbah->transkrip_awal)) {
+        if ($request->wantsJson()) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Transkrip awal belum ada. Jalankan STT terlebih dahulu.'
+            ], 400);
+        }
         return back()->with('error', 'Transkrip awal belum ada. Jalankan STT terlebih dahulu.');
     }
 
     // Dispatch job untuk membuat ringkasan
     SummarizeKhotbahJob::dispatch($khotbah->id_khotbah);
 
+    if ($request->wantsJson()) {
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Ringkasan sedang diproses di background.'
+        ], 200);
+    }
+
     return back()->with(
         'success',
         'Ringkasan sedang diproses di background. Silakan cek beberapa saat lagi.'
     );
 }
+
+    /**
+     * Polling status ringkasan untuk admin (tanpa Sanctum)
+     */
+    public function summaryStatus($id)
+    {
+        $khotbah = Khotbah::find($id);
+
+        if (!$khotbah) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Khotbah tidak ditemukan'
+            ], 404);
+        }
+
+        $done = !empty($khotbah->ringkasan_awal);
+
+        return response()->json([
+            'status' => 'success',
+            'data' => [
+                'summary_status' => $done ? 'done' : 'processing',
+                'summary' => $khotbah->ringkasan_awal,
+            ]
+        ]);
+    }
 public function resummarize(Request $request, Khotbah $khotbah)
 {
     if (empty($khotbah->transkrip_awal)) {

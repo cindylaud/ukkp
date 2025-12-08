@@ -11,9 +11,8 @@ class Khotbah extends Model
 {
     protected $table = 'khotbahs';
     protected $primaryKey = 'id_khotbah';
-    // Use guarded empty to allow mass assignment of all valid columns
     protected $guarded = [];
-    // Align fillable with actual migration columns (optional clarity)
+    
     protected $fillable = [
         'judul',
         'nama_pengkhotbah',
@@ -26,23 +25,19 @@ class Khotbah extends Model
         'pesan_utama',
         'id_status_khotbah',
         'estimasi',
-        'status_highlight'
+        'status_highlight',
+        'summary_status'
     ];
 
     protected $casts = [
         'tanggal_khotbah' => 'date',
+        'summary_status' => 'string', // Or use enum class if available in Laravel version
     ];
 
     public function getRouteKeyName()
     {
         return 'id_khotbah';
     }
-
-    // Note: khotbahs table doesn't have id_user FK, uses nama_pengkhotbah string instead
-    // public function user(): BelongsTo
-    // {
-    //     return $this->belongsTo(User::class, 'id_user');
-    // }
 
     public function status(): BelongsTo
     {

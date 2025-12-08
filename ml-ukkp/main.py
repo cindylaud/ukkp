@@ -2,27 +2,34 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from google.cloud import speech_v1p1beta1 as speech
 from google.cloud import storage
+
+import vertexai
+from vertexai.generative_models import GenerativeModel
+
+from dotenv import load_dotenv
+load_dotenv()
+
 import logging
 import os
 import tempfile
 import ffmpeg
 import time
 
-from text_cleaning import clean_indonesian_text
 from sermon_cleaner import clean_sermon_text
 from transcript_formatter import format_transcript
+
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("stt-v1")
 
-app = FastAPI(title="Google STT V1 API")
+app = FastAPI(title="Google STT + Gemini Summarizer API")
 
-# ------------------------------
-# REQUEST MODEL
-# ------------------------------
 
+# -------------------------------------------------
+# MODELS
+# -------------------------------------------------
 class SttRequest(BaseModel):
-    gcs_path: str   # contoh: gs://ukkp-audio/audio/file.m4a
+    gcs_path: str
 
 
 class SttResponse(BaseModel):
@@ -31,201 +38,109 @@ class SttResponse(BaseModel):
     formatted_transcript: str
 
 
-class FormatRequest(BaseModel):
-    text: str  # ex: cleaned transcript to format
+class SummarizeRequest(BaseModel):
+    text: str
+    max_length: int = 500
 
 
-# ------------------------------
+class SummarizeResponse(BaseModel):
+    summary: str
+    original_length: int
+    summary_length: int
+    reduction_percent: float
+
+
+# -------------------------------------------------
 # HELPERS
-# ------------------------------
-
+# -------------------------------------------------
 def parse_gcs_uri(uri: str):
-    """Parse gs://bucket/path -> return bucket, path."""
     assert uri.startswith("gs://")
-    uri_no_prefix = uri.replace("gs://", "")
-    bucket, path = uri_no_prefix.split("/", 1)
+    bucket, path = uri[5:].split("/", 1)
     return bucket, path
 
 
-def convert_to_wav(local_input_path: str) -> str:
-    """Convert MP3/M4A to WAV 16kHz mono, return local wav path."""
+def convert_to_wav(local_path: str) -> str:
     fd, wav_path = tempfile.mkstemp(suffix=".wav")
     os.close(fd)
 
-    logger.info(f"Converting to WAV → {wav_path}")
-
     (
         ffmpeg
-        .input(local_input_path)
+        .input(local_path)
         .output(wav_path, format="wav", acodec="pcm_s16le", ac=1, ar="16000")
         .overwrite_output()
         .run(quiet=True)
     )
-
-    wav_size = os.path.getsize(wav_path)
-    logger.info(f"Conversion done. WAV size: {wav_size} bytes ({wav_size / 1024 / 1024:.2f} MB)")
     return wav_path
 
 
-def upload_to_gcs(local_path: str, gcs_bucket: str, dest_path: str) -> str:
-    """Upload local file to GCS → return gs:// path."""
+def upload_to_gcs(local_path: str, bucket_name: str, dest: str) -> str:
     client = storage.Client()
-    bucket = client.bucket(gcs_bucket)
-    blob = bucket.blob(dest_path)
-
-    logger.info(f"Uploading WAV to GCS: gs://{gcs_bucket}/{dest_path}")
+    bucket = client.bucket(bucket_name)
+    blob = bucket.blob(dest)
     blob.upload_from_filename(local_path)
-    
-    return f"gs://{gcs_bucket}/{dest_path}"
+    return f"gs://{bucket_name}/{dest}"
 
 
-# ------------------------------
-# MAIN STT FUNCTION
-# ------------------------------
+# -------------------------------------------------
+# SPEECH TO TEXT
+# -------------------------------------------------
+def run_stt_v1(gcs_uri: str) -> str:
+    logger.info(f"🎤 STT START for: {gcs_uri}")
 
-def run_stt_v1(original_gcs_uri: str) -> str:
-    """
-    Google STT V1 dengan GCS URI approach (BENAR untuk file besar).
-    
-    Alur:
-    1. Download file original dari GCS (m4a/mp3/mp4)
-    2. Convert ke WAV (16kHz, mono, LINEAR16)
-    3. Upload WAV ke GCS (folder converted/)
-    4. Call Google STT menggunakan URI WAV (BUKAN bytes)
-    5. Cleanup file lokal & optional cleanup WAV di GCS
-    
-    Kenapa pakai URI bukan bytes?
-    - Google Speech-to-Text membatasi payload 10MB
-    - File WAV bisa > 10MB untuk audio panjang
-    - GCS URI support file unlimited size
-    """
-    logger.info(f"Step 1 — STT start for: {original_gcs_uri}")
-
-    # 1. UNDUH FILE DARI GCS
-    bucket_name, object_path = parse_gcs_uri(original_gcs_uri)
+    bucket_name, object_path = parse_gcs_uri(gcs_uri)
     storage_client = storage.Client()
-    bucket = storage_client.bucket(bucket_name)
-    blob = bucket.blob(object_path)
+    blob = storage_client.bucket(bucket_name).blob(object_path)
 
-    fd, local_input = tempfile.mkstemp(suffix=os.path.splitext(object_path)[1])
+    fd, local_input = tempfile.mkstemp(suffix=".tmp")
     os.close(fd)
-
-    logger.info(f"Step 2 — Downloading original audio → {local_input}")
     blob.download_to_filename(local_input)
-    input_size = os.path.getsize(local_input)
-    logger.info(f"Step 3 — Downloaded. Size: {input_size} bytes ({input_size / 1024 / 1024:.2f} MB)")
 
-    # 2. KONVERSI KE WAV
-    logger.info("Step 4 — Converting to WAV (16kHz, mono, LINEAR16)...")
     wav_path = convert_to_wav(local_input)
 
-    # 3. UPLOAD WAV KE GCS (folder converted/)
-    converted_name = f"audio/converted/{int(time.time())}_{os.path.basename(wav_path)}"
-    gcs_wav_uri = upload_to_gcs(wav_path, bucket_name, converted_name)
+    uploaded_name = f"audio/converted/{int(time.time())}.wav"
+    new_gcs_uri = upload_to_gcs(wav_path, bucket_name, uploaded_name)
 
-    logger.info(f"Step 5 — WAV uploaded → {gcs_wav_uri}")
-
-    # Cleanup lokal file input (sudah tidak diperlukan)
     os.remove(local_input)
-    logger.info("Step 6 — Cleaned up original temp file")
 
-    # 4. STT LONG RUNNING (MENGGUNAKAN URI WAV - BUKAN BYTES!)
-    client = speech.SpeechClient()
-
+    speech_client = speech.SpeechClient()
     config = speech.RecognitionConfig(
-        encoding=speech.RecognitionConfig.AudioEncoding.LINEAR16,  # WAV raw PCM
+        encoding=speech.RecognitionConfig.AudioEncoding.LINEAR16,
         language_code="id-ID",
         enable_automatic_punctuation=True,
         model="latest_long",
         use_enhanced=True,
         sample_rate_hertz=16000,
-        audio_channel_count=1,
     )
 
-    # CRITICAL: Pakai URI, BUKAN content=bytes
-    # Ini yang fix error "Request payload size exceeds the limit: 10485760 bytes"
-    audio = speech.RecognitionAudio(uri=gcs_wav_uri)
+    audio = speech.RecognitionAudio(uri=new_gcs_uri)
 
-    logger.info("Step 7 — Submitting long_running_recognize...")
-    operation = client.long_running_recognize(config=config, audio=audio)
-
-    logger.info("Step 8 — Waiting for STT result (timeout: 7200s = 2 hours)...")
+    logger.info("Submitting long_running_recognize...")
+    operation = speech_client.long_running_recognize(config=config, audio=audio)
     response = operation.result(timeout=7200)
 
-    # 5. Gabung semua hasil
-    logger.info("Step 9 — Processing results...")
-    results = []
-    total_results = len(response.results)
-    
-    for i, r in enumerate(response.results, start=1):
-        if r.alternatives:
-            text = r.alternatives[0].transcript.strip()
-            confidence = r.alternatives[0].confidence
-            logger.info(f"Result {i}/{total_results} - Confidence: {confidence:.3f} - Length: {len(text)} - Preview: {text[:80]}")
-            results.append(text)
-        else:
-            logger.warning(f"Result {i}/{total_results} has no alternatives - SKIPPED")
+    results = [
+        r.alternatives[0].transcript.strip()
+        for r in response.results if r.alternatives
+    ]
 
-    full_text = " ".join(results).strip()
-    
-    logger.info(f"✅ STT COMPLETED")
-    logger.info(f"✅ Total results: {len(results)}/{total_results}")
-    logger.info(f"✅ Total chars: {len(full_text)}")
-    logger.info(f"✅ First 300 chars: {full_text[:300]}")
-    logger.info(f"✅ Last 200 chars: {full_text[-200:]}")
-
-    # 6. Cleanup WAV di lokal
-    if os.path.exists(wav_path):
-        os.remove(wav_path)
-        logger.info("Step 10 — Cleaned up WAV temp file")
-
-    # Optional: hapus WAV dari GCS untuk hemat storage
-    # Uncomment jika mau auto-delete setelah STT selesai
-    # try:
-    #     storage_client.bucket(bucket_name).blob(converted_name).delete()
-    #     logger.info(f"Deleted WAV from GCS: {gcs_wav_uri}")
-    # except Exception as e:
-    #     logger.warning(f"Could not delete WAV from GCS: {str(e)}")
-
-    return full_text
+    os.remove(wav_path)
+    return " ".join(results).strip()
 
 
-# ------------------------------
-# FASTAPI ENDPOINT
-# ------------------------------
-
+# -------------------------------------------------
+# TRANSCRIBE ENDPOINT
+# -------------------------------------------------
 @app.post("/transcribe", response_model=SttResponse)
 async def transcribe(req: SttRequest):
     try:
-        logger.info(f"=== NEW TRANSCRIBE REQUEST ===")
-        logger.info(f"GCS Path: {req.gcs_path}")
-        
-        # Run STT
         raw = run_stt_v1(req.gcs_path)
-        
-        if not raw:
-            raise Exception("Transkrip kosong dari Google STT")
-
-        logger.info(f"=== STARTING TEXT CLEANING ===")
-        logger.info(f"Raw transcript length: {len(raw)}")
-        
-        # Clean transcript dengan sermon cleaner (comprehensive)
         cleaned = clean_sermon_text(raw)
-        
-        logger.info(f"=== TEXT CLEANING DONE ===")
-        logger.info(f"Cleaned transcript length: {len(cleaned)}")
-        
-        # Format transcript untuk tampilan yang rapi
-        logger.info(f"=== STARTING TRANSCRIPT FORMATTING ===")
         formatted = format_transcript(cleaned)
-        
-        logger.info(f"=== TRANSCRIPT FORMATTING DONE ===")
-        logger.info(f"Formatted transcript length: {len(formatted)}")
 
         return {
             "raw_transcript": raw,
             "cleaned_transcript": cleaned,
-            "formatted_transcript": formatted
+            "formatted_transcript": formatted,
         }
 
     except Exception as e:
@@ -233,26 +148,105 @@ async def transcribe(req: SttRequest):
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@app.post("/format")
-async def format_text(req: FormatRequest):
-    """
-    Format transkrip yang sudah dibersihkan menjadi naskah yang rapi.
+# -------------------------------------------------
+# SUMMARIZE ENDPOINT — VERTEX AI IMPLEMENTATION
+# -------------------------------------------------
+def init_vertex_ai():
+    """Initialize Vertex AI dengan credentials dari .env"""
+    project_id = os.getenv("VERTEX_PROJECT_ID")
+    location = os.getenv("VERTEX_LOCATION", "us-central1")
     
-    Input: Text (usually cleaned transcript)
-    Output: Formatted transcript dengan paragraf dan tanda baca otomatis
-    """
-    try:
-        logger.info(f"=== NEW FORMAT REQUEST ===")
-        logger.info(f"Input length: {len(req.text)}")
-        
-        formatted = format_transcript(req.text)
-        
-        logger.info(f"Formatted length: {len(formatted)}")
-        
+    if not project_id:
+        logger.error("VERTEX_PROJECT_ID missing in .env")
+        raise ValueError("VERTEX_PROJECT_ID missing in .env")
+    
+    vertexai.init(project=project_id, location=location)
+    logger.info(f"✅ Vertex AI initialized: project={project_id}, location={location}")
+
+def get_model():
+    """Get Vertex AI model instance"""
+    model_id = os.getenv("VERTEX_SUMMARY_MODEL", "gemini-1.5-flash-001")
+    logger.info(f"Loading model: {model_id}")
+    return GenerativeModel(model_id)
+
+def build_prompt(text: str) -> str:
+    """Build summarization prompt"""
+    return (
+        "Anda adalah asisten AI yang ahli meringkas khotbah Kristen.\n"
+        "Tulis ringkasan 4–6 kalimat, bahasa Indonesia formal gerejawi.\n"
+        "JANGAN pernah menyalin frasa dari input.\n"
+        "Selalu gunakan kalimat baru, kosakata berbeda, dan gaya penulisan yang koheren.\n"
+        "Fokus pada pesan inti, alur besar, dan aplikasi praktis.\n"
+        "=== TEKS KHOTBAH ===\n"
+        f"{text[:4000]}\n"
+        "=== TULIS RINGKASAN ==="
+    )
+
+def sanitize_text(text: str) -> str:
+    """Sanitize input text"""
+    return text[:4000]
+
+@app.post("/summarize", response_model=SummarizeResponse)
+async def summarize(req: SummarizeRequest):
+    text = req.text.strip()
+    original_length = len(text)
+
+    if original_length < 100:
         return {
-            "formatted_transcript": formatted
+            "summary": "Teks terlalu pendek untuk diringkas.",
+            "original_length": original_length,
+            "summary_length": 27,
+            "reduction_percent": 0.0
         }
+
+    prompt = build_prompt(sanitize_text(text))
+
+    try:
+        # Initialize Vertex AI
+        init_vertex_ai()
         
+        # Get model
+        model = get_model()
+        
+        # Generate content using Vertex AI
+        response = model.generate_content(
+            prompt,
+            generation_config={
+                "temperature": 0.2,
+                "max_output_tokens": req.max_length,
+            }
+        )
+        
+        summary = response.text.strip()
+        
+        # Validasi output
+        if not summary:
+            logger.warning("Vertex AI returned empty summary.")
+            raise ValueError("Vertex AI mengembalikan summary kosong.")
+        
+        # Check jika Vertex AI copas (basic check)
+        if summary.lower() in text.lower() or text.lower() in summary.lower():
+            logger.warning("Summary terlalu mirip dengan input, kemungkinan copas.")
+            raise ValueError("Vertex AI mungkin copas dari input.")
+
+        logger.info(f"✅ Summary generated successfully: {len(summary)} chars")
+        return {
+            "summary": summary,
+            "original_length": original_length,
+            "summary_length": len(summary),
+            "reduction_percent": round(
+                (original_length - len(summary)) / original_length * 100, 1
+            )
+        }
+
     except Exception as e:
-        logger.exception("❌ FORMAT ERROR")
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.error(f"❌ Vertex AI Error: {str(e)[:200]}", exc_info=True)
+        # Fallback: extract 3 kalimat pertama
+        sentences = text.split(". ")
+        short = ". ".join(sentences[:3]) + "." if sentences else text[:200]
+        return {
+            "summary": "[Fallback] " + short,
+            "original_length": original_length,
+            "summary_length": len(short),
+            "reduction_percent": 0.0
+        }

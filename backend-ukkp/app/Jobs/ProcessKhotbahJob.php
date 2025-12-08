@@ -9,7 +9,6 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use App\Services\SpeechToTextService;
-use App\Services\CleaningService;
 use Illuminate\Support\Facades\Log;
 
 class ProcessKhotbahJob implements ShouldQueue
@@ -54,36 +53,33 @@ class ProcessKhotbahJob implements ShouldQueue
                 throw new \RuntimeException("STT tidak menghasilkan transkrip");
             }
 
-            Log::info("ProcessKhotbahJob: STT berhasil, memulai cleaning...");
+            Log::info("ProcessKhotbahJob: STT berhasil, menggunakan hasil formatted dari FastAPI...");
 
-            // ---- CLEANING ----
-            $cleaningService = new CleaningService();
-            $baseText = $cleanedByGoogle ?: $rawTranscript;
+            // ---- USE FORMATTED RESULT DIRECTLY FROM FASTAPI ----
+            // FIXED: Tidak pakai CleaningService lagi, langsung ambil dari FastAPI
+            // FastAPI sudah handle: sermon_cleaner.py + transcript_formatter.py
+            $formatted = $sttResult['formatted_transcript'] ?? '';
+            $finalText = $formatted ?: ($cleanedByGoogle ?: $rawTranscript);
             
-            // FIXED: Log input ke cleaning service
-            Log::info("=== DEBUG CLEANING INPUT ===");
-            Log::info("CLEANING INPUT LENGTH: " . strlen($baseText) . " characters");
-            
-            $finalCleaned = $cleaningService->clean($baseText);
+            // Log hasil final
+            Log::info("=== DEBUG FINAL TEXT ===");
+            Log::info("FORMATTED LENGTH: " . strlen($formatted) . " characters");
+            Log::info("FINAL TEXT LENGTH: " . strlen($finalText) . " characters");
+            Log::info("FINAL PREVIEW (first 500 chars): " . substr($finalText, 0, 500));
+            Log::info("FINAL PREVIEW (last 300 chars): " . substr($finalText, -300));
 
-            // FIXED: Log output dari cleaning service
-            Log::info("=== DEBUG CLEANING OUTPUT ===");
-            Log::info("CLEANING OUTPUT LENGTH: " . strlen($finalCleaned) . " characters");
-            Log::info("CLEANED PREVIEW (first 300 chars): " . substr($finalCleaned, 0, 300));
-
-            // FIXED: Fallback ke raw transcript jika cleaning kosong
-            if (empty(trim($finalCleaned))) {
-                Log::warning('ProcessKhotbahJob: Cleaning menghasilkan teks kosong! Fallback ke raw transcript.');
-                $finalCleaned = $rawTranscript;
+            // Validasi tidak kosong
+            if (empty(trim($finalText))) {
+                throw new \RuntimeException("Hasil transkrip kosong setelah processing!");
             }
 
             // ---- SAVE FINAL ----
             $khotbah->update([
-                'transkrip_awal' => $finalCleaned,
+                'transkrip_awal' => $finalText,
             ]);
 
             Log::info("ProcessKhotbahJob: ✅ BERHASIL memproses khotbah ID {$this->khotbahId}");
-            Log::info("ProcessKhotbahJob: ✅ Final transcript saved: " . strlen($finalCleaned) . " characters");
+            Log::info("ProcessKhotbahJob: ✅ Final transcript saved: " . strlen($finalText) . " characters");
 
         } catch (\Exception $e) {
             Log::error("ProcessKhotbahJob ERROR: " . $e->getMessage());
