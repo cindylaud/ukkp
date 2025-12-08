@@ -100,6 +100,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('khotbah/{khotbah}/process-stt', [AdminKhotbahController::class, 'processStt'])->name('khotbah.process-stt');
         // Summarization endpoint
         Route::post('khotbah/{khotbah}/summarize', [AdminKhotbahController::class, 'summarize'])->name('khotbah.summarize');
+        // Polling ringkasan untuk admin (tanpa Sanctum)
+        Route::get('khotbah/{khotbah}/summary-status', [AdminKhotbahController::class, 'summaryStatus'])->name('khotbah.summary-status');
         
         // Workflow: Step 3 - Process STT & TextRank
         Route::get('khotbah/{khotbah}/process', [AdminKhotbahController::class, 'process'])->name('khotbah.process');

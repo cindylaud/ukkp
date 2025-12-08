@@ -171,11 +171,35 @@
     <!-- Ringkasan -->
     <div class="col-md-6">
         <div class="card h-100">
-            <div class="card-header bg-secondary text-white">
+            <div class="card-header bg-secondary text-white d-flex justify-content-between align-items-center">
                 <h6 class="mb-0">Ringkasan Awal (Admin)</h6>
+                @if(!$khotbah->ringkasan_awal)
+                    <button id="btnRingkasan" type="button" class="btn btn-sm btn-light">
+                        <i class="fas fa-magic"></i> Buat Ringkasan
+                    </button>
+                @endif
             </div>
             <div class="card-body" style="max-height: 400px; overflow-y: auto;">
-                <p style="white-space: pre-wrap; font-family: monospace; font-size: 13px;">{{ $khotbah->ringkasan_awal ?: 'Belum tersedia' }}</p>
+                <!-- Progress Bar (Hidden by default) -->
+                <div id="summary-progress-container" class="mb-3 d-none">
+                    <label class="fw-semibold small">Proses Ringkasan</label>
+                    <div class="progress" style="height: 24px;">
+                        <div id="summary-progress-bar" 
+                             class="progress-bar progress-bar-striped progress-bar-animated bg-info"
+                             role="progressbar"
+                             style="width: 5%"
+                             aria-valuenow="5"
+                             aria-valuemin="0"
+                             aria-valuemax="100">
+                        </div>
+                    </div>
+                    <small id="summary-progress-text" class="text-muted d-block mt-2">Menyiapkan ringkasan...</small>
+                </div>
+
+                <textarea id="ringkasan_awal" class="form-control" style="font-size: 13px; min-height: 250px; font-family: monospace;" readonly>{{ $khotbah->ringkasan_awal ?: '' }}</textarea>
+                @if(!$khotbah->ringkasan_awal)
+                    <p class="text-muted mt-2"><small>Klik tombol "Buat Ringkasan" untuk menghasilkan ringkasan otomatis.</small></p>
+                @endif
             </div>
         </div>
     </div>
@@ -231,5 +255,176 @@
     .card-body p {
         margin-bottom: 0.5rem;
     }
+
+    /* Progress Bar Styling */
+    #summary-progress-container {
+        transition: all 0.4s ease;
+        animation: slideDown 0.3s ease-out;
+    }
+
+    #summary-progress-bar {
+        transition: width 0.6s ease;
+        box-shadow: 0 2px 8px rgba(23, 162, 184, 0.3);
+    }
+
+    @keyframes slideDown {
+        from {
+            opacity: 0;
+            transform: translateY(-10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .progress {
+        background-color: #f0f0f0;
+        border-radius: 4px;
+        overflow: hidden;
+    }
+
+    #btnRingkasan {
+        background-color: #fff;
+        border: 1px solid #dee2e6;
+        color: #495057;
+        font-size: 0.875rem;
+        padding: 0.25rem 0.75rem;
+        transition: all 0.2s ease;
+    }
+
+    #btnRingkasan:hover:not(:disabled) {
+        background-color: #e7f3f8;
+        border-color: #17a2b8;
+        color: #17a2b8;
+    }
+
+    #btnRingkasan:disabled {
+        opacity: 0.7;
+        cursor: not-allowed;
+    }
+
+    .spinner-border-sm {
+        width: 1rem;
+        height: 1rem;
+        border-width: 0.2em;
+    }
 </style>
+@endpush
+
+@push('scripts')
+<script>
+    const khotbahId = {{ $khotbah->id_khotbah }};
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const btnRingkasan = document.getElementById('btnRingkasan');
+        if (!btnRingkasan) return;
+
+        btnRingkasan.addEventListener('click', handleRingkasanClick);
+    });
+
+    function handleRingkasanClick() {
+        const btn = document.getElementById('btnRingkasan');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Sedang merangkum...';
+
+        // Show progress bar
+        document.getElementById('summary-progress-container').classList.remove('d-none');
+        updateProgressUI(10, 'Mengirim data ke server...');
+
+        // Call Laravel to queue summarization
+        fetch(`/admin/khotbah/${khotbahId}/summarize`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+            },
+        })
+        .then(response => {
+            if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+            return response.json();
+        })
+        .then(data => {
+            startPollingSummary();
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            updateProgressUI(0, 'Error: Gagal mengirim data ke server');
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-magic"></i> Buat Ringkasan';
+        });
+    }
+
+    function startPollingSummary() {
+        updateProgressUI(30, 'Model sedang memproses ringkasan...');
+
+        const interval = setInterval(() => {
+            fetch(`/api/khotbah/${khotbahId}/status`, {
+                headers: {
+                    'Accept': 'application/json',
+                }
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    const summaryStatus = data.data.summary_status;
+                    const summary = data.data.summary;
+
+                    if (summaryStatus === 'processing') {
+                        updateProgressUI(60, 'Ringkasan sedang dibuat...');
+                    }
+
+                    if (summaryStatus === 'done') {
+                        clearInterval(interval);
+                        updateProgressUI(100, 'Ringkasan selesai!');
+
+                        // Update textarea with summary
+                        document.getElementById('ringkasan_awal').value = summary;
+
+                        // Restore button
+                        const btn = document.getElementById('btnRingkasan');
+                        setTimeout(() => {
+                            btn.disabled = false;
+                            btn.innerHTML = '<i class="fas fa-magic"></i> Buat Ulang';
+
+                            // Hide progress bar
+                            setTimeout(() => {
+                                document.getElementById('summary-progress-container').classList.add('d-none');
+                            }, 1500);
+                        }, 800);
+                    }
+                }
+            })
+            .catch(error => {
+                console.error('Polling error:', error);
+            });
+        }, 2000);
+
+        // Safety timeout after 5 minutes
+        setTimeout(() => {
+            clearInterval(interval);
+            if (!document.getElementById('ringkasan_awal').value) {
+                updateProgressUI(0, 'Timeout: Ringkasan terlalu lama. Silakan coba lagi.');
+                const btn = document.getElementById('btnRingkasan');
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-magic"></i> Buat Ringkasan';
+            }
+        }, 5 * 60 * 1000);
+    }
+
+    function updateProgressUI(value, text) {
+        const progressBar = document.getElementById('summary-progress-bar');
+        const progressText = document.getElementById('summary-progress-text');
+
+        // Add some randomness to progress when between 30-90
+        if (value > 30 && value < 90) {
+            value = Math.min(value + Math.random() * 15, 89);
+        }
+
+        progressBar.style.width = Math.round(value) + '%';
+        progressBar.setAttribute('aria-valuenow', Math.round(value));
+        progressText.textContent = text;
+    }
+</script>
 @endpush

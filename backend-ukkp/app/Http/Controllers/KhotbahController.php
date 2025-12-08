@@ -259,6 +259,39 @@ class KhotbahController extends Controller
     }
 
     /**
+     * Get summary status and content for polling
+     */
+    public function getSummaryStatus(string $id)
+    {
+        try {
+            $khotbah = Khotbah::findOrFail($id);
+            
+            $summary = $khotbah->ringkasan_awal ?? '';
+            $hasSummary = !empty($summary);
+            
+            // Logika sederhana: jika ada ringkasan = done, jika tidak = processing
+            $status = $hasSummary ? 'done' : 'processing';
+            $message = $hasSummary ? 'Ringkasan selesai' : 'Sedang merangkum...';
+            
+            return response()->json([
+                'status' => 'success',
+                'data' => [
+                    'summary_status' => $status,
+                    'summary' => $summary,
+                    'message' => $message,
+                    'has_summary' => $hasSummary
+                ]
+            ]);
+            
+        } catch (\Exception $e) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Khotbah tidak ditemukan'
+            ], 404);
+        }
+    }
+
+    /**
      * Show the form for editing the specified resource.
      */
     public function edit(string $id)

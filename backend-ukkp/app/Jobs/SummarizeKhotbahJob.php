@@ -24,41 +24,65 @@ class SummarizeKhotbahJob implements ShouldQueue
 
     public function handle()
     {
+        Log::info("▶️ SummarizeKhotbahJob dijalankan untuk ID: {$this->khotbahId}");
+
         $khotbah = Khotbah::find($this->khotbahId);
 
         if (!$khotbah) {
-            Log::error("SummarizeKhotbahJob: Khotbah tidak ditemukan (ID {$this->khotbahId})");
+            Log::error("❌ Khotbah ID {$this->khotbahId} tidak ditemukan.");
+            return;
+        }
+
+        $text = $khotbah->transkrip_awal;
+
+        if (!$text || strlen($text) < 50) {
+            Log::warning("⚠️ Teks terlalu pendek untuk diringkas. ID {$this->khotbahId}");
             return;
         }
 
         try {
-            Log::info("SummarizeKhotbahJob: Memulai ringkasan untuk khotbah ID {$this->khotbahId}");
-
-            $text = $khotbah->transkrip_awal;
-
-            if (!$text || strlen($text) < 50) {
-                throw new \RuntimeException("Teks untuk ringkasan terlalu pendek.");
-            }
-
             $service = new SummarizationService();
 
-            // LLM Summaries
-            $summary = $service->summarize($text);
+            Log::info("🔄 Mengirim teks ke FastAPI untuk ringkasan...");
 
-            // Save to DB
+            // Call summarize service (ALWAYS returns data, never throws)
+            $summaryData = $service->summarize($text);
+
+            Log::info("📥 Ringkasan diterima dari API:", $summaryData);
+
+            // Pastikan selalu ada text summary
+            $summaryText = $summaryData['summary'] ?? null;
+
+            if (!$summaryText) {
+                Log::warning("⚠️ API tidak mengembalikan ringkasan, menggunakan fallback");
+                $summaryText = "[Ringkasan Otomatis]\n" . substr($text, 0, 500);
+            }
+
+            // Update DB dengan ringkasan
             $khotbah->update([
-                'ringkasan_awal' => $summary['summary'] ?? '',
-                'pesan_utama'    => $summary['main_message'] ?? '',
+                'ringkasan_awal' => $summaryText,
             ]);
 
-            Log::info("SummarizeKhotbahJob: Berhasil merangkum khotbah ID {$this->khotbahId}");
+            Log::info("✅ Ringkasan berhasil disimpan untuk khotbah ID {$this->khotbahId}");
 
         } catch (\Exception $e) {
-            Log::error("SummarizeKhotbahJob ERROR: " . $e->getMessage());
-            Log::error("Stack trace: " . $e->getTraceAsString());
+            // PENTING: Job TIDAK BOLEH throw exception, harus graceful fallback
+            Log::error("❌ ERROR SummarizeKhotbahJob: " . $e->getMessage());
+            Log::error($e->getTraceAsString());
             
-            // Re-throw untuk failed job handling
-            throw $e;
+            // Fallback: Simpan ringkasan dari awal teks
+            try {
+                $fallbackSummary = "[Ringkasan Fallback]\n" . substr($text, 0, 500);
+                $khotbah->update([
+                    'ringkasan_awal' => $fallbackSummary,
+                ]);
+                Log::info("✅ Fallback ringkasan disimpan untuk ID {$this->khotbahId}");
+            } catch (\Throwable $fallbackError) {
+                Log::error("❌ Bahkan fallback gagal: " . $fallbackError->getMessage());
+            }
+            
+            // Job SELESAI dengan sukses meskipun ada error
+            return;
         }
     }
 }

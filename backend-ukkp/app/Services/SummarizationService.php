@@ -3,85 +3,187 @@
 namespace App\Services;
 
 use GuzzleHttp\Client;
+use GuzzleHttp\Exception\GuzzleException;
 use Exception;
+use Illuminate\Support\Facades\Log;
 
 class SummarizationService
 {
-    private $client;
-    private $projectId;
-    private $location;
-    private $model;
-    private $host;
+    protected Client $client;
+    protected string $endpoint;
+    protected const MAX_RETRIES = 3;
+    protected const FALLBACK_CONTENT = '[Ringkasan tidak tersedia]';
 
     public function __construct()
     {
-        $this->client = new Client(['timeout' => 600, 'connect_timeout' => 30]);
-        $this->projectId = env('GOOGLE_PROJECT_ID', 'peaceful-bruin-479114-h0');
-        $this->location = env('VERTEX_LOCATION', 'us-central1');
-        $this->model = env('VERTEX_SUMMARY_MODEL', 'gemini-1.5-flash');
-        $this->host = env('VERTEX_API_HOST', 'aiplatform.googleapis.com');
+        $this->client = new Client([
+            'timeout'         => 300,
+            'connect_timeout' => 30,
+        ]);
+
+        // Use FASTAPI_SUMMARIZE_URL from .env
+        $this->endpoint = env('FASTAPI_SUMMARIZE_URL', 'http://127.0.0.1:8001/summarize');
     }
 
     /**
-     * Produce structured output: summary (5–10 kalimat) + main message (1–2 kalimat).
-     * Returns [ 'summary' => string, 'main_message' => string ].
+     * Generate summary dari transkrip menggunakan FastAPI endpoint.
+     * ALWAYS returns [ 'summary' => string, 'main_message' => string ]
+     * NEVER throws exception unless connection completely fails.
+     * 
+     * @param string $text Text to summarize
+     * @param int $attempt Current retry attempt
+     * @return array ['summary' => string, 'main_message' => string]
      */
-    public function summarize(string $text): array
+    public function summarize(string $text, int $attempt = 1): array
     {
-        if (empty(trim($text))) {
-            return [ 'summary' => '', 'main_message' => '' ];
+        $textLength = strlen(trim($text));
+        
+        if ($textLength < 100) {
+            Log::warning("SummarizationService: Text too short ({$textLength} chars)");
+            return [
+                'summary'      => $text,
+                'main_message' => $text,
+            ];
         }
 
         try {
-            // 1. Chunk teks sebelum diringkas (reduksi awal)
-            $chunking = new \App\Services\ChunkingService();
-            $chunks = $chunking->split($text, 3000);
+            $startTime = microtime(true);
+            
+            Log::info("=== SummarizationService: Attempt {$attempt}/{self::MAX_RETRIES} ===");
+            Log::info("Endpoint: {$this->endpoint}");
+            Log::info("Text length: {$textLength} characters");
 
-            $chunkSummaries = [];
-            foreach ($chunks as $i => $chunk) {
-                try {
-                    $prompt = $this->buildSummaryPrompt($chunk, true);
-                    $summary = $this->callGemini($prompt);
-                    $chunkSummaries[] = $summary;
-                    // Delay antar chunk
-                    if ($i < count($chunks) - 1) {
-                        usleep(500000); // 0.5 detik
-                    }
-                } catch (Exception $e) {
-                    // Fallback lokal per chunk
-                    $chunkSummaries[] = $this->fallbackSummary($chunk);
+            $response = $this->client->post($this->endpoint, [
+                'headers' => [
+                    'Content-Type' => 'application/json',
+                    'Accept'       => 'application/json',
+                ],
+                'json' => [
+                    'text'       => $text,
+                    'max_length' => 500,
+                ],
+            ]);
+
+            $duration = round((microtime(true) - $startTime) * 1000, 2);
+            $statusCode = $response->getStatusCode();
+            $body = $response->getBody()->getContents();
+            
+            Log::info("API Response: HTTP {$statusCode} | Duration: {$duration}ms");
+            Log::info("Response body length: " . strlen($body) . " bytes");
+
+            // Parse JSON response
+            $data = json_decode($body, true);
+            
+            if (json_last_error() !== JSON_ERROR_NONE) {
+                Log::error("JSON Parse Error: " . json_last_error_msg());
+                Log::error("Raw body: " . substr($body, 0, 500));
+                return $this->getFallbackResponse($text);
+            }
+
+            // Validate summary field exists
+            if (!isset($data['summary']) || empty(trim($data['summary']))) {
+                Log::error("API Response: Missing or empty 'summary' field");
+                Log::error("Full response: " . json_encode($data));
+                return $this->getFallbackResponse($text);
+            }
+
+            $summary = $data['summary'];
+            
+            // Check if this is a fallback response from FastAPI
+            if (stripos($summary, 'Fallback Mode') !== false || stripos($summary, '[ERROR]') !== false) {
+                Log::warning("API returned fallback/error summary");
+                
+                // Attempt retry if we haven't exhausted attempts
+                if ($attempt < self::MAX_RETRIES) {
+                    Log::warning("Retrying in 30 seconds (attempt " . ($attempt + 1) . ")...");
+                    sleep(30);
+                    return $this->summarize($text, $attempt + 1);
                 }
             }
+            
+            Log::info("Summary generated successfully");
+            Log::info("Summary length: " . strlen($summary) . " characters");
+            Log::info("Reduction: " . ($data['reduction_percent'] ?? 'N/A') . "%");
 
-            // 2. Gabungkan ringkasan chunk lalu kompres lagi agar 3x lebih singkat total
-            $combined = implode("\n", $chunkSummaries);
-            try {
-                $finalPrompt = $this->buildSummaryPrompt($combined, false);
-                $finalSummary = $this->callGemini($finalPrompt);
-            } catch (Exception $e) {
-                $finalSummary = $this->fallbackSummary($combined);
-            }
-
-            // 3. Ekstrak pesan utama (1–2 kalimat inti rohani/aplikasi)
-            try {
-                $mainPrompt = $this->buildMainMessagePrompt($finalSummary);
-                $mainMessage = $this->callGemini($mainPrompt);
-            } catch (Exception $e) {
-                $mainMessage = $this->fallbackMainMessage($finalSummary);
-            }
+            $mainMessage = $this->extractMainMessage($summary);
 
             return [
-                'summary' => trim($finalSummary),
-                'main_message' => trim($mainMessage)
+                'summary'      => $summary,
+                'main_message' => $mainMessage,
             ];
+
+        } catch (GuzzleException $e) {
+            Log::error("SummarizationService Guzzle Error: " . $e->getMessage());
+            Log::error("Request Exception Code: " . $e->getCode());
+            
+            // Retry on connection/timeout errors
+            if ($attempt < self::MAX_RETRIES && ($e->getCode() == 0 || str_contains($e->getMessage(), 'timeout'))) {
+                Log::warning("Retrying due to connection error (attempt " . ($attempt + 1) . ")...");
+                sleep(30);
+                return $this->summarize($text, $attempt + 1);
+            }
+            
+            Log::error("Connection failed after {$attempt} attempt(s)");
+            return $this->getFallbackResponse($text);
+            
         } catch (Exception $e) {
-            // Total gagal – gunakan fallback langsung dari teks penuh
-            $fallbackSummary = $this->fallbackSummary($text);
-            $fallbackMain = $this->fallbackMainMessage($fallbackSummary);
-            return [ 'summary' => $fallbackSummary, 'main_message' => $fallbackMain ];
+            Log::error("SummarizationService Unexpected Error: " . $e->getMessage());
+            Log::error("Exception Type: " . get_class($e));
+            return $this->getFallbackResponse($text);
         }
     }
 
+    /**
+     * Return fallback summary from original text
+     * Extracts first few paragraphs to create a basic summary
+     */
+    private function getFallbackResponse(string $text): array
+    {
+        Log::info("SummarizationService: Using fallback response");
+        
+        // Extract first 500-800 characters as fallback
+        $fallback = substr(trim($text), 0, 800);
+        
+        // Add ellipsis if truncated
+        if (strlen($text) > 800) {
+            $fallback = rtrim($fallback) . '...';
+        }
+
+        return [
+            'summary'      => $fallback ?: self::FALLBACK_CONTENT,
+            'main_message' => $fallback ?: self::FALLBACK_CONTENT,
+        ];
+    }
+
+    /**
+     * Extract main message dari summary (first 1-2 paragraphs atau sentences)
+     */
+    private function extractMainMessage(string $summary): string
+    {
+        // Remove fallback prefix if present
+        $summary = preg_replace('/^\[.*?\]\s*/i', '', $summary);
+        
+        // Get first paragraph or first few sentences
+        $paragraphs = explode("\n\n", $summary);
+        $firstParagraph = $paragraphs[0] ?? '';
+        
+        // If first paragraph is too long, get first 1-2 sentences
+        if (strlen($firstParagraph) > 200) {
+            $sentences = explode('. ', $firstParagraph);
+            $firstParagraph = ($sentences[0] ?? '') . '. ';
+            if (isset($sentences[1])) {
+                $firstParagraph .= $sentences[1] . '. ';
+            }
+        }
+        
+        return trim($firstParagraph) ?: self::FALLBACK_CONTENT;
+    }
+
+    /*
+     * OLD METHODS - NO LONGER USED (kept for reference)
+     * These methods are commented out because we now use FastAPI endpoint
+     *
+    
     private function buildSummaryPrompt(string $text, bool $isChunk): string
     {
         if ($isChunk) {
@@ -210,4 +312,5 @@ class SummarizationService
         $base = $found ? ('Fokus pada ' . implode(', ', $found) . ' serta penerapannya dalam hidup.') : 'Fokus pada penerapan firman Tuhan dalam kehidupan sehari-hari.';
         return $base;
     }
+     */
 }
