@@ -19,7 +19,13 @@ from transcript_formatter import format_transcript
 # =========================================
 # INITIAL SETUP
 # =========================================
-load_dotenv()
+# Load .env from backend-ukkp folder
+import sys
+backend_path = r'c:\Users\Cindy\ukkp\backend-ukkp'
+if backend_path not in sys.path:
+    sys.path.insert(0, backend_path)
+
+load_dotenv(dotenv_path=f'{backend_path}/.env')
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("stt-v1")
@@ -40,6 +46,7 @@ class SttResponse(BaseModel):
 
 class SummarizeRequest(BaseModel):
     text: str
+    mode: str = "default"   # default | bullet | outline | 3-layer
     max_output_tokens: int = 1024
 
 class SummarizeResponse(BaseModel):
@@ -149,17 +156,51 @@ async def transcribe(req: SttRequest):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# =========================================
+# GEMINI SUMMARIZER (AI STUDIO REST API)
+# =========================================
 
-# =========================================
-# SUMMARIZE (Gemini REST API)
-# =========================================
-async def summarize_text(text: str, max_output_tokens: int = 1024):
+def build_prompt(mode: str, text: str) -> str:
+    if mode == "bullet":
+        return (
+            "Buat ringkasan dalam bentuk bullet points (•). "
+            "Gunakan bahasa Indonesia yang jelas, singkat, dan rapi.\n\n"
+            f"Teks:\n{text}"
+        )
+
+    elif mode == "outline":
+        return (
+            "Buat ringkasan dalam format OUTLINE terstruktur dengan heading seperti: "
+            "I. …\nII. …\nIII. …\nGunakan bahasa Indonesia.\n\n"
+            f"Teks:\n{text}"
+        )
+
+    elif mode == "3-layer":
+        return (
+            "Buat ringkasan 3 lapis:\n"
+            "1. Ultra Ringkas (1–2 kalimat)\n"
+            "2. Ringkas Sedang (5–7 poin)\n"
+            "3. Ringkasan Detail (paragraf panjang)\n"
+            "Gunakan bahasa Indonesia.\n\n"
+            f"Teks:\n{text}"
+        )
+
+    return (
+        "Ringkas teks berikut dalam bentuk paragraf yang jelas, padat, dan mudah dipahami.\n\n"
+        f"Teks:\n{text}"
+    )
+
+
+async def summarize_text(text: str, mode: str, max_output_tokens: int = 1024):
+    """Generate summary using Gemini AI Studio API"""
     api_key = os.getenv("GEMINI_API_KEY")
-    model = os.getenv("GEMINI_MODEL", "gemini-2.0-flash-lite-preview-02-05")
+    model = os.getenv("GEMINI_MODEL", "gemini-2.0-flash")
 
     if not api_key:
+        logger.error("❌ GEMINI_API_KEY not found in environment")
         raise HTTPException(status_code=500, detail="API key GEMINI_API_KEY tidak ditemukan.")
 
+    # Endpoint AI Studio (official Gemini API)
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
 
     payload = {
@@ -167,42 +208,55 @@ async def summarize_text(text: str, max_output_tokens: int = 1024):
             {
                 "role": "user",
                 "parts": [
-                    {
-                        "text": (
-                            "Ringkas khotbah berikut menggunakan bahasa yang jelas, "
-                            "padat, terstruktur, dan tetap mempertahankan makna asli.\n\n"
-                            + text
-                        )
-                    }
+                    {"text": build_prompt(mode, text)}
                 ],
             }
         ],
         "generationConfig": {
-            "maxOutputTokens": max_output_tokens
+            "maxOutputTokens": max_output_tokens,
+            "temperature": 0.3,
         }
     }
 
     try:
+        logger.info(f"🔄 Calling Gemini AI Studio (model={model}, mode={mode})")
         response = requests.post(url, json=payload, timeout=60)
 
         if response.status_code != 200:
-            print("ERROR RESPONSE:", response.text)
-            raise HTTPException(status_code=500, detail="Gagal memanggil Gemini REST API")
+            logger.error(f"❌ API Error {response.status_code}: {response.text[:500]}")
+            raise HTTPException(
+                status_code=500,
+                detail=f"Gemini API error: {response.status_code}"
+            )
 
-        response_json = response.json()
+        data = response.json()
 
-        # Extract summary
+        # Extract summary from AI Studio response
         try:
-            summary = response_json["candidates"][0]["content"]["parts"][0]["text"]
-        except:
-            summary = "Ringkasan tidak ditemukan dalam response."
+            summary = (
+                data.get("candidates", [{}])[0]
+                    .get("content", {})
+                    .get("parts", [{}])[0]
+                    .get("text", "")
+            )
+        except (IndexError, KeyError):
+            logger.error(f"❌ Unexpected API response format: {data}")
+            raise ValueError("Respons API tidak sesuai format")
 
+        if not summary:
+            logger.warning("⚠️ AI Studio returned empty summary, using fallback")
+            sentences = text.split(". ")
+            summary = ". ".join(sentences[:3]) + "."
+
+        logger.info(f"✅ Summary generated: {len(summary)} chars")
         return summary.strip()
 
+    except requests.exceptions.RequestException as e:
+        logger.error(f"❌ Request Error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Kesalahan koneksi ke API Gemini")
     except Exception as e:
-        print("Summarize ERROR:", str(e))
-        return "Maaf, terjadi kesalahan saat membuat ringkasan."
-
+        logger.error(f"❌ Summarize Error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Kesalahan saat membuat ringkasan")
 
 
 # =========================================
@@ -210,7 +264,7 @@ async def summarize_text(text: str, max_output_tokens: int = 1024):
 # =========================================
 @app.post("/summarize", response_model=SummarizeResponse)
 async def summarize_endpoint(req: SummarizeRequest):
-    result = await summarize_text(req.text, req.max_output_tokens)
+    result = await summarize_text(req.text, req.mode, req.max_output_tokens)
 
     return {
         "summary": result,
