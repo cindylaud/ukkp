@@ -9,6 +9,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use App\Services\SpeechToTextService;
+use App\Services\CleaningService;
 use Illuminate\Support\Facades\Log;
 
 class ProcessKhotbahJob implements ShouldQueue
@@ -41,6 +42,7 @@ class ProcessKhotbahJob implements ShouldQueue
 
             $rawTranscript = $sttResult['raw_transcript'] ?? '';
             $cleanedByGoogle = $sttResult['cleaned_transcript'] ?? '';
+            $formatted = $sttResult['formatted_transcript'] ?? '';
 
             // FIXED: Critical logging untuk debug STT output
             Log::info("=== DEBUG STT OUTPUT ===");
@@ -53,13 +55,14 @@ class ProcessKhotbahJob implements ShouldQueue
                 throw new \RuntimeException("STT tidak menghasilkan transkrip");
             }
 
-            Log::info("ProcessKhotbahJob: STT berhasil, menggunakan hasil formatted dari FastAPI...");
+            Log::info("ProcessKhotbahJob: STT berhasil, melanjutkan ke AI Studio untuk narasi pembaca...");
 
-            // ---- USE FORMATTED RESULT DIRECTLY FROM FASTAPI ----
-            // FIXED: Tidak pakai CleaningService lagi, langsung ambil dari FastAPI
-            // FastAPI sudah handle: sermon_cleaner.py + transcript_formatter.py
-            $formatted = $sttResult['formatted_transcript'] ?? '';
-            $finalText = $formatted ?: ($cleanedByGoogle ?: $rawTranscript);
+            // Pilih sumber terbaik untuk diproses AI (formatted > cleaned > raw)
+            $initialText = $formatted ?: ($cleanedByGoogle ?: $rawTranscript);
+
+            // AI refinement: shift ke narasi pembaca, hilangkan kata orang pertama & filler
+            $cleanService = new CleaningService();
+            $finalText = $cleanService->processTranskripWithAI($initialText);
             
             // Log hasil final
             Log::info("=== DEBUG FINAL TEXT ===");
@@ -85,13 +88,7 @@ class ProcessKhotbahJob implements ShouldQueue
             Log::error("ProcessKhotbahJob ERROR: " . $e->getMessage());
             Log::error("Stack trace: " . $e->getTraceAsString());
             
-            // FIXED: Simpan raw transcript sebagai fallback jika ada error
-            if (isset($rawTranscript) && !empty($rawTranscript)) {
-                Log::warning("ProcessKhotbahJob: Menyimpan raw transcript sebagai fallback...");
-                $khotbah->update(['transkrip_awal' => $rawTranscript]);
-            }
-            
-            // Re-throw untuk failed job handling
+            // Re-throw untuk failed job handling (jangan simpan STT mentah ke DB)
             throw $e;
         }
     }

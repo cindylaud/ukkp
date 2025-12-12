@@ -10,6 +10,7 @@ class RiwayatValidasi extends Model
     protected $table = 'riwayat_validasis';
     protected $primaryKey = 'id_riwayat_validasi';
     protected $guarded = [];
+    public $timestamps = false;
 
     protected $casts = [
         'tanggal_validasi' => 'datetime',

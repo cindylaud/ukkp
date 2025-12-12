@@ -58,19 +58,11 @@ class ValidationController extends Controller
             'catatan' => $validated['catatan'] ?? ($validated['keputusan'] === 'setuju' ? 'Disetujui' : 'Direvisi'),
         ]);
 
-        // Update status khotbah
+        // Update status khotbah menggunakan ID constants
         if ($validated['keputusan'] === 'setuju') {
-            // Cari status "Dipublikasikan"
-            $statusPublish = \App\Models\StatusKhotbah::where('nama_status', 'Dipublikasikan')->first();
-            if ($statusPublish) {
-                $khotbah->update(['id_status_khotbah' => $statusPublish->id_status_khotbah]);
-            }
+            $khotbah->update(['id_status_khotbah' => \App\Models\StatusKhotbah::DIPUBLISH]);
         } else {
-            // Status "Revisi" atau tetap "Menunggu Gembala"
-            $statusRevisi = \App\Models\StatusKhotbah::where('nama_status', 'Revisi')->first();
-            if ($statusRevisi) {
-                $khotbah->update(['id_status_khotbah' => $statusRevisi->id_status_khotbah]);
-            }
+            $khotbah->update(['id_status_khotbah' => \App\Models\StatusKhotbah::REVISI_GEMBALA]);
         }
 
         return redirect()->route('gembala.dashboard')->with('success', 'Validasi berhasil disimpan.');

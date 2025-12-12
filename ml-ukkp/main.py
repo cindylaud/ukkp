@@ -274,3 +274,11 @@ async def summarize_endpoint(req: SummarizeRequest):
             100 - ((len(result) / len(req.text)) * 100), 2
         ),
     }
+
+
+# =========================================
+# RUN SERVER (for direct execution)
+# =========================================
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=8001)

@@ -51,11 +51,11 @@ class SummarizeKhotbahJob implements ShouldQueue
             Log::info("📥 Ringkasan diterima dari API:", $summaryData);
 
             // Pastikan selalu ada text summary
-            $summaryText = $summaryData['summary'] ?? null;
+            $summaryText = $this->stripMarkdown($summaryData['summary'] ?? null);
 
             if (!$summaryText) {
                 Log::warning("⚠️ API tidak mengembalikan ringkasan, menggunakan fallback");
-                $summaryText = "[Ringkasan Otomatis]\n" . substr($text, 0, 500);
+                $summaryText = $this->stripMarkdown("[Ringkasan Otomatis]\n" . substr($text, 0, 500));
             }
 
             // Update DB dengan ringkasan
@@ -72,7 +72,7 @@ class SummarizeKhotbahJob implements ShouldQueue
             
             // Fallback: Simpan ringkasan dari awal teks
             try {
-                $fallbackSummary = "[Ringkasan Fallback]\n" . substr($text, 0, 500);
+                $fallbackSummary = $this->stripMarkdown("[Ringkasan Fallback]\n" . substr($text, 0, 500));
                 $khotbah->update([
                     'ringkasan_awal' => $fallbackSummary,
                 ]);
@@ -84,5 +84,16 @@ class SummarizeKhotbahJob implements ShouldQueue
             // Job SELESAI dengan sukses meskipun ada error
             return;
         }
+    }
+    private function stripMarkdown(?string $text): string
+    {
+        if (!$text) return '';
+        $clean = preg_replace('/\*\*|__|`|\*/', '', $text);
+        // Remove simple markdown bullets/headers
+        $clean = preg_replace('/^\s*[#>-]+\s*/m', '', $clean);
+        // Collapse whitespace
+        $clean = preg_replace('/[ \t]+/', ' ', $clean);
+        $clean = preg_replace('/\n{2,}/', "\n\n", $clean);
+        return trim($clean);
     }
 }

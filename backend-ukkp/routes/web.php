@@ -129,13 +129,14 @@ Route::prefix('admin')->name('admin.')->group(function () {
 Route::middleware(['auth', 'roles:gembala'])->prefix('gembala')->name('gembala.')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'gembala'])->name('dashboard');
     
-    // Validasi khotbah
-    Route::get('/validate/{khotbah}', [\App\Http\Controllers\Gembala\ValidationController::class, 'show'])->name('validate.show');
-    Route::post('/validate/{khotbah}', [\App\Http\Controllers\Gembala\ValidationController::class, 'store'])->name('validate.store');
+    // Khotbah detail & validation (for gembala to review and edit final versions)
+    Route::get('/khotbah/{khotbah}', [\App\Http\Controllers\Gembala\KhotbahController::class, 'show'])->name('khotbah.show');
+    Route::post('/khotbah/{khotbah}/save', [\App\Http\Controllers\Gembala\KhotbahController::class, 'saveDraft'])->name('khotbah.save');
+    Route::post('/khotbah/{khotbah}/validate', [\App\Http\Controllers\Gembala\KhotbahController::class, 'validateAndSend'])->name('khotbah.validate');
     
-    // API untuk ayat referensi
-    Route::get('/api/ayat/pasal/{kitab}', [\App\Http\Controllers\Gembala\ValidationController::class, 'getPasal'])->name('api.ayat.pasal');
-    Route::get('/api/ayat/ayat/{kitab}/{pasal}', [\App\Http\Controllers\Gembala\ValidationController::class, 'getAyat'])->name('api.ayat.ayat');
+    // API untuk ayat referensi (used by both ValidationController and KhotbahController)
+    Route::get('/api/ayat/pasal/{kitab}', [\App\Http\Controllers\Gembala\KhotbahController::class, 'getPasal'])->name('api.ayat.pasal');
+    Route::get('/api/ayat/ayat/{kitab}/{pasal}', [\App\Http\Controllers\Gembala\KhotbahController::class, 'getAyat'])->name('api.ayat.ayat');
 });
 
 // Jemaat Routes

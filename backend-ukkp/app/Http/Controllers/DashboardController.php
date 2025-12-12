@@ -13,13 +13,9 @@ class DashboardController extends Controller
     public function admin()
     {
         // KPI untuk admin dashboard
-        $menungguGembala = Khotbah::whereHas('statusKhotbah', function($q) {
-            $q->where('nama_status', 'Menunggu Gembala');
-        })->count();
+        $menungguGembala = Khotbah::where('id_status_khotbah', StatusKhotbah::EDIT_ADMIN)->count();
 
-        $perluRevisi = Khotbah::whereHas('statusKhotbah', function($q) {
-            $q->where('nama_status', 'Revisi');
-        })->count();
+        $perluRevisi = Khotbah::where('id_status_khotbah', StatusKhotbah::REVISI_GEMBALA)->count();
 
         // Kesaksian yang berstatus 'baru'
         $kesaksianBaru = Kesaksian::whereHas('statusKesaksian', function($q) {
@@ -36,27 +32,26 @@ class DashboardController extends Controller
         // Total khotbah (gembala bisa lihat semua)
         $myKhotbah = Khotbah::count();
         
-        // Khotbah menunggu validasi (untuk semua gembala)
-        $menungguValidasi = Khotbah::whereHas('statusKhotbah', function($q) {
-            $q->where('nama_status', 'Menunggu Gembala');
-        })->count();
+        // Khotbah menunggu validasi (status = EDIT_ADMIN)
+        $menungguValidasi = Khotbah::where('id_status_khotbah', StatusKhotbah::EDIT_ADMIN)->count();
         
         // Khotbah sudah dipublish
-        $published = Khotbah::whereHas('statusKhotbah', function($q) {
-            $q->where('nama_status', 'Dipublikasikan');
-        })->count();
+        $published = Khotbah::where('id_status_khotbah', StatusKhotbah::DIPUBLISH)->count();
 
         // Daftar khotbah yang menunggu validasi
         $pendingKhotbah = Khotbah::with('statusKhotbah')
-            ->whereHas('statusKhotbah', function($q) {
-                $q->where('nama_status', 'Menunggu Gembala');
-            })
+            ->where('id_status_khotbah', StatusKhotbah::EDIT_ADMIN)
+            ->select('khotbahs.*')
+            ->groupBy('khotbahs.id_khotbah')
             ->orderByDesc('tanggal_khotbah')
             ->limit(10)
             ->get();
 
         // Riwayat validasi terbaru oleh semua gembala
         $riwayatValidasi = \App\Models\RiwayatValidasi::with(['khotbah', 'user'])
+            ->whereHas('khotbah', function ($q) {
+                $q->where('id_status_khotbah', StatusKhotbah::REVISI_GEMBALA);
+            })
             ->orderByDesc('tanggal_validasi')
             ->limit(10)
             ->get();
@@ -75,9 +70,7 @@ class DashboardController extends Controller
         $user = Auth::user();
         
         // Total khotbah yang bisa diakses
-        $totalKhotbah = Khotbah::whereHas('statusKhotbah', function($q) {
-            $q->where('nama_status', 'Dipublikasikan');
-        })->count();
+        $totalKhotbah = Khotbah::where('id_status_khotbah', StatusKhotbah::DIPUBLISH)->count();
         
         // Khotbah yang sudah selesai dibaca
         $khotbahSelesai = $user->doneKhotbahs()->count();
@@ -87,9 +80,7 @@ class DashboardController extends Controller
 
         // Khotbah terbaru (dipublikasikan)
         $latestKhotbah = Khotbah::with(['topiks'])
-            ->whereHas('statusKhotbah', function($q) {
-                $q->where('nama_status', 'Dipublikasikan');
-            })
+            ->where('id_status_khotbah', StatusKhotbah::DIPUBLISH)
             ->orderByDesc('tanggal_khotbah')
             ->limit(5)
             ->get();

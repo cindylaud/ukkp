@@ -208,7 +208,7 @@ class KhotbahController extends Controller
             $khotbah->audio_file = $audioPath;
             $khotbah->tanggal = $request->tanggal;
             $khotbah->id_user = Auth::id();
-            $khotbah->id_status_khotbah = StatusKhotbah::where('nama_status', 'draft')->first()->id_status_khotbah;
+            $khotbah->id_status_khotbah = \App\Models\StatusKhotbah::DRAFT;
             $khotbah->save();
 
             // Simpan topik khotbah
