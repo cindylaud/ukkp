@@ -8,21 +8,42 @@ use Exception;
 class CleaningService
 {
     private $client;
-    private $projectId;
-    private $location;
+    private $apiKey;
     private $model;
-    private $host;
 
     public function __construct()
     {
         $this->client = new Client(['timeout' => 600, 'connect_timeout' => 30]);
-        $this->projectId = env('GOOGLE_PROJECT_ID', 'peaceful-bruin-479114-h0');
-        $this->location = env('VERTEX_LOCATION', 'us-central1');
-        $this->model = env('VERTEX_CLEANING_MODEL', 'gemini-1.5-flash');
-        $this->host = env('VERTEX_API_HOST', 'aiplatform.googleapis.com');
+        // Use Gemini API (AI Studio) for cleaning
+        $this->apiKey = env('GEMINI_API_KEY');
+        $this->model = env('GEMINI_MODEL', 'gemini-2.0-flash');
     }
 
     public function clean(string $rawText): string
+    {
+        return $this->cleanWithPrompt($rawText, [$this, 'buildCleaningPrompt']);
+    }
+
+    /**
+     * Clean and transform into reader-facing narrative (remove first-person, filler, keep meaning).
+     */
+    public function cleanNarrative(string $rawText): string
+    {
+        return $this->cleanWithPrompt($rawText, [$this, 'buildNarrativePrompt']);
+    }
+
+    /**
+     * End-to-end pipeline for STT output → reader-ready transcript.
+     */
+    public function processTranskripWithAI(string $rawSttText): string
+    {
+        return $this->cleanNarrative($rawSttText);
+    }
+
+    /**
+     * Shared cleaning pipeline with customizable prompt builder.
+     */
+    private function cleanWithPrompt(string $rawText, callable $promptBuilder): string
     {
         if (empty(trim($rawText))) {
             \Log::warning("CleaningService: Input text is empty");
@@ -48,7 +69,7 @@ class CleaningService
                 // FIXED: Log per-chunk processing
                 \Log::info("CleaningService: Processing chunk " . ($i + 1) . "/" . count($chunks) . " (length: " . strlen($chunk) . " chars)");
                 
-                $prompt = $this->buildCleaningPrompt($chunk);
+                $prompt = $promptBuilder($chunk);
                 
                 // FIXED: Retry 3x jika result kosong
                 $result = $this->callGeminiTrimmed($prompt);
@@ -114,16 +135,37 @@ HASIL:
 ";
     }
 
+    private function buildNarrativePrompt(string $text): string
+    {
+        return "Edit teks khotbah berikut menjadi narasi bacaan untuk website jemaat.
+
+Aturan:
+- Fokus pada inti pesan firman dan ayat Alkitab
+- Hapus atau ringkas cerita/pengalaman pribadi pembicara
+- Jangan gunakan sudut pandang orang pertama (saya, aku, kami, kita, gue, gua)
+- Hilangkan bahasa lisan, dialog, dan filler (misal, nah, oke, jadi, eh, gitu, loh, lah, kan, anu, eee, uh)
+- Rapikan struktur paragraf; bahasa formal-rohani yang layak dibaca
+- Pertahankan makna teologis, jangan menambah tafsir baru
+- Jangan merangkum berlebihan; jaga pesan tetap utuh
+
+Teks khotbah:
+{$text}
+
+Hasil:
+";
+    }
+
     private function callGemini(string $prompt): string
     {
-        $endpoint = "https://{$this->host}/v1/projects/{$this->projectId}/locations/{$this->location}/publishers/google/models/{$this->model}:generateContent";
-
-        $token = $this->getAccessToken();
+        // Use Gemini API (AI Studio) instead of Vertex
+        $endpoint = "https://generativelanguage.googleapis.com/v1beta/models/{$this->model}:generateContent";
 
         $response = $this->client->post($endpoint, [
             'headers' => [
-                'Authorization' => 'Bearer ' . $token,
                 'Content-Type' => 'application/json',
+            ],
+            'query' => [
+                'key' => $this->apiKey,
             ],
             'json' => [
                 'contents' => [
@@ -136,7 +178,7 @@ HASIL:
                 ],
                 'generationConfig' => [
                     'temperature' => 0.2,
-                    'maxOutputTokens' => 2048, // lebih aman
+                    'maxOutputTokens' => 2048,
                 ]
             ]
         ]);
@@ -161,9 +203,8 @@ HASIL:
 
     private function callGeminiTrimmed(string $prompt): string
     {
-        $endpoint = "https://{$this->host}/v1/projects/{$this->projectId}/locations/{$this->location}/publishers/google/models/{$this->model}:generateContent";
-
-        $token = $this->getAccessToken();
+        // Use Gemini API (AI Studio) instead of Vertex
+        $endpoint = "https://generativelanguage.googleapis.com/v1beta/models/{$this->model}:generateContent";
 
         $payload = [
             'contents' => [
@@ -175,12 +216,6 @@ HASIL:
             'generationConfig' => [
                 'temperature' => 0.2,
                 'maxOutputTokens' => 2048
-            ],
-            'safetySettings' => [
-                [ 'category' => 'HARM_CATEGORY_DANGEROUS_CONTENT', 'threshold' => 'BLOCK_NONE' ],
-                [ 'category' => 'HARM_CATEGORY_HARASSMENT', 'threshold' => 'BLOCK_NONE' ],
-                [ 'category' => 'HARM_CATEGORY_HATE_SPEECH', 'threshold' => 'BLOCK_NONE' ],
-                [ 'category' => 'HARM_CATEGORY_SEXUALLY_EXPLICIT', 'threshold' => 'BLOCK_NONE' ]
             ]
         ];
 
@@ -191,8 +226,10 @@ HASIL:
             try {
                 $response = $this->client->post($endpoint, [
                     'headers' => [
-                        'Authorization' => 'Bearer ' . $token,
                         'Content-Type' => 'application/json',
+                    ],
+                    'query' => [
+                        'key' => $this->apiKey,
                     ],
                     'json' => $payload
                 ]);
@@ -229,11 +266,5 @@ HASIL:
             }
         }
         throw $lastException ?? new Exception('Gemini request failed after retries');
-    }
-
-    private function getAccessToken(): string
-    {
-        $auth = new \App\Services\VertexAuthService();
-        return $auth->getAccessToken();
     }
 }

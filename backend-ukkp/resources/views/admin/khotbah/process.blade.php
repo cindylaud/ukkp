@@ -94,52 +94,34 @@
     </div>
 </div>
 
-<form action="{{ route('admin.khotbah.send-to-gembala', $khotbah) }}" method="POST">
-    @csrf
-    <div class="row">
+<div class="row">
         <div class="col-md-6">
             <div class="card h-100">
-                <div class="card-header bg-primary text-white">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
                     <h5 class="mb-0"><i class="fas fa-file-alt"></i> Transkrip Awal</h5>
                 </div>
                 <div class="card-body">
-                    <textarea class="form-control" name="transkrip_awal" id="transkripAwal" rows="20" required>{{ old('transkrip_awal', $khotbah->transkrip_awal) }}</textarea>
+                    <textarea class="form-control" name="transkrip_awal" id="transkripAwal" rows="20" readonly>{{ old('transkrip_awal', $khotbah->transkrip_awal) }}</textarea>
                 </div>
             </div>
         </div>
 
         <div class="col-md-6">
             <div class="card h-100">
-                <div class="card-header bg-success text-white">
+                <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
                     <h5 class="mb-0"><i class="fas fa-align-left"></i> Ringkasan Awal</h5>
                 </div>
                 <div class="card-body">
-                    <textarea class="form-control" name="ringkasan_awal" id="ringkasanAwal" rows="20" required>{{ old('ringkasan_awal', $khotbah->ringkasan_awal) }}</textarea>
+                    <textarea class="form-control" name="ringkasan_awal" id="ringkasanAwal" rows="20" readonly>{{ old('ringkasan_awal', $khotbah->ringkasan_awal) }}</textarea>
                 </div>
             </div>
         </div>
     </div>
 
     <div class="d-flex justify-content-end gap-2 mt-4">
-        <button type="submit" class="btn btn-primary btn-lg">
-            <i class="fas fa-paper-plane"></i> Kirim ke Gembala
-        </button>
-    </div>
-</form>
-
-<!-- Display Results Section -->
-<div class="row mt-4">
-    <div class="col-md-6">
-        <div class="mt-3">
-            <label class="form-label"><strong>Transkrip Awal (hasil STT + cleaning)</strong></label>
-            <textarea class="form-control" rows="10" readonly>{{ $khotbah->transkrip_awal }}</textarea>
-        </div>
-    </div>
-    <div class="col-md-6">
-        <div class="mt-3">
-            <label class="form-label"><strong>Ringkasan Awal (TextRank)</strong></label>
-            <textarea class="form-control" rows="10" readonly>{{ $khotbah->ringkasan_awal }}</textarea>
-        </div>
+        <a href="{{ route('admin.khotbah.edit', $khotbah) }}" class="btn btn-primary btn-lg">
+            <i class="fas fa-edit"></i> Pergi ke Halaman Edit
+        </a>
     </div>
 </div>
 
@@ -168,6 +150,27 @@
         }
     }
 
+    .progress {
+        background-color: #f0f0f0;
+        border-radius: 4px;
+        overflow: hidden;
+    }
+
+    #btnRingkasanProcess {
+        background-color: #fff;
+        border: 1px solid #dee2e6;
+        color: #495057;
+        font-size: 0.95rem;
+        padding: 0.35rem 0.9rem;
+        transition: all 0.2s ease;
+    }
+
+    #btnRingkasanProcess:hover:not(:disabled) {
+        background-color: #e7f3f8;
+        border-color: #17a2b8;
+        color: #17a2b8;
+    }
+
     #btnRingkasanProcess:disabled {
         opacity: 0.7;
         cursor: not-allowed;
@@ -188,6 +191,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const ringkasan = document.getElementById('ringkasanAwal');
     const khotbahId = {{ $khotbah->id_khotbah }};
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    const summaryStatus = @json($khotbah->summary_status);
 
     // ========== STT PROGRESS BAR ==========
     let fakeProgress = 0;
@@ -270,6 +274,19 @@ document.addEventListener('DOMContentLoaded', function () {
     const btnRingkasanProcess = document.getElementById('btnRingkasanProcess');
     if (btnRingkasanProcess) {
         btnRingkasanProcess.addEventListener('click', handleRingkasanClick);
+    }
+
+    // Auto-show progress bar if summary already processing (page reload)
+    if (summaryStatus === 'processing') {
+        const container = document.getElementById('summary-progress-container');
+        if (container) container.classList.remove('d-none');
+
+        updateSummaryProgressUI(30, 'Model sedang memproses ringkasan...');
+        if (btnRingkasanProcess) {
+            btnRingkasanProcess.disabled = true;
+            btnRingkasanProcess.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Sedang merangkum...';
+        }
+        startPollingSummary();
     }
 
     function handleRingkasanClick() {

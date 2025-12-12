@@ -11,6 +11,7 @@ use App\Models\Khotbah;
 use App\Models\RiwayatValidasi;
 use App\Models\StatusKhotbah;
 use App\Models\TopikKhotbah;
+use App\Models\AyatReferensi;
 use App\Helpers\KitabHelper;
 use App\Helpers\GCSHelper;
 use Illuminate\Http\Request;
@@ -296,19 +297,29 @@ class AdminKhotbahController extends Controller
     public function sendToGembala(Request $request, Khotbah $khotbah)
     {
         $validated = $request->validate([
-            'transkrip_awal' => 'required|string',
-            'ringkasan_awal' => 'required|string',
+            'transkrip_awal' => 'nullable|string',
+            'ringkasan_awal' => 'nullable|string',
             'topik' => 'nullable|array',
             'topik.*' => 'exists:topik_khotbahs,id_topik_khotbah',
             'ayat_referensi' => 'nullable|array',
             'ayat_referensi.*' => 'exists:ayat_referensis,id_ayat_referensi'
         ]);
 
-        // Update transkrip & ringkasan awal (hasil edit admin)
-        $khotbah->update([
-            'transkrip_awal' => $validated['transkrip_awal'],
-            'ringkasan_awal' => $validated['ringkasan_awal'],
-        ]);
+        // Prepare update array
+        $updateData = [];
+
+        // Update transkrip & ringkasan awal hanya jika dikirim dan tidak kosong
+        if (!empty($validated['transkrip_awal'])) {
+            $updateData['transkrip_awal'] = $validated['transkrip_awal'];
+        }
+        if (!empty($validated['ringkasan_awal'])) {
+            $updateData['ringkasan_awal'] = $validated['ringkasan_awal'];
+        }
+
+        // Update status -> Edit Admin (siap divalidasi gembala)
+        $updateData['id_status_khotbah'] = StatusKhotbah::EDIT_ADMIN;
+
+        $khotbah->update($updateData);
 
         // Update topiks
         if (isset($validated['topik'])) {
@@ -320,12 +331,14 @@ class AdminKhotbahController extends Controller
             $khotbah->ayatReferensis()->sync($validated['ayat_referensi']);
         }
 
-        // Change status to "Menunggu Gembala"
-        $statusMenungguGembala = StatusKhotbah::firstOrCreate(
-            ['nama_status' => 'Menunggu Gembala'],
-            ['deskripsi' => 'Menunggu validasi dari gembala']
-        );
-        $khotbah->update(['id_status_khotbah' => $statusMenungguGembala->id_status_khotbah]);
+        // Return JSON response for AJAX requests, redirect for regular requests
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Khotbah berhasil dikirim ke gembala untuk validasi.',
+                'redirect' => route('admin.khotbah.index')
+            ]);
+        }
 
         return redirect()->route('admin.khotbah.index')
             ->with('success', 'Khotbah berhasil dikirim ke gembala untuk validasi.');
@@ -391,6 +404,10 @@ class AdminKhotbahController extends Controller
      */
     public function acceptRevision(Request $request, Khotbah $khotbah)
     {
+        if ($khotbah->id_status_khotbah !== StatusKhotbah::REVISI_GEMBALA) {
+            return back()->with('error', 'Khotbah belum divalidasi gembala.');
+        }
+
         // Gunakan transkrip_final & ringkasan_final dari gembala (jika ada)
         // Fallback ke versi awal jika final belum tersedia
         $transkrip = $khotbah->transkrip_final ?: $khotbah->transkrip_awal;
@@ -405,8 +422,11 @@ class AdminKhotbahController extends Controller
         $averageReadingSpeed = 175;
         $estimasiMenit = ceil($wordCount / $averageReadingSpeed);
 
-        // Simpan estimasi ke database
-        $khotbah->update(['estimasi' => $estimasiMenit]);
+        // Simpan estimasi dan tandai siap publish
+        $khotbah->update([
+            'estimasi' => $estimasiMenit,
+            'id_status_khotbah' => StatusKhotbah::SIAP_PUBLISH,
+        ]);
 
         return redirect()->route('admin.khotbah.show', $khotbah)
             ->with('success', "Revisi diterima. Estimasi durasi: {$estimasiMenit} menit (berdasarkan {$wordCount} kata).");
@@ -417,52 +437,92 @@ class AdminKhotbahController extends Controller
      */
     public function publish(Request $request, Khotbah $khotbah)
     {
-        // Check if khotbah sudah divalidasi gembala (status "Revisi" atau "Dipublikasikan")
-        $statusName = $khotbah->statusKhotbah->nama_status ?? '';
-
-        if (!in_array($statusName, ['Revisi', 'Disetujui'])) {
-            return back()->with('error', 'Khotbah harus divalidasi gembala terlebih dahulu.');
+        // Hanya publikasi jika sudah siap publish
+        if ($khotbah->id_status_khotbah !== StatusKhotbah::SIAP_PUBLISH) {
+            return back()->with('error', 'Khotbah harus disetujui/diterima admin terlebih dahulu.');
         }
 
-        // Change status to "Dipublikasikan"
-        $statusPublish = StatusKhotbah::firstOrCreate(
-            ['nama_status' => 'Dipublikasikan'],
-            ['deskripsi' => 'Khotbah sudah dipublikasikan']
-        );
-
-        $khotbah->update(['id_status_khotbah' => $statusPublish->id_status_khotbah]);
+        // Change status to "Dipublish"
+        $khotbah->update(['id_status_khotbah' => StatusKhotbah::DIPUBLISH]);
 
         return redirect()->route('admin.khotbah.index')
             ->with('success', 'Khotbah berhasil dipublikasikan dan dapat dibaca oleh jemaat.');
     }
 
-    /**
-     * Show edit form
-     */
     public function edit(Khotbah $khotbah)
     {
-        return view('admin.khotbah.edit', compact('khotbah'));
+        $khotbah->load(['statusKhotbah', 'ayatReferensis', 'topiks']);
+        $topiks = TopikKhotbah::orderBy('nama_topik')->get();
+        $kitabsFromDb = \App\Models\AyatReferensi::select('kitab')->distinct()->pluck('kitab');
+        $kitabs = KitabHelper::getOrderedKitabs($kitabsFromDb);
+
+        // Generate playable audio URL (reuse logic from show)
+        $audioUrl = null;
+        try {
+            if (!empty($khotbah->audio_file)) {
+                if (str_starts_with($khotbah->audio_file, 'gs://')) {
+                    $keyFilePath = base_path('storage/app/google/ukkp-gcs.json');
+                    putenv("GOOGLE_APPLICATION_CREDENTIALS={$keyFilePath}");
+
+                    $gcs = new StorageClient([
+                        'keyFilePath' => $keyFilePath,
+                        'projectId' => env('GOOGLE_PROJECT_ID'),
+                    ]);
+
+                    $gs = substr($khotbah->audio_file, 5);
+                    [$bucketName, $objectName] = explode('/', $gs, 2);
+                    $bucket = $gcs->bucket($bucketName);
+                    $object = $bucket->object($objectName);
+                    $audioUrl = $object->signedUrl(now()->addHour(), ['version' => 'v4']);
+                } else {
+                    $audioUrl = asset('storage/' . ltrim($khotbah->audio_file, '/'));
+                }
+            }
+        } catch (\Throwable $e) {
+            \Log::warning('GCS signed URL error (edit): ' . $e->getMessage());
+            $audioUrl = null;
+        }
+
+        return view('admin.khotbah.edit', compact('khotbah', 'topiks', 'kitabs', 'audioUrl'));
     }
 
     /**
-     * Update the sermon
+     * Update the sermon metadata (judul, pengkhotbah, tanggal, topik, ayat_referensi)
      */
     public function update(Request $request, Khotbah $khotbah)
     {
         $validated = $request->validate([
             'judul' => 'required|string|max:200',
             'nama_pengkhotbah' => 'required|string|max:100',
-            'audio_file' => 'nullable|file|mimes:mp3,wav|max:10240',
-            'durasi' => 'required|integer',
-            'tanggal' => 'required|date'
+            'tanggal_khotbah' => 'required|date',
+            'durasi_manual' => 'nullable|string|max:50',
+            'transkrip_awal' => 'nullable|string',
+            'ringkasan_awal' => 'nullable|string',
+            'topik' => 'nullable|array',
+            'topik.*' => 'exists:topik_khotbahs,id_topik_khotbah',
+            'ayat_referensi' => 'nullable|array',
+            'ayat_referensi.*' => 'exists:ayat_referensis,id_ayat_referensi'
         ]);
 
-        if ($request->hasFile('audio_file')) {
-            Storage::delete($khotbah->audio_file);
-            $validated['audio_file'] = $request->file('audio_file')->store('khotbah/audio');
+        // Update metadata + admin edits
+        $khotbah->update([
+            'judul' => $validated['judul'],
+            'nama_pengkhotbah' => $validated['nama_pengkhotbah'],
+            'tanggal_khotbah' => $validated['tanggal_khotbah'],
+            'durasi_manual' => $validated['durasi_manual'] ?? $khotbah->durasi_manual,
+            'transkrip_awal' => $validated['transkrip_awal'] ?? $khotbah->transkrip_awal,
+            'ringkasan_awal' => $validated['ringkasan_awal'] ?? $khotbah->ringkasan_awal,
+        ]);
+
+        // Update topiks
+        if (isset($validated['topik'])) {
+            $khotbah->topiks()->sync($validated['topik']);
         }
 
-        $khotbah->update($validated);
+        // Update ayat referensi
+        if (isset($validated['ayat_referensi'])) {
+            $khotbah->ayatReferensis()->sync($validated['ayat_referensi']);
+        }
 
         return redirect()->route('admin.khotbah.show', $khotbah)
             ->with('success', 'Khotbah berhasil diperbarui');

@@ -10,6 +10,14 @@ class StatusKhotbah extends Model
     protected $table = 'status_khotbahs';
     protected $primaryKey = 'id_status_khotbah';
     protected $guarded = [];
+    public $timestamps = false;
+
+    // Canonical IDs
+    public const DRAFT = 1;
+    public const EDIT_ADMIN = 2;
+    public const REVISI_GEMBALA = 3;
+    public const SIAP_PUBLISH = 4;
+    public const DIPUBLISH = 5;
 
     public function khotbahs(): HasMany
     {

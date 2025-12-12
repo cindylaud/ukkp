@@ -70,26 +70,28 @@
   <div class="card mt-3">
     <div class="card-header bg-white d-flex justify-content-between align-items-center">
       <h5 class="mb-0">Khotbah Menunggu Validasi</h5>
-      <small class="text-muted">Status: Menunggu Gembala</small>
+      <small class="text-muted">Status: Edit Admin</small>
     </div>
     <div class="table-responsive">
       <table class="table table-sm mb-0">
         <thead>
           <tr>
-            <th>Judul</th>
-            <th>Pengkhotbah</th>
-            <th>Tanggal</th>
-            <th>Aksi</th>
+            <th style="width:30%">Judul</th>
+            <th style="width:25%">Pengkhotbah</th>
+            <th style="width:20%">Tanggal</th>
+            <th style="width:25%">Aksi</th>
           </tr>
         </thead>
         <tbody>
           @forelse(($pendingKhotbah ?? []) as $k)
             <tr>
-              <td>{{ $k->judul }}</td>
+              <td><strong>{{ $k->judul }}</strong></td>
               <td class="text-muted">{{ $k->nama_pengkhotbah }}</td>
               <td class="text-muted">{{ optional($k->tanggal_khotbah)->format('d M Y') }}</td>
               <td>
-                <button class="btn btn-sm btn-primary" onclick="openValidationModal({{ $k->id_khotbah }})">Validasi</button>
+                <a href="{{ route('gembala.khotbah.show', $k->id_khotbah) }}" class="btn btn-sm btn-primary">
+                  <i class="fas fa-eye"></i> Lihat Khotbah
+                </a>
               </td>
             </tr>
           @empty
@@ -136,257 +138,4 @@
     </div>
   </div>
 
-  <!-- Modal Validasi Khotbah -->
-  <div class="modal fade" id="validationModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-xl">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title">Validasi Khotbah: <span id="modalKhotbahTitle"></span></h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-        </div>
-        <form id="validationForm" method="POST">
-          @csrf
-          <div class="modal-body">
-            <div class="row g-3">
-              <!-- Transkrip -->
-              <div class="col-md-6">
-                <div class="card">
-                  <div class="card-header bg-light">
-                    <strong>Transkrip (Speech-to-Text)</strong>
-                  </div>
-                  <div class="card-body">
-                    <textarea class="form-control" name="transkrip_final" id="transkripField" rows="12"></textarea>
-                    <small class="text-muted">Koreksi transkrip jika ada kesalahan dari hasil STT.</small>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Ringkasan -->
-              <div class="col-md-6">
-                <div class="card">
-                  <div class="card-header bg-light">
-                    <strong>Ringkasan (TextRank)</strong>
-                  </div>
-                  <div class="card-body">
-                    <textarea class="form-control" name="ringkasan_final" id="ringkasanField" rows="12"></textarea>
-                    <small class="text-muted">Perbaiki ringkasan agar sesuai pesan utama khotbah.</small>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Ayat Referensi -->
-            <div class="card mt-3">
-              <div class="card-header bg-light">
-                <strong>Ayat Referensi</strong>
-              </div>
-              <div class="card-body">
-                <div id="existingAyat" class="mb-3"></div>
-                <div class="row g-2">
-                  <div class="col-md-4">
-                    <select class="form-select" id="selectKitab">
-                      <option value="">— Pilih Kitab —</option>
-                    </select>
-                  </div>
-                  <div class="col-md-3">
-                    <select class="form-select" id="selectPasal" disabled>
-                      <option value="">— Pilih Pasal —</option>
-                    </select>
-                  </div>
-                  <div class="col-md-3">
-                    <select class="form-select" id="selectAyat" disabled>
-                      <option value="">— Pilih Ayat —</option>
-                    </select>
-                  </div>
-                  <div class="col-md-2">
-                    <button type="button" class="btn btn-outline-secondary w-100" id="btnTambahAyat">Tambah</button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Keputusan -->
-            <div class="card mt-3">
-              <div class="card-header bg-light">
-                <strong>Keputusan Validasi</strong>
-              </div>
-              <div class="card-body">
-                <div class="form-check form-check-inline">
-                  <input class="form-check-input" type="radio" name="keputusan" id="keputusanSetuju" value="setuju" checked>
-                  <label class="form-check-label" for="keputusanSetuju">Setuju (Publikasikan)</label>
-                </div>
-                <div class="form-check form-check-inline">
-                  <input class="form-check-input" type="radio" name="keputusan" id="keputusanEdit" value="edit">
-                  <label class="form-check-label" for="keputusanEdit">Edit (Perlu Revisi)</label>
-                </div>
-                <div class="mt-3">
-                  <label for="catatanField" class="form-label">Catatan (opsional):</label>
-                  <textarea class="form-control" name="catatan" id="catatanField" rows="3" placeholder="Tambahkan catatan atau saran revisi..."></textarea>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-            <button type="submit" class="btn btn-primary">Simpan Validasi</button>
-          </div>
-        </form>
-      </div>
-    </div>
-  </div>
-</div>
-
-@push('scripts')
-<script>
-let currentKhotbahId = null;
-let selectedAyatIds = [];
-
-function openValidationModal(khotbahId) {
-  currentKhotbahId = khotbahId;
-  selectedAyatIds = [];
-  
-  // Fetch khotbah data
-  fetch(`/gembala/validate/${khotbahId}`)
-    .then(res => res.json())
-    .then(data => {
-      const k = data.khotbah;
-      document.getElementById('modalKhotbahTitle').textContent = k.judul;
-      document.getElementById('transkripField').value = k.transkrip_final || k.transkrip_awal || '';
-      document.getElementById('ringkasanField').value = k.ringkasan_final || k.ringkasan_awal || '';
-      
-      // Set form action
-      document.getElementById('validationForm').action = `/gembala/validate/${khotbahId}`;
-      
-      // Display existing ayat
-      const existingAyatDiv = document.getElementById('existingAyat');
-      if (data.ayat_referensi && data.ayat_referensi.length > 0) {
-        selectedAyatIds = data.ayat_referensi.map(a => a.id_ayat_referensi);
-        existingAyatDiv.innerHTML = '<strong>Ayat yang sudah ada:</strong><ul class="mb-0">' +
-          data.ayat_referensi.map(a => `<li>${a.kitab} ${a.pasal}:${a.ayat}</li>`).join('') +
-          '</ul>';
-      } else {
-        existingAyatDiv.innerHTML = '<em class="text-muted">Belum ada ayat referensi.</em>';
-      }
-      
-      // Load kitab list
-      loadKitabList();
-      
-      // Show modal
-      const modal = new bootstrap.Modal(document.getElementById('validationModal'));
-      modal.show();
-    })
-    .catch(err => {
-      console.error(err);
-      alert('Gagal memuat data khotbah.');
-    });
-}
-
-function loadKitabList() {
-  // Simplified: load from backend or hardcode common books
-  const kitabList = ['Kejadian', 'Keluaran', 'Imamat', 'Bilangan', 'Ulangan', 'Yosua', 'Hakim-hakim', 'Rut',
-    '1 Samuel', '2 Samuel', '1 Raja-raja', '2 Raja-raja', '1 Tawarikh', '2 Tawarikh', 'Ezra', 'Nehemia', 'Ester',
-    'Ayub', 'Mazmur', 'Amsal', 'Pengkhotbah', 'Kidung Agung', 'Yesaya', 'Yeremia', 'Ratapan', 'Yehezkiel', 'Daniel',
-    'Hosea', 'Yoel', 'Amos', 'Obaja', 'Yunus', 'Mikha', 'Nahum', 'Habakuk', 'Zefanya', 'Hagai', 'Zakharia', 'Maleakhi',
-    'Matius', 'Markus', 'Lukas', 'Yohanes', 'Kisah Para Rasul', 'Roma', '1 Korintus', '2 Korintus', 'Galatia',
-    'Efesus', 'Filipi', 'Kolose', '1 Tesalonika', '2 Tesalonika', '1 Timotius', '2 Timotius', 'Titus', 'Filemon',
-    'Ibrani', 'Yakobus', '1 Petrus', '2 Petrus', '1 Yohanes', '2 Yohanes', '3 Yohanes', 'Yudas', 'Wahyu'];
-  
-  const selectKitab = document.getElementById('selectKitab');
-  selectKitab.innerHTML = '<option value="">— Pilih Kitab —</option>';
-  kitabList.forEach(k => {
-    selectKitab.innerHTML += `<option value="${k}">${k}</option>`;
-  });
-}
-
-document.getElementById('selectKitab').addEventListener('change', function() {
-  const kitab = this.value;
-  const selectPasal = document.getElementById('selectPasal');
-  const selectAyat = document.getElementById('selectAyat');
-  
-  if (!kitab) {
-    selectPasal.disabled = true;
-    selectPasal.innerHTML = '<option value="">— Pilih Pasal —</option>';
-    selectAyat.disabled = true;
-    selectAyat.innerHTML = '<option value="">— Pilih Ayat —</option>';
-    return;
-  }
-  
-  // Load pasal
-  fetch(`/gembala/api/ayat/pasal/${encodeURIComponent(kitab)}`)
-    .then(res => res.json())
-    .then(pasalList => {
-      selectPasal.innerHTML = '<option value="">— Pilih Pasal —</option>';
-      pasalList.forEach(p => {
-        selectPasal.innerHTML += `<option value="${p}">${p}</option>`;
-      });
-      selectPasal.disabled = false;
-      selectAyat.disabled = true;
-      selectAyat.innerHTML = '<option value="">— Pilih Ayat —</option>';
-    });
-});
-
-document.getElementById('selectPasal').addEventListener('change', function() {
-  const kitab = document.getElementById('selectKitab').value;
-  const pasal = this.value;
-  const selectAyat = document.getElementById('selectAyat');
-  
-  if (!pasal) {
-    selectAyat.disabled = true;
-    selectAyat.innerHTML = '<option value="">— Pilih Ayat —</option>';
-    return;
-  }
-  
-  // Load ayat
-  fetch(`/gembala/api/ayat/ayat/${encodeURIComponent(kitab)}/${pasal}`)
-    .then(res => res.json())
-    .then(ayatList => {
-      selectAyat.innerHTML = '<option value="">— Pilih Ayat —</option>';
-      ayatList.forEach(a => {
-        selectAyat.innerHTML += `<option value="${a.id_ayat_referensi}">${a.ayat} - ${a.firman.substring(0, 60)}...</option>`;
-      });
-      selectAyat.disabled = false;
-    });
-});
-
-document.getElementById('btnTambahAyat').addEventListener('click', function() {
-  const selectAyat = document.getElementById('selectAyat');
-  const ayatId = selectAyat.value;
-  
-  if (!ayatId) {
-    alert('Pilih ayat terlebih dahulu.');
-    return;
-  }
-  
-  if (selectedAyatIds.includes(parseInt(ayatId))) {
-    alert('Ayat sudah ditambahkan.');
-    return;
-  }
-  
-  selectedAyatIds.push(parseInt(ayatId));
-  
-  // Add hidden input
-  const form = document.getElementById('validationForm');
-  const input = document.createElement('input');
-  input.type = 'hidden';
-  input.name = 'ayat_referensi[]';
-  input.value = ayatId;
-  form.appendChild(input);
-  
-  // Update display
-  const kitab = document.getElementById('selectKitab').value;
-  const pasal = document.getElementById('selectPasal').value;
-  const ayatText = selectAyat.options[selectAyat.selectedIndex].text.split(' - ')[0];
-  
-  const existingAyatDiv = document.getElementById('existingAyat');
-  if (existingAyatDiv.querySelector('ul')) {
-    existingAyatDiv.querySelector('ul').innerHTML += `<li>${kitab} ${pasal}:${ayatText}</li>`;
-  } else {
-    existingAyatDiv.innerHTML = '<strong>Ayat yang dipilih:</strong><ul class="mb-0"><li>' + 
-      `${kitab} ${pasal}:${ayatText}</li></ul>`;
-  }
-  
-  alert('Ayat berhasil ditambahkan.');
-});
-</script>
-@endpush
 @endsection

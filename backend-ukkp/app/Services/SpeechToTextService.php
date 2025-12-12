@@ -43,6 +43,7 @@ class SpeechToTextService
             return [
                 'raw_transcript' => $result['raw_transcript'] ?? '',
                 'cleaned_transcript' => $result['cleaned_transcript'] ?? '',
+                'formatted_transcript' => $result['formatted_transcript'] ?? '',
             ];
 
         } catch (\GuzzleHttp\Exception\RequestException $e) {
