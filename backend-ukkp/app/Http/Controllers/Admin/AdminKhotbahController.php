@@ -12,7 +12,9 @@ use App\Models\RiwayatValidasi;
 use App\Models\StatusKhotbah;
 use App\Models\TopikKhotbah;
 use App\Models\AyatReferensi;
-use App\Helpers\KitabHelper;
+use App\Models\Kitab;
+use App\Models\Pasal;
+use App\Models\Ayat;
 use App\Helpers\GCSHelper;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -78,13 +80,8 @@ class AdminKhotbahController extends Controller
         // Ambil semua topik khotbah
         $topiks = TopikKhotbah::orderBy('nama_topik')->get();
 
-        // Ambil daftar kitab yang pernah digunakan
-        $kitabsFromDb = \App\Models\AyatReferensi::select('kitab')
-            ->distinct()
-            ->pluck('kitab');
-
-        // Urutkan kitab berdasarkan urutan resmi Alkitab
-        $kitabs = KitabHelper::getOrderedKitabs($kitabsFromDb);
+        // Ambil daftar kitab dari tabel master (kitabs) dengan urutan kanonik
+        $kitabs = Kitab::orderedCanonically();
 
         return view('admin.khotbah.create', compact('topiks', 'kitabs'));
     }
@@ -93,34 +90,103 @@ class AdminKhotbahController extends Controller
     /**
      * API: Get pasal list by kitab
      */
-    public function getPasal($kitab)
+    public function getPasal($kitabId)
     {
-        $pasals = \App\Models\AyatReferensi::where('kitab', $kitab)
-            ->select('pasal')
-            ->distinct()
-            ->orderByRaw('CAST(pasal AS UNSIGNED)')
-            ->pluck('pasal');
+        $pasals = Pasal::where('kitab_id', $kitabId)
+            ->orderBy('nomor')
+            ->get(['id', 'nomor']);
 
         return response()->json($pasals);
     }
 
     /**
-     * API: Get ayat list by kitab and pasal
+     * API: Add ayat range to khotbah (via AJAX from form)
+     * Accepts: kitab, pasal, ayat_mulai, ayat_selesai
+     * Returns: JSON with status, message, added count
      */
-    public function getAyat($kitab, $pasal)
+    public function addAyatRange(Request $request, Khotbah $khotbah)
     {
-        $ayats = \App\Models\AyatReferensi::where('kitab', $kitab)
-            ->where('pasal', $pasal)
-            ->select('ayat', 'id_ayat_referensi', 'firman')
-            ->get()
-            ->sortBy(function ($item) {
-                // Extract first number from ayat (handles "16", "16-17", "16a", etc)
-                preg_match('/^(\d+)/', $item->ayat, $matches);
-                return isset($matches[1]) ? (int) $matches[1] : 0;
-            })
-            ->values(); // Reset array keys after sorting
+        try {
+            $validated = $request->validate([
+                'kitab' => 'required|string',  // singkatan (Mat, 1Yo, dll)
+                'pasal' => 'required|integer|min:1',
+                'ayat_mulai' => 'required|integer|min:1',
+                'ayat_selesai' => 'nullable|integer|min:1',
+            ]);
 
-        return response()->json($ayats);
+            \Log::info("AdminKhotbah::addAyatRange - Khotbah {$khotbah->id_khotbah}, Kitab: {$validated['kitab']}, Pasal: {$validated['pasal']}, Ayat: {$validated['ayat_mulai']}-{$validated['ayat_selesai']}");
+
+            $result = \App\Services\AyatReferensiService::addRange(
+                $khotbah,
+                $validated['kitab'],
+                $validated['pasal'],
+                $validated['ayat_mulai'],
+                $validated['ayat_selesai'] ?? $validated['ayat_mulai']
+            );
+
+            \Log::info("AdminKhotbah::addAyatRange Result: " . json_encode($result));
+
+            return response()->json($result, $result['success'] ? 200 : 400);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            \Log::error("AdminKhotbah::addAyatRange Validation Error: " . json_encode($e->errors()));
+            return response()->json([
+                'success' => false,
+                'message' => 'Validasi gagal: ' . json_encode($e->errors()),
+            ], 422);
+        } catch (\Exception $e) {
+            \Log::error("AdminKhotbah::addAyatRange Exception: {$e->getMessage()}", ['exception' => $e]);
+            return response()->json([
+                'success' => false,
+                'message' => 'Terjadi kesalahan: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * API: Remove single ayat from khotbah (via AJAX)
+     */
+    public function removeAyat(Request $request, Khotbah $khotbah)
+    {
+        try {
+            $validated = $request->validate([
+                'kitab' => 'required|string',
+                'pasal' => 'required|integer',
+                'ayat' => 'required|integer',
+            ]);
+
+            \Log::info("AdminKhotbah::removeAyat - Khotbah {$khotbah->id_khotbah}, {$validated['kitab']} {$validated['pasal']}:{$validated['ayat']}");
+
+            $success = \App\Services\AyatReferensiService::remove(
+                $khotbah,
+                $validated['kitab'],
+                $validated['pasal'],
+                $validated['ayat']
+            );
+
+            return response()->json([
+                'success' => $success,
+                'message' => $success ? 'Ayat berhasil dihapus.' : 'Ayat tidak ditemukan.',
+            ]);
+        } catch (\Exception $e) {
+            \Log::error("AdminKhotbah::removeAyat Exception: {$e->getMessage()}", ['exception' => $e]);
+            return response()->json([
+                'success' => false,
+                'message' => 'Terjadi kesalahan: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * API: Get current ayat referensi for khotbah, grouped by kitab/pasal
+     */
+    public function getAyatList(Khotbah $khotbah)
+    {
+        $grouped = \App\Services\AyatReferensiService::getForKhotbah($khotbah);
+
+        return response()->json([
+            'success' => true,
+            'data' => $grouped,
+        ]);
     }
 
     /**
@@ -186,10 +252,12 @@ class AdminKhotbahController extends Controller
             );
 
             // === 5. SIMPAN DB ===
-            $statusDiproses = StatusKhotbah::firstOrCreate(
-                ['nama_status' => 'Diproses'],
-                ['deskripsi' => 'Sedang diproses (STT & Ringkasan)']
-            );
+            // Status awal = Draft (1) - hasil STT & ringkasan mentah, belum diedit admin
+            $statusDraft = StatusKhotbah::where('nama_status', 'Draft')->first()
+                ?? StatusKhotbah::firstOrCreate(
+                    ['id_status_khotbah' => 1],
+                    ['nama_status' => 'Draft', 'deskripsi' => 'Hasil STT & ringkasan mentah (belum diedit admin)']
+                );
 
             $fullGcsUri = "gs://{$bucketName}/{$gcsObjectName}";
 
@@ -200,7 +268,7 @@ class AdminKhotbahController extends Controller
                 'audio_file' => $fullGcsUri,
                 'transkrip_awal' => null,
                 'ringkasan_awal' => null,
-                'id_status_khotbah' => $statusDiproses->id_status_khotbah,
+                'id_status_khotbah' => $statusDraft->id_status_khotbah,
             ]);
 
             if (!empty($validated['topik'])) {
@@ -238,8 +306,7 @@ class AdminKhotbahController extends Controller
     {
         $topiks = TopikKhotbah::orderBy('nama_topik')->get();
 
-        $kitabsFromDb = \App\Models\AyatReferensi::select('kitab')->distinct()->pluck('kitab');
-        $kitabs = KitabHelper::getOrderedKitabs($kitabsFromDb);
+        $kitabs = Kitab::orderedCanonically();
 
         // Generate signed URL for audio (same approach as show)
         $audioUrl = null;
@@ -293,6 +360,7 @@ class AdminKhotbahController extends Controller
     }
     /**
      * Step 4: Save admin edits & send to gembala for validation
+     * Support both legacy single ayat and new range format
      */
     public function sendToGembala(Request $request, Khotbah $khotbah)
     {
@@ -301,8 +369,15 @@ class AdminKhotbahController extends Controller
             'ringkasan_awal' => 'nullable|string',
             'topik' => 'nullable|array',
             'topik.*' => 'exists:topik_khotbahs,id_topik_khotbah',
+            // Legacy format: single ayat selection
             'ayat_referensi' => 'nullable|array',
-            'ayat_referensi.*' => 'exists:ayat_referensis,id_ayat_referensi'
+            'ayat_referensi.*' => 'exists:ayats,id',
+            // New range format: kitab/pasal/ayat_mulai/ayat_selesai
+            'ayat_range' => 'nullable|array',
+            'ayat_range.kitab' => 'nullable|string',
+            'ayat_range.pasal' => 'nullable|integer|min:1',
+            'ayat_range.ayat_mulai' => 'nullable|integer|min:1',
+            'ayat_range.ayat_selesai' => 'nullable|integer|min:1',
         ]);
 
         // Prepare update array
@@ -326,9 +401,27 @@ class AdminKhotbahController extends Controller
             $khotbah->topiks()->sync($validated['topik']);
         }
 
-        // Update ayat referensi
-        if (isset($validated['ayat_referensi'])) {
-            $khotbah->ayatReferensis()->sync($validated['ayat_referensi']);
+        // Update ayat referensi (legacy format)
+        if ($request->has('ayat_referensi') && !empty($validated['ayat_referensi'])) {
+            $legacyIds = $this->mapAyatIdsToLegacy($validated['ayat_referensi'] ?? []);
+            $khotbah->ayatReferensis()->sync($legacyIds);
+        }
+
+        // Add ayat range (new format)
+        if (!empty($validated['ayat_range']['kitab'])) {
+            $result = \App\Services\AyatReferensiService::addRange(
+                $khotbah,
+                $validated['ayat_range']['kitab'],
+                $validated['ayat_range']['pasal'],
+                $validated['ayat_range']['ayat_mulai'],
+                $validated['ayat_range']['ayat_selesai'] ?? $validated['ayat_range']['ayat_mulai']
+            );
+
+            if (!$result['success']) {
+                return back()
+                    ->withInput()
+                    ->with('warning', $result['message']);
+            }
         }
 
         // Return JSON response for AJAX requests, redirect for regular requests
@@ -389,7 +482,9 @@ class AdminKhotbahController extends Controller
             \Log::warning('GCS signed URL error: ' . $e->getMessage());
             $audioUrl = null;
         }
-        return view('admin.khotbah.show', compact('khotbah', 'latestValidasi', 'audioUrl'));
+        
+        $kitabMapping = config('alkitab.mapping');
+        return view('admin.khotbah.show', compact('khotbah', 'latestValidasi', 'audioUrl', 'kitabMapping'));
     }
 
     /**
@@ -453,8 +548,42 @@ class AdminKhotbahController extends Controller
     {
         $khotbah->load(['statusKhotbah', 'ayatReferensis', 'topiks']);
         $topiks = TopikKhotbah::orderBy('nama_topik')->get();
-        $kitabsFromDb = \App\Models\AyatReferensi::select('kitab')->distinct()->pluck('kitab');
-        $kitabs = KitabHelper::getOrderedKitabs($kitabsFromDb);
+        $kitabs = Kitab::orderedCanonically();
+
+        // Peta ayat referensi legacy ke ID baru (kitab/pasal/ayat)
+        $existingAyatRows = [];
+        foreach ($khotbah->ayatReferensis as $ref) {
+            $kitab = Kitab::where('nama', $ref->kitab)->first();
+            if (!$kitab) {
+                continue;
+            }
+
+            $pasalNomor = is_numeric($ref->pasal)
+                ? (int) $ref->pasal
+                : (int) preg_replace('/\D+/', '', $ref->pasal);
+
+            $pasal = Pasal::where('kitab_id', $kitab->id)
+                ->where('nomor', $pasalNomor)
+                ->first();
+
+            if (!$pasal) {
+                continue;
+            }
+
+            $ayat = Ayat::where('pasal_id', $pasal->id)
+                ->where('ayat', $ref->ayat)
+                ->first();
+
+            $existingAyatRows[] = [
+                'row_id' => $ref->id_ayat_referensi,
+                'kitab_id' => $kitab->id,
+                'kitab_nama' => $kitab->nama,
+                'pasal_id' => $pasal->id,
+                'pasal_nomor' => $pasal->nomor,
+                'ayat_id' => $ayat?->id,
+                'ayat_text' => $ref->ayat,
+            ];
+        }
 
         // Generate playable audio URL (reuse logic from show)
         $audioUrl = null;
@@ -483,11 +612,12 @@ class AdminKhotbahController extends Controller
             $audioUrl = null;
         }
 
-        return view('admin.khotbah.edit', compact('khotbah', 'topiks', 'kitabs', 'audioUrl'));
+        return view('admin.khotbah.edit', compact('khotbah', 'topiks', 'kitabs', 'existingAyatRows', 'audioUrl'));
     }
 
     /**
      * Update the sermon metadata (judul, pengkhotbah, tanggal, topik, ayat_referensi)
+     * Detect changes to transkrip_awal/ringkasan_awal and update status if needed
      */
     public function update(Request $request, Khotbah $khotbah)
     {
@@ -495,23 +625,36 @@ class AdminKhotbahController extends Controller
             'judul' => 'required|string|max:200',
             'nama_pengkhotbah' => 'required|string|max:100',
             'tanggal_khotbah' => 'required|date',
-            'durasi_manual' => 'nullable|string|max:50',
+            'durasi' => 'nullable|integer|min:0|max:999',
             'transkrip_awal' => 'nullable|string',
             'ringkasan_awal' => 'nullable|string',
             'topik' => 'nullable|array',
             'topik.*' => 'exists:topik_khotbahs,id_topik_khotbah',
             'ayat_referensi' => 'nullable|array',
-            'ayat_referensi.*' => 'exists:ayat_referensis,id_ayat_referensi'
+            'ayat_referensi.*' => 'exists:ayats,id'
         ]);
+
+        // Detect changes to transkrip_awal or ringkasan_awal
+        $transkripChanged = $validated['transkrip_awal'] !== $khotbah->transkrip_awal;
+        $ringkasanChanged = $validated['ringkasan_awal'] !== $khotbah->ringkasan_awal;
+        $contentChanged = $transkripChanged || $ringkasanChanged;
+
+        // Determine new status based on changes
+        $newStatus = $khotbah->id_status_khotbah;
+        if ($contentChanged) {
+            // Set status to "Edit Admin" (2)
+            $newStatus = StatusKhotbah::where('nama_status', 'Edit Admin')->first()?->id_status_khotbah ?? 2;
+        }
 
         // Update metadata + admin edits
         $khotbah->update([
             'judul' => $validated['judul'],
             'nama_pengkhotbah' => $validated['nama_pengkhotbah'],
             'tanggal_khotbah' => $validated['tanggal_khotbah'],
-            'durasi_manual' => $validated['durasi_manual'] ?? $khotbah->durasi_manual,
+            'durasi' => $validated['durasi'] ?? null,
             'transkrip_awal' => $validated['transkrip_awal'] ?? $khotbah->transkrip_awal,
             'ringkasan_awal' => $validated['ringkasan_awal'] ?? $khotbah->ringkasan_awal,
+            'id_status_khotbah' => $newStatus,
         ]);
 
         // Update topiks
@@ -520,12 +663,13 @@ class AdminKhotbahController extends Controller
         }
 
         // Update ayat referensi
-        if (isset($validated['ayat_referensi'])) {
-            $khotbah->ayatReferensis()->sync($validated['ayat_referensi']);
+        if ($request->has('ayat_referensi')) {
+            $legacyIds = $this->mapAyatIdsToLegacy($validated['ayat_referensi'] ?? []);
+            $khotbah->ayatReferensis()->sync($legacyIds);
         }
 
-        return redirect()->route('admin.khotbah.show', $khotbah)
-            ->with('success', 'Khotbah berhasil diperbarui');
+        return redirect()->route('admin.khotbah.edit', $khotbah)
+            ->with('success', 'Anda telah menyimpan perubahan.');
     }
 
     /**
@@ -638,5 +782,39 @@ public function resummarize(Request $request, Khotbah $khotbah)
     return back()->with('success', 'Ringkasan ulang sedang diproses di background.');
 }
 
+    /**
+     * Map selected ayat IDs (new table) back to legacy ayat_referensis IDs
+     * (same logic as gembala controller)
+     */
+    private function mapAyatIdsToLegacy(array $ayatIds): array
+    {
+        $legacyIds = [];
+
+        foreach ($ayatIds as $ayatId) {
+            $ayat = Ayat::with('pasal.kitab')->find($ayatId);
+            if (!$ayat || !$ayat->pasal || !$ayat->pasal->kitab) {
+                continue;
+            }
+
+            if ($ayat->ayat_referensi_id) {
+                $legacyIds[] = $ayat->ayat_referensi_id;
+                continue;
+            }
+
+            // Create legacy row if missing, then map
+            $legacyId = AyatReferensi::create([
+                'kitab' => $ayat->pasal->kitab->nama,
+                'pasal' => $ayat->pasal->nomor,
+                'ayat' => $ayat->ayat,
+                'firman' => $ayat->firman,
+            ])->id_ayat_referensi;
+
+            // persist mapping
+            $ayat->update(['ayat_referensi_id' => $legacyId]);
+            $legacyIds[] = $legacyId;
+        }
+
+        return $legacyIds;
+    }
 
 }

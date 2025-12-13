@@ -174,54 +174,73 @@
                 <h6 class="mb-0" style="font-weight:600;">Ayat Referensi</h6>
             </div>
             <div class="card-body p-4">
-                <p class="text-muted small">Tambahkan, ubah, atau hapus ayat referensi sebagai validator gembala.</p>
-                <div id="ayatContainer" class="d-flex flex-column gap-3 mb-3">
-                    @foreach($khotbah->ayatReferensis as $ayat)
-                        <div class="ayat-row" data-ayat-id="{{ $ayat->id_ayat_referensi }}">
-                            <div class="row g-2 align-items-center">
-                                <div class="col-md-4">
-                                    <select class="form-select form-select-sm kitab-select" data-row-id="{{ $ayat->id_ayat_referensi }}">
-                                        <option value="">Pilih Kitab</option>
-                                        @foreach($kitabs as $kitab)
-                                            <option value="{{ $kitab }}" {{ $ayat->kitab === $kitab ? 'selected' : '' }}>{{ $kitab }}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
-                                <div class="col-md-3">
-                                    <select class="form-select form-select-sm pasal-select" data-row-id="{{ $ayat->id_ayat_referensi }}" data-kitab="{{ $ayat->kitab }}" {{ empty($ayat->kitab) ? 'disabled' : '' }}>
-                                        <option value="">Pilih Pasal</option>
-                                        @if(!empty($ayat->kitab))
-                                            @foreach($pasalList[$ayat->kitab] ?? [] as $pasal)
-                                                <option value="{{ $pasal }}" {{ $ayat->pasal == $pasal ? 'selected' : '' }}>{{ $pasal }}</option>
-                                            @endforeach
-                                        @endif
-                                    </select>
-                                </div>
-                                <div class="col-md-3">
-                                    <select class="form-select form-select-sm ayat-select" name="ayat_referensi[]" data-row-id="{{ $ayat->id_ayat_referensi }}" data-kitab="{{ $ayat->kitab }}" data-pasal="{{ $ayat->pasal }}" {{ empty($ayat->pasal) ? 'disabled' : '' }}>
-                                        <option value="">Pilih Ayat</option>
-                                        @if(!empty($ayat->kitab) && !empty($ayat->pasal))
-                                            @foreach($ayatList[$ayat->kitab][$ayat->pasal] ?? [] as $ayatOption)
-                                                <option value="{{ $ayatOption['id'] }}" {{ $ayatOption['id'] == $ayat->id_ayat_referensi ? 'selected' : '' }}>
-                                                    {{ $ayatOption['ayat'] }}
-                                                </option>
-                                            @endforeach
-                                        @endif
-                                    </select>
-                                </div>
-                                <div class="col-md-2 text-end">
-                                    <button type="button" class="btn btn-sm btn-outline-danger remove-ayat-btn">
-                                        <i class="fas fa-trash-alt"></i>
-                                    </button>
-                                </div>
+                <p class="text-muted small">Tambahkan ayat dengan cara: 1) Pilih Kitab 2) Pilih Pasal 3) Pilih Ayat Mulai & Ayat Selesai (opsional untuk range) 4) Preview muncul otomatis. Setelah itu klik "Tambah"</p>
+                
+                <!-- Form untuk tambah ayat -->
+                <div class="row g-2 mb-4 p-3 rounded" style="background:#F8F9FA; border:1px solid #e5e5e5;">
+                    <div class="col-md-2">
+                        <label class="form-label small fw-semibold">Kitab</label>
+                        <select id="newAyatKitab" class="form-select form-select-sm">
+                            <option value="">-- Pilih Kitab --</option>
+                            @foreach($kitabs as $kitab)
+                                <option value="{{ $kitab->nama }}">{{ $kitab->nama_lengkap }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    
+                    <div class="col-md-2">
+                        <label class="form-label small fw-semibold">Pasal</label>
+                        <select id="newAyatPasal" class="form-select form-select-sm" disabled>
+                            <option value="">-- Pilih Pasal --</option>
+                        </select>
+                    </div>
+                    
+                    <div class="col-md-2">
+                        <label class="form-label small fw-semibold">Ayat Mulai</label>
+                        <select id="newAyatMulai" class="form-select form-select-sm" disabled>
+                            <option value="">-- Pilih Ayat --</option>
+                        </select>
+                    </div>
+                    
+                    <div class="col-md-2">
+                        <label class="form-label small fw-semibold">Ayat Selesai</label>
+                        <select id="newAyatSelesai" class="form-select form-select-sm" disabled>
+                            <option value="">-- Opsional --</option>
+                        </select>
+                    </div>
+                    
+                    <div class="col-md-3 d-flex align-items-end">
+                        <button type="button" id="btnPreviewAyat" class="btn btn-outline-secondary btn-sm w-100">
+                            <i class="fas fa-eye"></i> Preview
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Preview section -->
+                <div id="previewSection" class="mb-4 p-3 rounded" style="background:#FFF3CD; border:1px solid #FFC107; display:none;">
+                    <div class="row">
+                        <div class="col-md-9">
+                            <p class="small fw-semibold mb-2" style="color:#856404;">Teks Firman:</p>
+                            <div id="previewFirman" class="p-2 rounded" style="background:white; font-size:13px; max-height:200px; overflow-y:auto; border:1px solid #FFC107; font-family:monospace;">
+                                <!-- Firman text will be inserted here -->
                             </div>
                         </div>
-                    @endforeach
+                        <div class="col-md-3 d-flex align-items-end">
+                            <button type="button" id="btnAddAyat" class="btn btn-success w-100" disabled>
+                                <i class="fas fa-check"></i> Tambah Ayat
+                            </button>
+                        </div>
+                    </div>
                 </div>
-
-                <button type="button" class="btn btn-outline-primary btn-sm" id="addAyatBtn" style="border-color:#6C5CE7; color:#6C5CE7;">
-                    <i class="fas fa-plus"></i> Tambah Ayat Referensi
-                </button>
+                
+                <!-- List existing ayat -->
+                <div class="mb-4">
+                    <p class="small fw-semibold mb-2">Ayat yang sudah ditambahkan:</p>
+                    <div id="existingAyatList" class="d-flex flex-column gap-2">
+                        <!-- Existing ayats will be displayed here -->
+                    </div>
+                    <p id="emptyAyatMsg" class="text-muted small">Belum ada ayat ditambahkan.</p>
+                </div>
             </div>
         </div>
 
@@ -268,122 +287,288 @@
 @endpush
 
 @push('scripts')
-<script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
-    const kitabUrl = '{{ route("gembala.api.ayat.pasal", ":kitab") }}';
-    const ayatUrl = '{{ route("gembala.api.ayat.ayat", [":kitab", ":pasal"]) }}';
 
-    // No method override needed; routes use POST for save/validate
+    // ============= AYAT REFERENSI FORM =============
+    
+    // Mapping kode kitab → nama lengkap untuk display
+    const kitabMapping = {!! json_encode(config('alkitab.mapping')) !!};
+    
+    const kitabSelect = document.getElementById('newAyatKitab');
+    const pasalSelect = document.getElementById('newAyatPasal');
+    const ayatMulaiSelect = document.getElementById('newAyatMulai');
+    const ayatSelesaiSelect = document.getElementById('newAyatSelesai');
+    const btnPreview = document.getElementById('btnPreviewAyat');
+    const btnAdd = document.getElementById('btnAddAyat');
+    const previewSection = document.getElementById('previewSection');
+    const previewFirman = document.getElementById('previewFirman');
+    const existingList = document.getElementById('existingAyatList');
+    const emptyMsg = document.getElementById('emptyAyatMsg');
 
-    // Load pasal when kitab changes
-    document.addEventListener('change', function(e) {
-        if (e.target.classList.contains('kitab-select')) {
-            const kitab = e.target.value;
-            const rowId = e.target.dataset.rowId;
-            const pasalSelect = document.querySelector(`.pasal-select[data-row-id="${rowId}"]`);
-            const ayatSelect = document.querySelector(`.ayat-select[data-row-id="${rowId}"]`);
+    let previewData = null;  // Store preview result
+    let existingAyats = [];  // Track added ayats to prevent duplicates
 
-            if (!kitab) {
-                pasalSelect.innerHTML = '<option value="">Pilih Pasal</option>';
-                pasalSelect.disabled = true;
-                ayatSelect.innerHTML = '<option value="">Pilih Ayat</option>';
-                ayatSelect.disabled = true;
-                return;
-            }
-
-            axios.get(kitabUrl.replace(':kitab', kitab))
-                .then(response => {
-                    const pasals = response.data;
-                    pasalSelect.innerHTML = '<option value="">Pilih Pasal</option>';
-                    pasals.forEach(pasal => {
-                        const option = document.createElement('option');
-                        option.value = pasal;
-                        option.textContent = pasal;
-                        pasalSelect.appendChild(option);
-                    });
-                    pasalSelect.disabled = false;
-                    ayatSelect.innerHTML = '<option value="">Pilih Ayat</option>';
-                    ayatSelect.disabled = true;
-                });
-        }
-    });
-
-    // Load ayat when pasal changes
-    document.addEventListener('change', function(e) {
-        if (e.target.classList.contains('pasal-select')) {
-            const kitab = document.querySelector(`.kitab-select[data-row-id="${e.target.dataset.rowId}"]`).value;
-            const pasal = e.target.value;
-            const rowId = e.target.dataset.rowId;
-            const ayatSelect = document.querySelector(`.ayat-select[data-row-id="${rowId}"]`);
-
-            if (!pasal) {
-                ayatSelect.innerHTML = '<option value="">Pilih Ayat</option>';
-                ayatSelect.disabled = true;
-                return;
-            }
-
-            axios.get(ayatUrl.replace(':kitab', kitab).replace(':pasal', pasal))
-                .then(response => {
-                    const ayats = response.data;
-                    ayatSelect.innerHTML = '<option value="">Pilih Ayat</option>';
-                    ayats.forEach(ayat => {
-                        const option = document.createElement('option');
-                        option.value = ayat.id_ayat_referensi;
-                        option.textContent = ayat.ayat;
-                        ayatSelect.appendChild(option);
-                    });
-                    ayatSelect.disabled = false;
-                });
-        }
-    });
-
-    // Add new ayat row
-    const addAyatBtn = document.getElementById('addAyatBtn');
-    if (addAyatBtn) {
-        addAyatBtn.addEventListener('click', function() {
-            const container = document.getElementById('ayatContainer');
-            const rowId = 'new-' + Date.now();
-            const html = `
-                <div class="ayat-row" data-row-id="${rowId}">
-                    <div class="row g-2 align-items-center">
-                        <div class="col-md-4">
-                            <select class="form-select form-select-sm kitab-select" data-row-id="${rowId}">
-                                <option value="">Pilih Kitab</option>
-                                @foreach($kitabs as $kitab)
-                                    <option value="{{ $kitab }}">{{ $kitab }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div class="col-md-3">
-                            <select class="form-select form-select-sm pasal-select" data-row-id="${rowId}" disabled>
-                                <option value="">Pilih Pasal</option>
-                            </select>
-                        </div>
-                        <div class="col-md-3">
-                            <select class="form-select form-select-sm ayat-select" name="ayat_referensi[]" data-row-id="${rowId}" disabled>
-                                <option value="">Pilih Ayat</option>
-                            </select>
-                        </div>
-                        <div class="col-md-2 text-end">
-                            <button type="button" class="btn btn-sm btn-outline-danger remove-ayat-btn">
-                                <i class="fas fa-trash-alt"></i>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            `;
-            container.insertAdjacentHTML('beforeend', html);
-        });
+    // Helper: convert kitab code to full name
+    function getKitabName(kitabCode) {
+        return kitabMapping[kitabCode] || kitabCode;
     }
 
-    // Remove ayat row
-    document.addEventListener('click', function(e) {
-        if (e.target.closest('.remove-ayat-btn')) {
-            e.target.closest('.ayat-row').remove();
+    // Load existing ayats when page loads
+    loadExistingAyats();
+
+    // When kitab changes, load pasal list
+    kitabSelect.addEventListener('change', async function() {
+        const kitab = this.value.trim();
+        pasalSelect.innerHTML = '<option value="">-- Pilih Pasal --</option>';
+        ayatMulaiSelect.innerHTML = '<option value="">-- Pilih Ayat --</option>';
+        ayatSelesaiSelect.innerHTML = '<option value="">-- Opsional --</option>';
+        pasalSelect.disabled = true;
+        ayatMulaiSelect.disabled = true;
+        ayatSelesaiSelect.disabled = true;
+
+        if (!kitab) return;
+
+        try {
+            const response = await fetch(`/api/alkitab/pasal?kitab=${kitab}`);
+            const pasals = await response.json();
+
+            if (Array.isArray(pasals) && pasals.length > 0) {
+                pasals.forEach(p => {
+                    const opt = document.createElement('option');
+                    opt.value = p;
+                    opt.textContent = p;
+                    pasalSelect.appendChild(opt);
+                });
+                pasalSelect.disabled = false;
+            }
+        } catch (error) {
+            console.error('Load pasal error:', error);
         }
     });
+
+    // When pasal changes, load ayat list
+    pasalSelect.addEventListener('change', async function() {
+        const kitab = kitabSelect.value.trim();
+        const pasal = this.value.trim();
+
+        ayatMulaiSelect.innerHTML = '<option value="">-- Pilih Ayat --</option>';
+        ayatSelesaiSelect.innerHTML = '<option value="">-- Opsional --</option>';
+        ayatMulaiSelect.disabled = true;
+        ayatSelesaiSelect.disabled = true;
+
+        if (!kitab || !pasal) return;
+
+        try {
+            const response = await fetch(`/api/alkitab/ayat?kitab=${kitab}&pasal=${pasal}`);
+            const ayats = await response.json();
+
+            if (Array.isArray(ayats) && ayats.length > 0) {
+                ayats.forEach(a => {
+                    // Ayat Mulai
+                    const opt1 = document.createElement('option');
+                    opt1.value = a;
+                    opt1.textContent = a;
+                    ayatMulaiSelect.appendChild(opt1);
+
+                    // Ayat Selesai
+                    const opt2 = document.createElement('option');
+                    opt2.value = a;
+                    opt2.textContent = a;
+                    ayatSelesaiSelect.appendChild(opt2);
+                });
+                ayatMulaiSelect.disabled = false;
+                ayatSelesaiSelect.disabled = false;
+            }
+        } catch (error) {
+            console.error('Load ayat error:', error);
+        }
+    });
+
+    btnPreview.addEventListener('click', async function() {
+        const kitab = kitabSelect.value.trim();
+        const pasal = pasalSelect.value.trim();
+        const ayatMulai = parseInt(ayatMulaiSelect.value) || 0;
+        const ayatSelesai = parseInt(ayatSelesaiSelect.value) || ayatMulai;
+
+        if (!kitab || !pasal || !ayatMulai) {
+            alert('Harap lengkapi: Kitab, Pasal, dan Ayat Mulai');
+            return;
+        }
+
+        if (ayatSelesai < ayatMulai) {
+            alert('Ayat Selesai harus >= Ayat Mulai');
+            return;
+        }
+
+        try {
+            const response = await fetch(`/api/alkitab/firman?kitab=${kitab}&pasal=${pasal}&ayat_mulai=${ayatMulai}&ayat_selesai=${ayatSelesai}`);
+            const data = await response.json();
+
+            if (!data.firman) {
+                alert('Ayat tidak ditemukan untuk kitab/pasal/ayat yang dipilih.');
+                return;
+            }
+
+            previewData = {
+                kitab: kitab,
+                pasal: parseInt(pasal),
+                ayat_mulai: ayatMulai,
+                ayat_selesai: ayatSelesai,
+                firman: data.firman,
+                range: data.range,
+            };
+
+            previewFirman.textContent = `[${data.range}]\n\n${data.firman}`;
+            previewSection.style.display = 'block';
+            btnAdd.disabled = false;
+        } catch (error) {
+            console.error('Preview error:', error);
+            alert('Gagal load preview. Silakan periksa konsol untuk detail.');
+        }
+    });
+
+    btnAdd.addEventListener('click', async function() {
+        if (!previewData) return;
+
+        // Check for duplicates
+        const isDuplicate = existingAyats.some(a =>
+            a.kitab === previewData.kitab &&
+            a.pasal === previewData.pasal &&
+            a.ayat_mulai === previewData.ayat_mulai &&
+            a.ayat_selesai === previewData.ayat_selesai
+        );
+
+        if (isDuplicate) {
+            alert('Ayat ini sudah ditambahkan sebelumnya.');
+            return;
+        }
+
+        try {
+            const response = await fetch('{{ route("gembala.khotbah.ayat-range", $khotbah) }}', {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': csrfToken,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(previewData)
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                existingAyats.push(previewData);
+                addAyatToList(previewData);
+                
+                // Clear form
+                kitabSelect.value = '';
+                pasalSelect.value = '';
+                pasalSelect.innerHTML = '<option value="">-- Pilih Pasal --</option>';
+                pasalSelect.disabled = true;
+                ayatMulaiSelect.value = '';
+                ayatMulaiSelect.innerHTML = '<option value="">-- Pilih Ayat --</option>';
+                ayatMulaiSelect.disabled = true;
+                ayatSelesaiSelect.value = '';
+                ayatSelesaiSelect.innerHTML = '<option value="">-- Opsional --</option>';
+                ayatSelesaiSelect.disabled = true;
+                previewSection.style.display = 'none';
+                previewData = null;
+                btnAdd.disabled = true;
+
+                const inserted = result.inserted ?? result.count ?? 0;
+                alert(`Berhasil menambah ${inserted} ayat.`);
+            } else {
+                alert('Gagal menambah ayat: ' + result.message);
+            }
+        } catch (error) {
+            console.error('Add ayat error:', error);
+            alert('Gagal menambah ayat. Silakan periksa konsol.');
+        }
+    });
+
+    function addAyatToList(ayat) {
+        emptyMsg.style.display = 'none';
+
+        const badge = document.createElement('span');
+        badge.className = 'badge bg-info';
+        const kitabName = getKitabName(ayat.kitab);
+        const rangeText = ayat.ayat_selesai > ayat.ayat_mulai ? `${ayat.ayat_mulai}–${ayat.ayat_selesai}` : ayat.ayat_mulai;
+        badge.textContent = `${kitabName} ${ayat.pasal}:${rangeText}`;
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'btn btn-outline-danger btn-sm ms-2';
+        removeBtn.innerHTML = '<i class="fas fa-trash"></i> Hapus';
+        removeBtn.addEventListener('click', async function() {
+            await removeAyat(ayat);
+            existingList.removeChild(badgeContainer);
+            existingAyats = existingAyats.filter(a => !(a.kitab === ayat.kitab && a.pasal === ayat.pasal && a.ayat_mulai === ayat.ayat_mulai && a.ayat_selesai === ayat.ayat_selesai));
+            if (existingAyats.length === 0) {
+                emptyMsg.style.display = 'block';
+            }
+        });
+
+        const badgeContainer = document.createElement('div');
+        badgeContainer.className = 'p-2';
+        badgeContainer.style.display = 'flex';
+        badgeContainer.style.alignItems = 'center';
+        badgeContainer.style.gap = '10px';
+        badgeContainer.appendChild(badge);
+        badgeContainer.appendChild(removeBtn);
+
+        existingList.appendChild(badgeContainer);
+    }
+
+    async function removeAyat(ayat) {
+        // Delete all verses in the range
+        try {
+            for (let i = ayat.ayat_mulai; i <= ayat.ayat_selesai; i++) {
+                await fetch('{{ route("gembala.khotbah.ayat-remove", $khotbah) }}', {
+                    method: 'DELETE',
+                    headers: {
+                        'X-CSRF-TOKEN': csrfToken,
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        kitab: ayat.kitab,
+                        pasal: ayat.pasal,
+                        ayat: i
+                    })
+                });
+            }
+        } catch (error) {
+            console.error('Remove ayat error:', error);
+        }
+    }
+
+    async function loadExistingAyats() {
+        try {
+            const response = await fetch('{{ route("gembala.khotbah.ayat-list", $khotbah) }}');
+            const result = await response.json();
+
+            if (result.success && Array.isArray(result.data) && result.data.length > 0) {
+                // result.data is now an array of ranges:
+                // [
+                //   { kitab: '1Yo', pasal: '2', ayat_mulai: 15, ayat_selesai: 17, ayats: [15, 16, 17] },
+                //   { kitab: '1Yo', pasal: '3', ayat_mulai: 1, ayat_selesai: 1, ayats: [1] }
+                // ]
+                result.data.forEach(range => {
+                    const ayatObj = {
+                        kitab: range.kitab,
+                        pasal: parseInt(range.pasal),
+                        ayat_mulai: parseInt(range.ayat_mulai),
+                        ayat_selesai: parseInt(range.ayat_selesai),
+                        ayats: range.ayats  // Array of individual verse numbers
+                    };
+                    existingAyats.push(ayatObj);
+                    addAyatToList(ayatObj);
+                });
+            }
+        } catch (error) {
+            console.error('Load existing ayats error:', error);
+        }
+    }
 });
 </script>
 @endpush

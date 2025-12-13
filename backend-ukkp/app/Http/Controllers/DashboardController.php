@@ -22,7 +22,20 @@ class DashboardController extends Controller
             $q->where('nama_status', 'baru');
         })->count();
 
-        return view('admin.dashboard', compact('menungguGembala', 'perluRevisi', 'kesaksianBaru'));
+        // Daftar khotbah yang menunggu validasi (belum ada di review gembala)
+        $pendingKhotbah = Khotbah::with('statusKhotbah')
+            ->where('id_status_khotbah', StatusKhotbah::EDIT_ADMIN)
+            ->orderByDesc('tanggal_khotbah')
+            ->limit(10)
+            ->get();
+
+        // Riwayat validasi terbaru dari gembala
+        $riwayatValidasi = \App\Models\RiwayatValidasi::with(['khotbah', 'user'])
+            ->orderByDesc('tanggal_validasi')
+            ->limit(10)
+            ->get();
+
+        return view('admin.dashboard', compact('menungguGembala', 'perluRevisi', 'kesaksianBaru', 'pendingKhotbah', 'riwayatValidasi'));
     }
 
     public function gembala()
@@ -41,8 +54,6 @@ class DashboardController extends Controller
         // Daftar khotbah yang menunggu validasi
         $pendingKhotbah = Khotbah::with('statusKhotbah')
             ->where('id_status_khotbah', StatusKhotbah::EDIT_ADMIN)
-            ->select('khotbahs.*')
-            ->groupBy('khotbahs.id_khotbah')
             ->orderByDesc('tanggal_khotbah')
             ->limit(10)
             ->get();
