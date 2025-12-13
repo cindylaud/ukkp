@@ -1,0 +1,56 @@
+<html>
+<body>
+<h1>Test Ayat Referensi Form</h1>
+<form id="testForm">
+    <select id="newAyatKitab">
+        <option value="">-- Pilih Kitab --</option>
+        <option value="1Yo">1 Yohanes</option>
+        <option value="Mat">Matius</option>
+    </select>
+    <input type="number" id="pasal" placeholder="Pasal" value="2">
+    <input type="number" id="ayat_mulai" placeholder="Ayat Mulai" value="15">
+    <input type="number" id="ayat_selesai" placeholder="Ayat Selesai" value="17">
+    <button type="button" onclick="testSend()">Test Send</button>
+</form>
+
+<div id="output" style="margin-top: 20px; padding: 10px; border: 1px solid #ccc;">
+</div>
+
+<script>
+function testSend() {
+    const kitab = document.getElementById('newAyatKitab').value;
+    const pasal = document.getElementById('pasal').value;
+    const ayat_mulai = document.getElementById('ayat_mulai').value;
+    const ayat_selesai = document.getElementById('ayat_selesai').value;
+    
+    const data = {
+        kitab: kitab,
+        pasal: parseInt(pasal),
+        ayat_mulai: parseInt(ayat_mulai),
+        ayat_selesai: parseInt(ayat_selesai),
+        firman: "Test firman",
+        range: `${pasal}:${ayat_mulai}-${ayat_selesai}`
+    };
+    
+    document.getElementById('output').innerHTML = '<pre>' + JSON.stringify(data, null, 2) + '</pre>';
+    
+    // Test actual send
+    fetch('http://localhost:8000/admin/khotbah/1/ayat-range', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': 'test'
+        },
+        body: JSON.stringify(data)
+    })
+    .then(r => r.json())
+    .then(d => {
+        document.getElementById('output').innerHTML += '<pre><strong>Response:</strong>\n' + JSON.stringify(d, null, 2) + '</pre>';
+    })
+    .catch(e => {
+        document.getElementById('output').innerHTML += '<pre><strong>Error:</strong>\n' + e.message + '</pre>';
+    });
+}
+</script>
+</body>
+</html>

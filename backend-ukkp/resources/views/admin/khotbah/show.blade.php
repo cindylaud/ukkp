@@ -97,12 +97,50 @@
                         <th>Ayat Referensi:</th>
                         <td>
                             @if($khotbah->ayatReferensis->count() > 0)
+                                @php
+                                // Group consecutive verses by kitab and pasal
+                                $groupedAyats = [];
+                                foreach($khotbah->ayatReferensis->sortBy(['kitab', 'pasal', 'ayat']) as $ayat) {
+                                    $key = $ayat->kitab . '|' . $ayat->pasal;
+                                    if (!isset($groupedAyats[$key])) {
+                                        $groupedAyats[$key] = [
+                                            'kitab' => $ayat->kitab,
+                                            'pasal' => $ayat->pasal,
+                                            'ayats' => []
+                                        ];
+                                    }
+                                    $groupedAyats[$key]['ayats'][] = (int)$ayat->ayat;
+                                }
+
+                                // Convert to consecutive ranges
+                                $ranges = [];
+                                foreach($groupedAyats as $group) {
+                                    sort($group['ayats']);
+                                    $ayatRanges = [];
+                                    $start = $group['ayats'][0];
+                                    $end = $start;
+                                    
+                                    for($i = 1; $i < count($group['ayats']); $i++) {
+                                        if($group['ayats'][$i] == $end + 1) {
+                                            $end = $group['ayats'][$i];
+                                        } else {
+                                            $ayatRanges[] = $start == $end ? $start : "{$start}–{$end}";
+                                            $start = $group['ayats'][$i];
+                                            $end = $start;
+                                        }
+                                    }
+                                    $ayatRanges[] = $start == $end ? $start : "{$start}–{$end}";
+
+                                    $kitabName = $kitabMapping[$group['kitab']] ?? $group['kitab'];
+                                    $ranges[] = "{$kitabName} {$group['pasal']}:" . implode(', ', $ayatRanges);
+                                }
+                                @endphp
                                 <ul class="list-unstyled mb-0">
-                                    @foreach($khotbah->ayatReferensis->take(3) as $ayat)
-                                        <li><small>{{ $ayat->kitab }} {{ $ayat->pasal }}:{{ $ayat->ayat }}</small></li>
+                                    @foreach(array_slice($ranges, 0, 3) as $range)
+                                        <li><small>{{ $range }}</small></li>
                                     @endforeach
-                                    @if($khotbah->ayatReferensis->count() > 3)
-                                        <li><small class="text-muted">+{{ $khotbah->ayatReferensis->count() - 3 }} lainnya</small></li>
+                                    @if(count($ranges) > 3)
+                                        <li><small class="text-muted">+{{ count($ranges) - 3 }} lainnya</small></li>
                                     @endif
                                 </ul>
                             @else
@@ -125,8 +163,9 @@
     <div class="card-body">
         <div class="row">
             <div class="col-md-6">
-                <p><strong>Validator:</strong> {{ $latestValidasi->user->nama_lengkap ?? 'N/A' }}</p>
-                <p><strong>Tanggal:</strong> {{ \Carbon\Carbon::parse($latestValidasi->tanggal_validasi)->format('d F Y H:i') }}</p>
+                <p><strong>Validator:</strong> {{ $latestValidasi->user->nama ?? 'N/A' }}</p>
+                <p><strong>Tanggal:</strong> {{ \Carbon\Carbon::parse($latestValidasi->tanggal_validasi)->format('d F Y') }}</p>
+                <p><strong>Waktu:</strong> {{ \Carbon\Carbon::parse($latestValidasi->tanggal_validasi)->format('H:i') }}</p>
             </div>
             <div class="col-md-6">
                 <p><strong>Catatan:</strong></p>

@@ -114,6 +114,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
         // API endpoints for ayat referensi
         Route::get('api/ayat/pasal/{kitab}', [AdminKhotbahController::class, 'getPasal'])->name('api.ayat.pasal');
         Route::get('api/ayat/ayat/{kitab}/{pasal}', [AdminKhotbahController::class, 'getAyat'])->name('api.ayat.ayat');
+        // Ayat range management (AJAX)
+        Route::post('khotbah/{khotbah}/ayat-range', [AdminKhotbahController::class, 'addAyatRange'])->name('khotbah.ayat-range');
+        Route::delete('khotbah/{khotbah}/ayat', [AdminKhotbahController::class, 'removeAyat'])->name('khotbah.ayat-remove');
+        Route::get('khotbah/{khotbah}/ayat-list', [AdminKhotbahController::class, 'getAyatList'])->name('khotbah.ayat-list');
         
         // Admin Kesaksian Management
         Route::resource('kesaksian', AdminKesaksianController::class);
@@ -137,9 +141,21 @@ Route::middleware(['auth', 'roles:gembala'])->prefix('gembala')->name('gembala.'
     // API untuk ayat referensi (used by both ValidationController and KhotbahController)
     Route::get('/api/ayat/pasal/{kitab}', [\App\Http\Controllers\Gembala\KhotbahController::class, 'getPasal'])->name('api.ayat.pasal');
     Route::get('/api/ayat/ayat/{kitab}/{pasal}', [\App\Http\Controllers\Gembala\KhotbahController::class, 'getAyat'])->name('api.ayat.ayat');
+    
+    // Ayat range management (AJAX)
+    Route::post('/khotbah/{khotbah}/ayat-range', [\App\Http\Controllers\Gembala\KhotbahController::class, 'addAyatRange'])->name('khotbah.ayat-range');
+    Route::delete('/khotbah/{khotbah}/ayat', [\App\Http\Controllers\Gembala\KhotbahController::class, 'removeAyat'])->name('khotbah.ayat-remove');
+    Route::get('/khotbah/{khotbah}/ayat-list', [\App\Http\Controllers\Gembala\KhotbahController::class, 'getAyatList'])->name('khotbah.ayat-list');
 });
 
 // Jemaat Routes
 Route::middleware(['auth', 'roles:jemaat,admin,gembala'])->group(function () {
     Route::get('/jemaat/dashboard', [DashboardController::class, 'jemaat'])->name('jemaat.dashboard');
+});
+
+// API Routes (Alkitab data - public access)
+Route::prefix('api/alkitab')->group(function () {
+    Route::get('/pasal', [\App\Http\Controllers\Api\AlkitabController::class, 'getPasal']);
+    Route::get('/ayat', [\App\Http\Controllers\Api\AlkitabController::class, 'getAyat']);
+    Route::get('/firman', [\App\Http\Controllers\Api\AlkitabController::class, 'getFirman']);
 });

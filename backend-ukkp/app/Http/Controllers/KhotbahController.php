@@ -126,8 +126,11 @@ class KhotbahController extends Controller
      */
     public function index(Request $request)
     {
-        // Query dasar
-        $query = Khotbah::with(['user', 'status', 'topiks', 'ayatReferensis']);
+        // Query dasar - HANYA tampilkan khotbah yang sudah dipublish (status = 5)
+        $query = Khotbah::with(['user', 'status', 'topiks', 'ayatReferensis'])
+            ->whereHas('statusKhotbah', function($q) {
+                $q->where('nama_status', 'Dipublish');
+            });
 
         // Filter berdasarkan topik
         if ($request->has('topik')) {

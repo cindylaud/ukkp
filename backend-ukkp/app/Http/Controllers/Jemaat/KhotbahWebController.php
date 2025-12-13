@@ -11,9 +11,10 @@ class KhotbahWebController extends Controller
 {
     public function index(Request $request)
     {
+        // Hanya tampilkan khotbah yang sudah dipublish (status = 5)
         $query = Khotbah::with(['topiks', 'ayatReferensis', 'statusKhotbah'])
             ->whereHas('statusKhotbah', function($q) {
-                $q->where('nama_status', 'Dipublikasikan');
+                $q->where('nama_status', 'Dipublish');
             });
 
         if ($request->filled('topik')) {

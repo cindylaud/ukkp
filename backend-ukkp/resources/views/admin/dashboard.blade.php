@@ -118,9 +118,89 @@
   </div>
 </div>
 
-<!-- Activity Overview -->
-<div class="card">
+<!-- Khotbah Menunggu Validasi Gembala -->
+@if(isset($pendingKhotbah) && $pendingKhotbah->count() > 0)
+<div class="card mb-4">
   <div class="card-header d-flex justify-content-between align-items-center">
+    <h5 class="mb-0">Khotbah Menunggu Validasi Gembala</h5>
+    <a href="{{ route('admin.khotbah.index') }}" class="btn btn-outline-primary btn-sm">Lihat Semua</a>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Judul Khotbah</th>
+            <th>Pengkhotbah</th>
+            <th>Tanggal</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          @foreach($pendingKhotbah as $khotbah)
+          <tr>
+            <td>
+              <a href="{{ route('admin.khotbah.show', $khotbah) }}" class="text-decoration-none">
+                {{ Str::limit($khotbah->judul, 50) }}
+              </a>
+            </td>
+            <td>{{ $khotbah->nama_pengkhotbah }}</td>
+            <td>{{ \Carbon\Carbon::parse($khotbah->tanggal_khotbah)->format('d M Y') }}</td>
+            <td><span class="badge bg-warning">{{ $khotbah->statusKhotbah->nama_status }}</span></td>
+          </tr>
+          @endforeach
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+@endif
+
+<!-- Riwayat Validasi Gembala Terbaru -->
+@if(isset($riwayatValidasi) && $riwayatValidasi->count() > 0)
+<div class="card mb-4">
+  <div class="card-header">
+    <h5 class="mb-0">Riwayat Validasi Gembala Terbaru</h5>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Khotbah</th>
+            <th>Validator</th>
+            <th>Tanggal</th>
+            <th>Waktu</th>
+            <th>Catatan</th>
+          </tr>
+        </thead>
+        <tbody>
+          @foreach($riwayatValidasi as $validasi)
+          <tr>
+            <td>
+              <a href="{{ route('admin.khotbah.show', $validasi->khotbah) }}" class="text-decoration-none">
+                {{ Str::limit($validasi->khotbah->judul, 40) }}
+              </a>
+            </td>
+            <td>{{ $validasi->user->nama ?? 'N/A' }}</td>
+            <td>{{ \Carbon\Carbon::parse($validasi->tanggal_validasi)->format('d M Y') }}</td>
+            <td>{{ \Carbon\Carbon::parse($validasi->tanggal_validasi)->format('H:i') }}</td>
+            <td>
+              @if($validasi->catatan)
+                {{ Str::limit($validasi->catatan, 50) }}
+              @else
+                <span class="text-muted">-</span>
+              @endif
+            </td>
+          </tr>
+          @endforeach
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+@endif
+
     <h5 class="mb-0">Aktivitas Terbaru</h5>
     <a href="#" class="btn btn-outline-primary btn-sm">Lihat Semua</a>
   </div>
