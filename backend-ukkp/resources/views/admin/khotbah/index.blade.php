@@ -85,7 +85,6 @@
                             <th>Tanggal</th>
                             <th>Topik</th>
                             <th>Status</th>
-                            <th>Estimasi</th>
                             <th>Aksi</th>
                         </tr>
                     </thead>
@@ -96,10 +95,10 @@
                                 $statusNama = $khotbah->statusKhotbah->nama_status ?? 'Draft';
                                 $statusBadge = match($statusNama) {
                                     'Draft' => 'secondary',
-                                    'Menunggu Gembala' => 'warning',
-                                    'Revisi' => 'danger',
-                                    'Disetujui' => 'info',
-                                    'Dipublikasikan' => 'success',
+                                    'Edit Admin' => 'warning',
+                                    'Revisi Gembala' => 'info',
+                                    'Siap Publish' => 'success',
+                                    'Dipublish' => 'primary',
                                     default => 'secondary'
                                 };
                                 $topikCount = $khotbah->topiks_count ?? $khotbah->topiks->count();
@@ -146,43 +145,12 @@
                                     @endif
                                 </td>
                                 <td>
-                                    @if($khotbah->estimasi)
-                                        {{ $khotbah->estimasi }} menit
-                                    @else
-                                        <span class="text-muted">-</span>
-                                    @endif
-                                </td>
-                                <td>
                                     <div class="btn-group" role="group">
                                         <a href="{{ route('admin.khotbah.show', $khotbah) }}" class="btn btn-sm btn-info" title="Lihat Detail">
                                             <i class="fas fa-eye"></i>
                                         </a>
                                         
-                                        @if($statusNama == 'Draft')
-                                            <a href="{{ route('admin.khotbah.process', $khotbah) }}" class="btn btn-sm btn-warning" title="Proses STT">
-                                                <i class="fas fa-cog"></i>
-                                            </a>
-                                        @endif
-                                        
-                                        @if($statusNama == 'Revisi')
-                                            <form action="{{ route('admin.khotbah.accept-revision', $khotbah) }}" method="POST" style="display: inline;">
-                                                @csrf
-                                                <button type="submit" class="btn btn-sm btn-success" title="Terima Revisi" onclick="return confirm('Terima revisi dari gembala?')">
-                                                    <i class="fas fa-check"></i>
-                                                </button>
-                                            </form>
-                                        @endif
-                                        
-                                        @if(in_array($statusNama, ['Disetujui', 'Revisi']))
-                                            <form action="{{ route('admin.khotbah.publish', $khotbah) }}" method="POST" style="display: inline;">
-                                                @csrf
-                                                <button type="submit" class="btn btn-sm btn-primary" title="Publikasikan" onclick="return confirm('Publikasikan khotbah ini?')">
-                                                    <i class="fas fa-upload"></i>
-                                                </button>
-                                            </form>
-                                        @endif
-                                        
-                                        <a href="{{ route('admin.khotbah.edit', $khotbah) }}" class="btn btn-sm btn-secondary" title="Edit">
+                                        <a href="{{ route('admin.khotbah.edit', $khotbah) }}" class="btn btn-sm btn-warning" title="Edit">
                                             <i class="fas fa-edit"></i>
                                         </a>
                                         

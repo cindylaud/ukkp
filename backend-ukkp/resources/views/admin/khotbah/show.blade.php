@@ -46,10 +46,10 @@
                             @php
                                 $statusBadge = match($khotbah->statusKhotbah->nama_status) {
                                     'Draft' => 'secondary',
-                                    'Menunggu Gembala' => 'warning',
-                                    'Revisi' => 'danger',
-                                    'Disetujui' => 'info',
-                                    'Dipublikasikan' => 'success',
+                                    'Edit Admin' => 'warning',
+                                    'Revisi Gembala' => 'info',
+                                    'Siap Publish' => 'success',
+                                    'Dipublish' => 'primary',
                                     default => 'secondary'
                                 };
                             @endphp
@@ -261,19 +261,19 @@
 
 <!-- Actions -->
 <div class="d-flex justify-content-end gap-2">
-    @if($khotbah->statusKhotbah->nama_status == 'Revisi')
-        <form action="{{ route('admin.khotbah.accept-revision', $khotbah) }}" method="POST" onsubmit="return confirm('Terima revisi dari gembala dan hitung estimasi durasi?')">
+    @if($khotbah->id_status_khotbah == \App\Models\StatusKhotbah::REVISI_GEMBALA)
+        <form action="{{ route('admin.khotbah.accept-revision', $khotbah) }}" method="POST" onsubmit="return confirm('Terima revisi dari gembala dan ubah status menjadi Siap Publikasi?')">
             @csrf
             <button type="submit" class="btn btn-success btn-lg">
-                <i class="fas fa-check-circle"></i> Terima Revisi & Hitung Estimasi
+                <i class="fas fa-check-circle"></i> Setujui & Siapkan Publikasi
             </button>
         </form>
     @endif
     
-    @if(in_array($khotbah->statusKhotbah->nama_status, ['Disetujui', 'Revisi']) && $khotbah->estimasi)
-        <form action="{{ route('admin.khotbah.publish', $khotbah) }}" method="POST" onsubmit="return confirm('Publikasikan khotbah ini untuk jemaat?')">
+    @if($khotbah->id_status_khotbah == \App\Models\StatusKhotbah::SIAP_PUBLISH)
+        <form id="formPublish" action="{{ route('admin.khotbah.publish', $khotbah) }}" method="POST">
             @csrf
-            <button type="submit" class="btn btn-primary btn-lg">
+            <button type="button" id="btnPublikasikan" class="btn btn-primary btn-lg">
                 <i class="fas fa-cloud-upload-alt"></i> Publikasikan
             </button>
         </form>
@@ -282,6 +282,37 @@
     <a href="{{ route('admin.khotbah.edit', $khotbah) }}" class="btn btn-warning btn-lg">
         <i class="fas fa-edit"></i> Edit
     </a>
+</div>
+
+<!-- Modal Konfirmasi Publikasi -->
+<div class="modal fade" id="modalPublishConfirm" tabindex="-1" aria-labelledby="modalPublishLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="modalPublishLabel">
+                    <i class="fas fa-cloud-upload-alt"></i> Publikasikan Khotbah
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="text-center mb-3">
+                    <i class="fas fa-exclamation-circle text-warning" style="font-size: 48px;"></i>
+                </div>
+                <p class="mb-2"><strong>Apakah Anda yakin ingin mempublikasikan khotbah ini untuk jemaat?</strong></p>
+                <p class="text-muted small mb-0">
+                    Setelah dipublikasikan, khotbah akan dapat diakses oleh jemaat dan status akan berubah menjadi <strong>Dipublish</strong>.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times"></i> Batal
+                </button>
+                <button type="button" id="btnConfirmPublish" class="btn btn-primary">
+                    <i class="fas fa-check"></i> Ya, Publikasikan
+                </button>
+            </div>
+        </div>
+    </div>
 </div>
 
 @endsection
@@ -353,6 +384,22 @@
 
 @push('scripts')
 <script>
+    // Fallback load Bootstrap jika bundle Vite belum ter-load (misal npm dev/build belum jalan)
+    (function loadBootstrapFallback() {
+        if (typeof window.bootstrap === 'undefined') {
+            console.warn('Bootstrap tidak terdeteksi, memuat dari CDN...');
+            const cdnCss = document.createElement('link');
+            cdnCss.rel = 'stylesheet';
+            cdnCss.href = 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css';
+            document.head.appendChild(cdnCss);
+
+            const cdnJs = document.createElement('script');
+            cdnJs.src = 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js';
+            cdnJs.onload = () => console.log('Bootstrap CDN loaded');
+            document.head.appendChild(cdnJs);
+        }
+    })();
+
     const khotbahId = {{ $khotbah->id_khotbah }};
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
 
@@ -465,5 +512,45 @@
         progressBar.setAttribute('aria-valuenow', Math.round(value));
         progressText.textContent = text;
     }
+
+    // Publikasi Modal Handler
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('DOM loaded, mencari elemen publikasi...');
+        const btnPublikasikan = document.getElementById('btnPublikasikan');
+        const btnConfirmPublish = document.getElementById('btnConfirmPublish');
+        const formPublish = document.getElementById('formPublish');
+        const modalElement = document.getElementById('modalPublishConfirm');
+        
+        console.log('btnPublikasikan:', btnPublikasikan);
+        console.log('btnConfirmPublish:', btnConfirmPublish);
+        console.log('formPublish:', formPublish);
+        console.log('modalElement:', modalElement);
+        console.log('Bootstrap available:', typeof bootstrap !== 'undefined');
+        
+        if (btnPublikasikan) {
+            btnPublikasikan.addEventListener('click', function(e) {
+                e.preventDefault();
+                console.log('Tombol publikasikan diklik');
+                if (typeof bootstrap !== 'undefined' && modalElement) {
+                    console.log('Membuka modal...');
+                    const modal = new bootstrap.Modal(modalElement);
+                modal.show();
+                } else {
+                    console.error('Bootstrap atau modal element tidak ditemukan!');
+                    alert('Error: Bootstrap tidak loaded atau modal tidak ditemukan. Silakan refresh halaman.');
+                }
+            });
+        }
+        
+        if (btnConfirmPublish) {
+            btnConfirmPublish.addEventListener('click', function(e) {
+                e.preventDefault();
+                console.log('Konfirmasi publikasi');
+                if (formPublish) {
+                    formPublish.submit();
+                }
+            });
+        }
+    });
 </script>
 @endpush

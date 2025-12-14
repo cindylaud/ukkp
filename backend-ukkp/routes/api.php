@@ -6,6 +6,7 @@ use App\Http\Controllers\KhotbahController;
 use App\Http\Controllers\KesaksianController;
 use App\Http\Controllers\RiwayatValidasiController;
 use App\Http\Controllers\ProcessController;
+use App\Http\Controllers\Api\AlkitabController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -17,6 +18,12 @@ use Illuminate\Support\Facades\Route;
 // Public routes (tanpa auth)
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
+
+// Alkitab API (public - untuk dropdown ayat referensi)
+Route::get('/alkitab/kitab', [AlkitabController::class, 'getKitab']);
+Route::get('/alkitab/pasal', [AlkitabController::class, 'getPasal']);
+Route::get('/alkitab/ayat', [AlkitabController::class, 'getAyat']);
+Route::get('/alkitab/firman', [AlkitabController::class, 'getFirman']);
 
 // Public status endpoint untuk polling dari admin Blade (tidak perlu Sanctum token)
 Route::get('/khotbah/{id}/status', [KhotbahController::class, 'getSummaryStatus']);

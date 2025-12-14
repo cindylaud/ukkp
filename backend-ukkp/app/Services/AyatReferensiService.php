@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\AyatReferensi;
-use App\Models\Kitab;
 use App\Models\Khotbah;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -21,7 +20,7 @@ class AyatReferensiService
      * @param int $ayat_selesai (optional, default = ayat_mulai)
      * @return array ['success' => bool, 'message' => string, 'count' => int]
      */
-    public static function addRange(Khotbah $khotbah, string $kitab, int $pasal, int $ayat_mulai, int $ayat_selesai = null)
+    public static function addRange(Khotbah $khotbah, string $kitab, int $pasal, int $ayat_mulai, ?int $ayat_selesai = null)
     {
         try {
             // Default selesai = mulai
@@ -29,28 +28,8 @@ class AyatReferensiService
                 $ayat_selesai = $ayat_mulai;
             }
 
-            // Normalisasi kitab: terima kode (1Yo) atau nama lengkap (1 Yohanes)
-            $kitabCode = $kitab;
-            $kitabRecord = \App\Models\Kitab::where('nama', $kitabCode)->first();
-            if (!$kitabRecord) {
-                // Coba cocokan berdasarkan nama_lengkap (aksesori)
-                $kitabRecord = \App\Models\Kitab::all()->first(function ($k) use ($kitab) {
-                    return strcasecmp($k->nama_lengkap, $kitab) === 0;
-                });
-                if ($kitabRecord) {
-                    $kitabCode = $kitabRecord->nama;
-                }
-            }
-
-            if (!$kitabRecord) {
-                \Log::error("AyatReferensi: Kitab '{$kitab}' tidak ditemukan");
-                return [
-                    'success' => false,
-                    'message' => "Kitab '{$kitab}' tidak ditemukan di database.",
-                    'count' => 0,
-                    'inserted' => 0,
-                ];
-            }
+            // kitab bisa dalam format kode (Mat) atau dengan nomor (1Yo)
+            // ayat_referensis sudah memiliki data lengkap, langsung query saja
 
             $saved = 0;
             $duplicates = 0;
@@ -59,8 +38,8 @@ class AyatReferensiService
 
             for ($ayat = $ayat_mulai; $ayat <= $ayat_selesai; $ayat++) {
                 try {
-                    // Cari ayat di tabel ayat_referensis dengan pasal sebagai string
-                    $ayatRef = AyatReferensi::where('kitab', $kitabCode)
+                    // Query langsung ke ayat_referensis dengan kitab/pasal/ayat
+                    $ayatRef = AyatReferensi::where('kitab', $kitab)
                         ->where('pasal', (string) $pasal)
                         ->where('ayat', (string) $ayat)
                         ->first();
@@ -106,7 +85,7 @@ class AyatReferensiService
             // Guard: jika tidak ada ayat yang berhasil diproses, beri pesan jelas
             if ($saved === 0) {
                 $rangeLabel = $ayat_mulai === $ayat_selesai ? (string) $ayat_mulai : ($ayat_mulai . '–' . $ayat_selesai);
-                $message = "Ayat tidak ditemukan untuk {$kitabCode} {$pasal}:{$rangeLabel}";
+                $message = "Ayat tidak ditemukan untuk {$kitab} {$pasal}:{$rangeLabel}";
                 if ($notFound > 0) {
                     $message .= " ({$notFound} tidak ditemukan)";
                 }

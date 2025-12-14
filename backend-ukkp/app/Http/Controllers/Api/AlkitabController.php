@@ -9,6 +9,21 @@ use App\Http\Controllers\Controller;
 class AlkitabController extends Controller
 {
     /**
+     * GET /api/alkitab/kitab
+     * Return daftar kitab unik dari ayat_referensis
+     */
+    public function getKitab()
+    {
+        $kitabs = AyatReferensi::select('kitab')
+            ->distinct()
+            ->orderBy('kitab')
+            ->pluck('kitab')
+            ->toArray();
+
+        return response()->json($kitabs);
+    }
+
+    /**
      * GET /api/alkitab/pasal?kitab=Mat
      * Return daftar pasal untuk kitab tertentu
      */
