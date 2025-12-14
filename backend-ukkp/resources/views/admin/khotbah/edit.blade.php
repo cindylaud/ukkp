@@ -75,10 +75,11 @@
                     @error('durasi')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
 
-                <div class="col-md-12">
-                    <div class="p-3 rounded" style="background:#F8F9FA; border:1px solid #e5e5e5;">
-                        <span class="badge rounded-pill ms-0" style="background:#4ECDC433; color:#0d6d63;">
-                            Status: {{ $khotbah->statusKhotbah->nama_status ?? 'Draft' }}
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold" style="color:#2D3436;">Status</label>
+                    <div class="p-2 rounded" style="background:#F8F9FA; border:1px solid #e5e5e5; height:38px; display:flex; align-items:center;">
+                        <span class="badge rounded-pill" style="background:#4ECDC433; color:#0d6d63;">
+                            {{ $khotbah->statusKhotbah->nama_status ?? 'Draft' }}
                         </span>
                     </div>
                 </div>
@@ -148,8 +149,8 @@
                     <label class="form-label small fw-semibold">Kitab</label>
                     <select id="newAyatKitab" class="form-select form-select-sm">
                         <option value="">-- Pilih Kitab --</option>
-                        @foreach($kitabs as $kitab)
-                            <option value="{{ $kitab->nama }}">{{ $kitab->nama_lengkap }}</option>
+                        @foreach($daftarKitab as $k)
+                            <option value="{{ $k['code'] }}">{{ $k['name'] }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -202,8 +203,8 @@
             <!-- List existing ayat -->
             <div class="mb-4">
                 <p class="small fw-semibold mb-2">Ayat yang sudah ditambahkan:</p>
-                <div id="existingAyatList" class="d-flex flex-column gap-2">
-                    <!-- Existing ayats will be displayed here -->
+                <div id="existingAyatList">
+                    <!-- Grouped ayat badges will be displayed here -->
                 </div>
                 <p id="emptyAyatMsg" class="text-muted small">Belum ada ayat ditambahkan.</p>
             </div>
@@ -216,9 +217,15 @@
             <button type="submit" class="btn text-white px-4" style="background-color:#FF6B9D;">
                 <i class="fas fa-save"></i> Simpan Perubahan
             </button>
-            <button type="button" id="btnKirimGembala" class="btn btn-primary px-4">
-                <i class="fas fa-paper-plane"></i> Kirim ke Gembala
-            </button>
+            @if($khotbah->id_status_khotbah != \App\Models\StatusKhotbah::REVISI_GEMBALA)
+                <button type="button" id="btnKirimGembala" class="btn btn-primary px-4">
+                    <i class="fas fa-paper-plane"></i> Kirim ke Gembala
+                </button>
+            @else
+                <button type="button" class="btn btn-secondary px-4" disabled title="Khotbah sudah divalidasi gembala. Gunakan halaman Detail untuk menyetujui.">
+                    <i class="fas fa-check-circle"></i> Sudah Divalidasi Gembala
+                </button>
+            @endif
         </div>
     </div>
 </form>
@@ -232,6 +239,54 @@
     .form-check-input:checked { background-color: #FFD93D; border-color: #FFD93D; }
     .form-check-input:focus { box-shadow: 0 0 0 0.2rem rgba(255, 217, 61, 0.35); }
     .ayat-row { border: 1px solid #F1F2F6; border-radius: 8px; padding: 12px; background: #F8F9FA; }
+    
+    /* Ayat badge styles */
+    .ayat-badge {
+        position: relative;
+        background-color: #D1ECF1;
+        color: #0C5460;
+        padding: 6px 30px 6px 12px;
+        border-radius: 20px;
+        font-size: 13px;
+        display: inline-block;
+        margin: 4px;
+        transition: all 0.2s;
+    }
+    .ayat-badge:hover {
+        background-color: #BEE5EB;
+        transform: translateY(-1px);
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .ayat-badge .btn-close {
+        position: absolute;
+        right: 8px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 10px;
+        opacity: 0.5;
+        padding: 0;
+        width: 14px;
+        height: 14px;
+    }
+    .ayat-badge .btn-close:hover {
+        opacity: 1;
+    }
+    .kitab-group {
+        margin-bottom: 16px;
+        padding: 12px;
+        background: #F8F9FA;
+        border-radius: 8px;
+        border-left: 4px solid #6C5CE7;
+    }
+    .kitab-title {
+        font-weight: 600;
+        color: #2D3436;
+        margin-bottom: 8px;
+        font-size: 14px;
+    }
+    .kitab-title::before {
+        content: "📖 ";
+    }
 </style>
 @endpush
 
@@ -275,8 +330,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // ============= AYAT REFERENSI FORM =============
     
-    // Mapping kode kitab → nama lengkap untuk display
+    // Mapping kode kitab → nama lengkap (untuk render ulang list existing)
     const kitabMapping = {!! json_encode(config('alkitab.mapping')) !!};
+    // Daftar kitab dari server (opsi dropdown sudah nama lengkap)
+    const daftarKitab = {!! json_encode($daftarKitab ?? []) !!};
     
     const kitabSelect = document.getElementById('newAyatKitab');
     const pasalSelect = document.getElementById('newAyatPasal');
@@ -292,7 +349,7 @@ document.addEventListener('DOMContentLoaded', function () {
     let previewData = null;  // Store preview result
     let existingAyats = [];  // Track added ayats to prevent duplicates
 
-    // Helper: convert kitab code to full name
+    // Helper: convert code to full name for display
     function getKitabName(kitabCode) {
         return kitabMapping[kitabCode] || kitabCode;
     }
@@ -459,7 +516,18 @@ document.addEventListener('DOMContentLoaded', function () {
                 btnAdd.disabled = true;
 
                 const inserted = result.inserted ?? result.count ?? 0;
-                alert(`Berhasil menambah ${inserted} ayat.`);
+                // Use SweetAlert2 if available, otherwise fallback to alert
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Berhasil!',
+                        text: `Berhasil menambah ${inserted} ayat referensi.`,
+                        timer: 2000,
+                        showConfirmButton: false
+                    });
+                } else {
+                    alert(`Berhasil menambah ${inserted} ayat referensi.`);
+                }
             } else {
                 alert('Gagal menambah ayat: ' + result.message);
             }
@@ -471,56 +539,124 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function addAyatToList(ayat) {
         emptyMsg.style.display = 'none';
-
+        
+        // Check if we already have group for this kitab
+        const kitabName = ayat.label ? ayat.label.split(' ')[0] + ' ' + ayat.label.split(' ')[1] : getKitabName(ayat.kitab);
+        const simpleKitabName = getKitabName(ayat.kitab);
+        let kitabGroup = document.querySelector(`[data-kitab="${ayat.kitab}"]`);
+        
+        if (!kitabGroup) {
+            // Create new kitab group
+            kitabGroup = document.createElement('div');
+            kitabGroup.className = 'kitab-group';
+            kitabGroup.setAttribute('data-kitab', ayat.kitab);
+            
+            const title = document.createElement('div');
+            title.className = 'kitab-title';
+            title.textContent = simpleKitabName;
+            
+            const badgesContainer = document.createElement('div');
+            badgesContainer.className = 'd-flex flex-wrap';
+            badgesContainer.setAttribute('data-badges-container', ayat.kitab);
+            
+            kitabGroup.appendChild(title);
+            kitabGroup.appendChild(badgesContainer);
+            existingList.appendChild(kitabGroup);
+        }
+        
+        // Add badge to group
+        const badgesContainer = kitabGroup.querySelector('[data-badges-container]');
         const badge = document.createElement('span');
-        badge.className = 'badge bg-info';
-        const kitabName = getKitabName(ayat.kitab);
-        const rangeText = ayat.ayat_selesai > ayat.ayat_mulai ? `${ayat.ayat_mulai}–${ayat.ayat_selesai}` : ayat.ayat_mulai;
-        badge.textContent = `${kitabName} ${ayat.pasal}:${rangeText}`;
+        badge.className = 'ayat-badge';
+        
+        // Extract pasal:ayat from label or build it
+        let ayatText = '';
+        if (ayat.label) {
+            // Extract "2:15–17" from "1 Yohanes 2:15–17"
+            const parts = ayat.label.split(' ');
+            ayatText = parts[parts.length - 1];
+        } else {
+            ayatText = `${ayat.pasal}:${ayat.ayat_selesai > ayat.ayat_mulai ? ayat.ayat_mulai + '–' + ayat.ayat_selesai : ayat.ayat_mulai}`;
+        }
+        badge.textContent = ayatText;
+        
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'btn-close';
+        closeBtn.setAttribute('aria-label', 'Hapus');
+        closeBtn.addEventListener('click', async function(e) {
+            e.stopPropagation();
+            const fullLabel = ayat.label || `${simpleKitabName} ${ayatText}`;
+            const confirmed = await confirmDelete(fullLabel);
+            if (!confirmed) return;
 
-        const removeBtn = document.createElement('button');
-        removeBtn.type = 'button';
-        removeBtn.className = 'btn btn-outline-danger btn-sm ms-2';
-        removeBtn.innerHTML = '<i class="fas fa-trash"></i> Hapus';
-        removeBtn.addEventListener('click', async function() {
-            await removeAyat(ayat);
-            existingList.removeChild(badgeContainer);
-            existingAyats = existingAyats.filter(a => !(a.kitab === ayat.kitab && a.pasal === ayat.pasal && a.ayat_mulai === ayat.ayat_mulai && a.ayat_selesai === ayat.ayat_selesai));
-            if (existingAyats.length === 0) {
-                emptyMsg.style.display = 'block';
+            const ok = await removeAyat(ayat);
+            if (ok) {
+                badge.remove();
+                existingAyats = existingAyats.filter(a => !(a.kitab === ayat.kitab && a.pasal === ayat.pasal && a.ayat_mulai === ayat.ayat_mulai && a.ayat_selesai === ayat.ayat_selesai));
+                
+                // Remove kitab group if no more badges
+                if (badgesContainer.children.length === 0) {
+                    kitabGroup.remove();
+                }
+                
+                if (existingAyats.length === 0) {
+                    emptyMsg.style.display = 'block';
+                }
             }
         });
+        
+        badge.appendChild(closeBtn);
+        badgesContainer.appendChild(badge);
+    }
 
-        const badgeContainer = document.createElement('div');
-        badgeContainer.className = 'p-2';
-        badgeContainer.style.display = 'flex';
-        badgeContainer.style.alignItems = 'center';
-        badgeContainer.style.gap = '10px';
-        badgeContainer.appendChild(badge);
-        badgeContainer.appendChild(removeBtn);
-
-        existingList.appendChild(badgeContainer);
+    async function confirmDelete(label) {
+        if (typeof Swal !== 'undefined') {
+            const result = await Swal.fire({
+                title: 'Konfirmasi',
+                html: `Yakin ingin menghapus ayat referensi:<br><strong>${label}</strong>?`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Ya, hapus',
+                cancelButtonText: 'Batal'
+            });
+            return result.isConfirmed;
+        }
+        return confirm(`Yakin ingin menghapus ayat referensi:\n${label}?`);
     }
 
     async function removeAyat(ayat) {
-        // Delete all verses in the range
         try {
-            for (let i = ayat.ayat_mulai; i <= ayat.ayat_selesai; i++) {
-                await fetch('{{ route("admin.khotbah.ayat-remove", $khotbah) }}', {
-                    method: 'DELETE',
-                    headers: {
-                        'X-CSRF-TOKEN': csrfToken,
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({
-                        kitab: ayat.kitab,
-                        pasal: ayat.pasal,
-                        ayat: i
-                    })
-                });
+            const response = await fetch(`{{ route('admin.khotbah.ayat-delete', $khotbah->id_khotbah) }}`, {
+                method: 'DELETE',
+                headers: {
+                    'X-CSRF-TOKEN': csrfToken,
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({
+                    kitab: ayat.kitab,
+                    pasal: ayat.pasal,
+                    ayat_mulai: ayat.ayat_mulai,
+                    ayat_selesai: ayat.ayat_selesai
+                })
+            });
+            const result = await response.json();
+            if (result.success) {
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({ icon: 'success', title: 'Berhasil', text: result.message, timer: 1500, showConfirmButton: false });
+                } else {
+                    alert(result.message || 'Ayat referensi dihapus');
+                }
+                return true;
+            } else {
+                alert(result.message || 'Gagal menghapus ayat referensi');
+                return false;
             }
         } catch (error) {
             console.error('Remove ayat error:', error);
+            alert('Gagal menghapus ayat referensi.');
+            return false;
         }
     }
 
@@ -530,19 +666,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const result = await response.json();
 
             if (result.success && Array.isArray(result.data) && result.data.length > 0) {
-                // result.data is now an array of ranges:
-                // [
-                //   { kitab: '1Yo', pasal: '2', ayat_mulai: 15, ayat_selesai: 17, ayats: [15, 16, 17] },
-                //   { kitab: '1Yo', pasal: '3', ayat_mulai: 1, ayat_selesai: 1, ayats: [1] }
-                // ]
-                result.data.forEach(range => {
-                    const ayatObj = {
-                        kitab: range.kitab,
-                        pasal: parseInt(range.pasal),
-                        ayat_mulai: parseInt(range.ayat_mulai),
-                        ayat_selesai: parseInt(range.ayat_selesai),
-                        ayats: range.ayats  // Array of individual verse numbers
-                    };
+                result.data.forEach(ayatObj => {
                     existingAyats.push(ayatObj);
                     addAyatToList(ayatObj);
                 });

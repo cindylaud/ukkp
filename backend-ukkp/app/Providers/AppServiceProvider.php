@@ -20,6 +20,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(Router $router): void
     {
+        // Load helper for kitab name mapping
+        $helperPath = app_path('Helpers/KitabHelper.php');
+        if (file_exists($helperPath)) {
+            require_once $helperPath;
+        }
+
         // Ensure middleware aliases are always registered (web + api)
         $router->aliasMiddleware('roles', \App\Http\Middleware\CheckRole::class);
         // Backward-compat alias in case some routes still use 'role:'

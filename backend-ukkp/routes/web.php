@@ -117,6 +117,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         // Ayat range management (AJAX)
         Route::post('khotbah/{khotbah}/ayat-range', [AdminKhotbahController::class, 'addAyatRange'])->name('khotbah.ayat-range');
         Route::delete('khotbah/{khotbah}/ayat', [AdminKhotbahController::class, 'removeAyat'])->name('khotbah.ayat-remove');
+        Route::delete('khotbah/{khotbah}/ayat-referensi', [AdminKhotbahController::class, 'deleteAyatReferensi'])->name('khotbah.ayat-delete');
         Route::get('khotbah/{khotbah}/ayat-list', [AdminKhotbahController::class, 'getAyatList'])->name('khotbah.ayat-list');
         
         // Admin Kesaksian Management

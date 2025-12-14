@@ -6,6 +6,7 @@
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>@yield('title', 'Admin') - UKKP</title>
   @vite(['resources/css/app.css', 'resources/scss/admin.scss', 'resources/js/app.js'])
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   @stack('styles')
 </head>
 <body>
