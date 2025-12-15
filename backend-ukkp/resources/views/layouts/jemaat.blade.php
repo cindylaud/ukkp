@@ -8,13 +8,100 @@
   @vite(['resources/css/app.css', 'resources/js/app.js'])
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   @stack('styles')
+  <style>
+    /* Light theme using UKKP palette */
+    body.jemaat {
+      background: linear-gradient(135deg, #FDFCF6 0%, #FFF8E5 50%, #F3FFFB 100%);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Poppins', sans-serif;
+      color: #2D3436;
+      min-height: 100vh;
+    }
+    .jemaat .navbar {
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(255, 217, 61, 0.25);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
+    }
+    .jemaat .navbar-brand {
+      color: #2D3436;
+    }
+    .jemaat .navbar-brand .logo-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #FFD93D 0%, #F39C12 100%);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      color: #2D3436;
+      box-shadow: 0 4px 12px rgba(255, 217, 61, 0.35);
+    }
+    .jemaat .navbar-brand .logo-text {
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      color: #2D3436;
+    }
+    .jemaat-main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px 32px;
+    }
+    .jemaat .card {
+      background: #FFFFFF;
+      border: 1px solid rgba(0, 0, 0, 0.04);
+      border-radius: 18px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.06);
+      color: #2D3436;
+    }
+    .jemaat .btn,
+    .jemaat .form-control,
+    .jemaat .form-select {
+      border-radius: 12px;
+    }
+    .jemaat .form-control:focus,
+    .jemaat .form-select:focus {
+      border-color: #FFD93D;
+      box-shadow: 0 0 0 0.2rem rgba(255, 217, 61, 0.25);
+      background-color: #FFFFFF;
+      color: #2D3436;
+    }
+    .jemaat .btn-primary,
+    .jemaat .btn-ukkp {
+      background: linear-gradient(135deg, #FFD93D 0%, #F39C12 100%);
+      border: none;
+      color: #2D3436;
+      font-weight: 600;
+    }
+    .jemaat .btn-ukkp-secondary {
+      background: linear-gradient(135deg, #FF6B9D 0%, #E74C3C 100%);
+      border: none;
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+    .jemaat .btn-outline-ukkp,
+    .jemaat .btn-outline-secondary {
+      border-color: rgba(0, 0, 0, 0.12);
+      color: #2D3436;
+      background: #FFFFFF;
+    }
+    .jemaat .btn-outline-ukkp:hover,
+    .jemaat .btn-outline-secondary:hover {
+      background: #FFD93D;
+      border-color: #FFD93D;
+      color: #2D3436;
+    }
+    .jemaat .badge {
+      border-radius: 8px;
+    }
+  </style>
 </head>
-<body>
-  <nav class="navbar navbar-expand-lg navbar-light bg-white sticky-top shadow-sm" style="border-bottom: 3px solid #FFD93D;">
+<body class="jemaat">
+  <nav class="navbar navbar-expand-lg navbar-light sticky-top">
     <div class="container-fluid">
-      <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="{{ route('jemaat.dashboard') }}" style="color: #2D3436;">
-        <span style="font-size: 1.5rem;">✨</span>
-        <span style="background: linear-gradient(135deg, #FFD93D 0%, #FF6B9D 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">Light of Generation</span>
+      <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="{{ route('jemaat.dashboard') }}">
+        <span class="logo-mark">✦</span>
+        <span class="logo-text">Light of Generation</span>
       </a>
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarJemaat" aria-controls="navbarJemaat" aria-expanded="false" aria-label="Toggle navigation">
         <span class="navbar-toggler-icon"></span>
@@ -28,7 +115,7 @@
         </ul>
         <div class="d-flex align-items-center gap-3">
           <a href="{{ route('profile.show') }}" class="text-decoration-none text-muted">
-            <div class="rounded-circle d-inline-flex align-items-center justify-content-center" style="width:36px;height:36px;font-weight:700;background: linear-gradient(135deg, #FFD93D 0%, #FF6B9D 100%);color:#fff;box-shadow: 0 2px 8px rgba(255, 217, 61, 0.4);">
+            <div class="rounded-circle d-inline-flex align-items-center justify-content-center" style="width:38px;height:38px;font-weight:700;background: linear-gradient(135deg, #FFD93D 0%, #F39C12 100%);color:#2D3436;box-shadow: 0 4px 12px rgba(255, 217, 61, 0.35);">
               {{ strtoupper(substr(auth()->user()->nama, 0, 1)) }}
             </div>
           </a>
@@ -47,7 +134,7 @@
     </div>
   </nav>
 
-  <main class="container py-4">
+  <main class="jemaat-main">
     @yield('content')
   </main>
 
@@ -81,23 +168,23 @@
       const styles = {
         success: {
           icon: '✅',
-          bg: 'linear-gradient(135deg, #4ECDC4 0%, #44A08D 100%)',
-          shadow: '0 8px 24px rgba(78, 205, 196, 0.4)'
+          bg: 'linear-gradient(135deg, #4ECDC4 0%, rgba(78, 205, 196, 0.85) 100%)',
+          shadow: '0 8px 20px rgba(78, 205, 196, 0.3)'
         },
         error: {
           icon: '❌',
-          bg: 'linear-gradient(135deg, #FF6B9D 0%, #E74C3C 100%)',
-          shadow: '0 8px 24px rgba(255, 107, 157, 0.4)'
+          bg: 'linear-gradient(135deg, #FF6B9D 0%, rgba(255, 107, 157, 0.85) 100%)',
+          shadow: '0 8px 20px rgba(255, 107, 157, 0.3)'
         },
         info: {
           icon: 'ℹ️',
-          bg: 'linear-gradient(135deg, #FFD93D 0%, #F39C12 100%)',
-          shadow: '0 8px 24px rgba(255, 217, 61, 0.4)'
+          bg: 'linear-gradient(135deg, #FFD93D 0%, rgba(255, 217, 61, 0.85) 100%)',
+          shadow: '0 8px 20px rgba(255, 217, 61, 0.3)'
         },
         warning: {
           icon: '⚠️',
-          bg: 'linear-gradient(135deg, #F39C12 0%, #E67E22 100%)',
-          shadow: '0 8px 24px rgba(243, 156, 18, 0.4)'
+          bg: 'linear-gradient(135deg, #6C5CE7 0%, rgba(108, 92, 231, 0.85) 100%)',
+          shadow: '0 8px 20px rgba(108, 92, 231, 0.3)'
         }
       };
       
@@ -105,9 +192,9 @@
       toastIcon.textContent = style.icon;
       toastMessage.textContent = message;
       toastBody.style.background = style.bg;
-      toastBody.style.color = '#fff';
-      toastBody.style.fontWeight = '500';
-      toastBody.style.padding = '1rem 1.5rem';
+      toastBody.style.color = '#FFFFFF';
+      toastBody.style.fontWeight = '600';
+      toastBody.style.padding = '1rem 1.25rem';
       toastBody.style.borderRadius = '12px';
       toastBody.style.boxShadow = style.shadow;
       

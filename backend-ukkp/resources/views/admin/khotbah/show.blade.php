@@ -19,6 +19,18 @@
     </div>
 @endif
 
+@if(empty($khotbah->transkrip_awal) || empty($khotbah->ringkasan_awal))
+    <div class="card mb-4 border-0 shadow-sm">
+        <div class="card-body text-center py-4">
+            <div class="mb-2">
+                <div class="spinner-border text-primary" role="status" aria-hidden="true"></div>
+            </div>
+            <h5 class="mb-1">⏳ Memproses audio khotbah</h5>
+            <p class="text-muted mb-0" style="font-size: 0.95rem;">Silakan tunggu beberapa saat.</p>
+        </div>
+    </div>
+@endif
+
 <!-- Informasi Umum Khotbah -->
 <div class="card mb-4">
     <div class="card-header bg-primary text-white">
@@ -44,16 +56,11 @@
                         <th>Status:</th>
                         <td>
                             @php
-                                $statusBadge = match($khotbah->statusKhotbah->nama_status) {
-                                    'Draft' => 'secondary',
-                                    'Edit Admin' => 'warning',
-                                    'Revisi Gembala' => 'info',
-                                    'Siap Publish' => 'success',
-                                    'Dipublish' => 'primary',
-                                    default => 'secondary'
-                                };
+                                $statusDisplay = $khotbah->getStatusDisplay();
                             @endphp
-                            <span class="badge bg-{{ $statusBadge }}">{{ $khotbah->statusKhotbah->nama_status }}</span>
+                            <span class="badge" style="background-color: {{ $statusDisplay['bg'] }}; color: {{ $statusDisplay['text'] }}; border: none;">
+                                {{ $statusDisplay['label'] }}
+                            </span>
                         </td>
                     </tr>
                 </table>
@@ -212,33 +219,11 @@
         <div class="card h-100">
             <div class="card-header bg-secondary text-white d-flex justify-content-between align-items-center">
                 <h6 class="mb-0">Ringkasan Awal (Admin)</h6>
-                @if(!$khotbah->ringkasan_awal)
-                    <button id="btnRingkasan" type="button" class="btn btn-sm btn-light">
-                        <i class="fas fa-magic"></i> Buat Ringkasan
-                    </button>
-                @endif
             </div>
             <div class="card-body" style="max-height: 400px; overflow-y: auto;">
-                <!-- Progress Bar (Hidden by default) -->
-                <div id="summary-progress-container" class="mb-3 d-none">
-                    <label class="fw-semibold small">Proses Ringkasan</label>
-                    <div class="progress" style="height: 24px;">
-                        <div id="summary-progress-bar" 
-                             class="progress-bar progress-bar-striped progress-bar-animated bg-info"
-                             role="progressbar"
-                             style="width: 5%"
-                             aria-valuenow="5"
-                             aria-valuemin="0"
-                             aria-valuemax="100">
-                        </div>
-                    </div>
-                    <small id="summary-progress-text" class="text-muted d-block mt-2">Menyiapkan ringkasan...</small>
-                </div>
+                <!-- No progress UI / polling -->
 
                 <textarea id="ringkasan_awal" class="form-control" style="font-size: 13px; min-height: 250px; font-family: monospace;" readonly>{{ $khotbah->ringkasan_awal ?: '' }}</textarea>
-                @if(!$khotbah->ringkasan_awal)
-                    <p class="text-muted mt-2"><small>Klik tombol "Buat Ringkasan" untuk menghasilkan ringkasan otomatis.</small></p>
-                @endif
             </div>
         </div>
     </div>
@@ -260,20 +245,20 @@
 </div>
 
 <!-- Actions -->
-<div class="d-flex justify-content-end gap-2">
+<div class="d-flex justify-content-end gap-2" style="position: relative; z-index: 10;">
     @if($khotbah->id_status_khotbah == \App\Models\StatusKhotbah::REVISI_GEMBALA)
-        <form action="{{ route('admin.khotbah.accept-revision', $khotbah) }}" method="POST" onsubmit="return confirm('Terima revisi dari gembala dan ubah status menjadi Siap Publikasi?')">
+        <form id="formAcceptRevision" action="{{ route('admin.khotbah.accept-revision', $khotbah) }}" method="POST" style="display: inline-block;">
             @csrf
-            <button type="submit" class="btn btn-success btn-lg">
+            <button type="button" class="btn btn-success btn-lg" data-bs-toggle="modal" data-bs-target="#modalAcceptRevisionConfirm" style="cursor: pointer;">
                 <i class="fas fa-check-circle"></i> Setujui & Siapkan Publikasi
             </button>
         </form>
     @endif
     
-    @if($khotbah->id_status_khotbah == \App\Models\StatusKhotbah::SIAP_PUBLISH)
-        <form id="formPublish" action="{{ route('admin.khotbah.publish', $khotbah) }}" method="POST">
+    @if($khotbah->id_status_khotbah == \App\Models\StatusKhotbah::SIAP_DIPUBLIKASI)
+        <form id="formPublish" action="{{ route('admin.khotbah.publish', $khotbah) }}" method="POST" style="display: inline-block;">
             @csrf
-            <button type="button" id="btnPublikasikan" class="btn btn-primary btn-lg">
+            <button type="button" class="btn btn-primary btn-lg" data-bs-toggle="modal" data-bs-target="#modalPublishConfirm" style="cursor: pointer; pointer-events: all;">
                 <i class="fas fa-cloud-upload-alt"></i> Publikasikan
             </button>
         </form>
@@ -284,8 +269,39 @@
     </a>
 </div>
 
+<!-- Modal Konfirmasi Terima Revisi -->
+<div class="modal fade" id="modalAcceptRevisionConfirm" tabindex="-1" aria-labelledby="modalAcceptRevisionLabel" aria-hidden="true" style="z-index: 9999;">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header text-dark" style="background-color: #FEF3C7;">
+                <h5 class="modal-title" id="modalAcceptRevisionLabel">
+                    <i class="fas fa-check-circle" style="color: #92400E;"></i> Konfirmasi Terima Revisi
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="text-center mb-3">
+                    <i class="fas fa-exclamation-circle" style="font-size: 48px; color: #F59E0B;"></i>
+                </div>
+                <p class="mb-2"><strong>Anda akan menerima revisi dari gembala dan mengubah status khotbah menjadi Siap Dipublikasi.</strong></p>
+                <p class="text-muted small mb-0">
+                    Pastikan seluruh isi sudah sesuai sebelum melanjutkan. Status akan berubah menjadi <strong>Siap Dipublikasi</strong> dan khotbah siap untuk dipublikasikan ke jemaat.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times"></i> Batal
+                </button>
+                <button type="button" class="btn btn-success" onclick="document.getElementById('formAcceptRevision').submit();">
+                    <i class="fas fa-check"></i> Ya, Terima Revisi
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Modal Konfirmasi Publikasi -->
-<div class="modal fade" id="modalPublishConfirm" tabindex="-1" aria-labelledby="modalPublishLabel" aria-hidden="true">
+<div class="modal fade" id="modalPublishConfirm" tabindex="-1" aria-labelledby="modalPublishLabel" aria-hidden="true" style="z-index: 9999;">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header bg-primary text-white">
@@ -300,14 +316,14 @@
                 </div>
                 <p class="mb-2"><strong>Apakah Anda yakin ingin mempublikasikan khotbah ini untuk jemaat?</strong></p>
                 <p class="text-muted small mb-0">
-                    Setelah dipublikasikan, khotbah akan dapat diakses oleh jemaat dan status akan berubah menjadi <strong>Dipublish</strong>.
+                    Setelah dipublikasikan, khotbah akan dapat diakses oleh jemaat dan status akan berubah menjadi <strong>Dipublikasi</strong>.
                 </p>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
                     <i class="fas fa-times"></i> Batal
                 </button>
-                <button type="button" id="btnConfirmPublish" class="btn btn-primary">
+                <button type="button" class="btn btn-primary" onclick="document.getElementById('formPublish').submit();">
                     <i class="fas fa-check"></i> Ya, Publikasikan
                 </button>
             </div>
@@ -327,15 +343,7 @@
     }
 
     /* Progress Bar Styling */
-    #summary-progress-container {
-        transition: all 0.4s ease;
-        animation: slideDown 0.3s ease-out;
-    }
-
-    #summary-progress-bar {
-        transition: width 0.6s ease;
-        box-shadow: 0 2px 8px rgba(23, 162, 184, 0.3);
-    }
+    /* No summary progress UI */
 
     @keyframes slideDown {
         from {
@@ -348,11 +356,7 @@
         }
     }
 
-    .progress {
-        background-color: #f0f0f0;
-        border-radius: 4px;
-        overflow: hidden;
-    }
+    .progress { display: none; }
 
     #btnRingkasan {
         background-color: #fff;
@@ -403,154 +407,12 @@
     const khotbahId = {{ $khotbah->id_khotbah }};
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
 
-    document.addEventListener('DOMContentLoaded', function() {
-        const btnRingkasan = document.getElementById('btnRingkasan');
-        if (!btnRingkasan) return;
+    // No polling; page will be refreshed by user when ready
 
-        btnRingkasan.addEventListener('click', handleRingkasanClick);
-    });
-
-    function handleRingkasanClick() {
-        const btn = document.getElementById('btnRingkasan');
-        btn.disabled = true;
-        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Sedang merangkum...';
-
-        // Show progress bar
-        document.getElementById('summary-progress-container').classList.remove('d-none');
-        updateProgressUI(10, 'Mengirim data ke server...');
-
-        // Call Laravel to queue summarization
-        fetch(`/admin/khotbah/${khotbahId}/summarize`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': csrfToken,
-            },
-        })
-        .then(response => {
-            if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-            return response.json();
-        })
-        .then(data => {
-            startPollingSummary();
-        })
-        .catch(error => {
-            console.error('Error:', error);
-            updateProgressUI(0, 'Error: Gagal mengirim data ke server');
-            btn.disabled = false;
-            btn.innerHTML = '<i class="fas fa-magic"></i> Buat Ringkasan';
-        });
+    // Debug: Cek Bootstrap loaded
+    console.log('Bootstrap check:', typeof bootstrap !== 'undefined' ? 'LOADED ✓' : 'NOT LOADED ✗');
+    if (typeof bootstrap !== 'undefined') {
+        console.log('✓ Modal siap digunakan dengan data-bs-toggle');
     }
-
-    function startPollingSummary() {
-        updateProgressUI(30, 'Model sedang memproses ringkasan...');
-
-        const interval = setInterval(() => {
-            fetch(`/api/khotbah/${khotbahId}/status`, {
-                headers: {
-                    'Accept': 'application/json',
-                }
-            })
-            .then(r => r.json())
-            .then(data => {
-                if (data.status === 'success') {
-                    const summaryStatus = data.data.summary_status;
-                    const summary = data.data.summary;
-
-                    if (summaryStatus === 'processing') {
-                        updateProgressUI(60, 'Ringkasan sedang dibuat...');
-                    }
-
-                    if (summaryStatus === 'done') {
-                        clearInterval(interval);
-                        updateProgressUI(100, 'Ringkasan selesai!');
-
-                        // Update textarea with summary
-                        document.getElementById('ringkasan_awal').value = summary;
-
-                        // Restore button
-                        const btn = document.getElementById('btnRingkasan');
-                        setTimeout(() => {
-                            btn.disabled = false;
-                            btn.innerHTML = '<i class="fas fa-magic"></i> Buat Ulang';
-
-                            // Hide progress bar
-                            setTimeout(() => {
-                                document.getElementById('summary-progress-container').classList.add('d-none');
-                            }, 1500);
-                        }, 800);
-                    }
-                }
-            })
-            .catch(error => {
-                console.error('Polling error:', error);
-            });
-        }, 2000);
-
-        // Safety timeout after 5 minutes
-        setTimeout(() => {
-            clearInterval(interval);
-            if (!document.getElementById('ringkasan_awal').value) {
-                updateProgressUI(0, 'Timeout: Ringkasan terlalu lama. Silakan coba lagi.');
-                const btn = document.getElementById('btnRingkasan');
-                btn.disabled = false;
-                btn.innerHTML = '<i class="fas fa-magic"></i> Buat Ringkasan';
-            }
-        }, 5 * 60 * 1000);
-    }
-
-    function updateProgressUI(value, text) {
-        const progressBar = document.getElementById('summary-progress-bar');
-        const progressText = document.getElementById('summary-progress-text');
-
-        // Add some randomness to progress when between 30-90
-        if (value > 30 && value < 90) {
-            value = Math.min(value + Math.random() * 15, 89);
-        }
-
-        progressBar.style.width = Math.round(value) + '%';
-        progressBar.setAttribute('aria-valuenow', Math.round(value));
-        progressText.textContent = text;
-    }
-
-    // Publikasi Modal Handler
-    document.addEventListener('DOMContentLoaded', function() {
-        console.log('DOM loaded, mencari elemen publikasi...');
-        const btnPublikasikan = document.getElementById('btnPublikasikan');
-        const btnConfirmPublish = document.getElementById('btnConfirmPublish');
-        const formPublish = document.getElementById('formPublish');
-        const modalElement = document.getElementById('modalPublishConfirm');
-        
-        console.log('btnPublikasikan:', btnPublikasikan);
-        console.log('btnConfirmPublish:', btnConfirmPublish);
-        console.log('formPublish:', formPublish);
-        console.log('modalElement:', modalElement);
-        console.log('Bootstrap available:', typeof bootstrap !== 'undefined');
-        
-        if (btnPublikasikan) {
-            btnPublikasikan.addEventListener('click', function(e) {
-                e.preventDefault();
-                console.log('Tombol publikasikan diklik');
-                if (typeof bootstrap !== 'undefined' && modalElement) {
-                    console.log('Membuka modal...');
-                    const modal = new bootstrap.Modal(modalElement);
-                modal.show();
-                } else {
-                    console.error('Bootstrap atau modal element tidak ditemukan!');
-                    alert('Error: Bootstrap tidak loaded atau modal tidak ditemukan. Silakan refresh halaman.');
-                }
-            });
-        }
-        
-        if (btnConfirmPublish) {
-            btnConfirmPublish.addEventListener('click', function(e) {
-                e.preventDefault();
-                console.log('Konfirmasi publikasi');
-                if (formPublish) {
-                    formPublish.submit();
-                }
-            });
-        }
-    });
 </script>
 @endpush

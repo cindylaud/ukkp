@@ -4,31 +4,28 @@
 
 @section('content')
 <!-- Page Header -->
-<div class="mb-4">
-    <div class="d-flex align-items-center gap-3 mb-3">
-        <div class="icon-box" style="width: 64px; height: 64px; border-radius: 20px; background: linear-gradient(135deg, #FFD93D 0%, #FF6B9D 100%); display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 24px rgba(255, 217, 61, 0.3);">
-            <span style="font-size: 2rem;">👤</span>
-        </div>
-        <div>
-            <h2 class="fw-bold mb-1" style="background: linear-gradient(135deg, #2D3436 0%, #636e72 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">Profile Saya</h2>
-            <p class="text-muted mb-0">Kelola informasi profil dan aktivitas Anda</p>
-        </div>
+<div class="mb-4 d-flex align-items-center gap-3">
+    <div style="width:56px;height:56px;border-radius:16px;background:#F5C542;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(245,197,66,0.35);">
+        <span style="font-size:1.75rem;">👤</span>
+    </div>
+    <div>
+        <h2 class="fw-bold mb-1" style="color:#2D2D2D;">Profile Saya</h2>
+        <p class="text-muted mb-0">Kelola informasi profil dan aktivitas Anda</p>
     </div>
 </div>
 
 <div class="row g-4">
     <!-- Biodata Section -->
     <div class="col-lg-4">
-        <div class="card border-0 h-100" style="border-radius: 20px; overflow: hidden; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);">
-            <!-- Card Header with gradient -->
-            <div class="text-center pt-4 pb-3" style="background: linear-gradient(135deg, #FFD93D 0%, #FF6B9D 100%);">
+        <div class="card border-0 h-100" style="border-radius:14px; overflow:hidden;">
+            <div class="text-center pt-4 pb-3" style="background:#FFFFFF; border-bottom:1px solid #F0EDE6;">
                 <div class="position-relative d-inline-block">
-                    <div class="rounded-circle text-white d-inline-flex align-items-center justify-content-center" 
-                        style="width: 100px; height: 100px; font-size: 2.5rem; font-weight: 600; background: rgba(255, 255, 255, 0.3); backdrop-filter: blur(10px); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);">
+                    <div class="rounded-circle d-inline-flex align-items-center justify-content-center" 
+                        style="width:96px; height:96px; font-size:2.25rem; font-weight:700; background:#F5C542; color:#2D2D2D; box-shadow:0 6px 18px rgba(245,197,66,0.35);">
                         {{ strtoupper(substr($user->nama, 0, 1)) }}
                     </div>
-                    <div class="position-absolute bottom-0 end-0" style="width: 32px; height: 32px; border-radius: 50%; background: #4ECDC4; border: 3px solid #fff; display: flex; align-items: center; justify-content: center;">
-                        <i class="bi bi-check-lg text-white" style="font-size: 1rem;"></i>
+                    <div class="position-absolute bottom-0 end-0" style="width:30px; height:30px; border-radius:50%; background:#6B9080; border:3px solid #fff; display:flex; align-items:center; justify-content:center; color:#fff;">
+                        <i class="bi bi-check-lg" style="font-size:0.95rem;"></i>
                     </div>
                 </div>
             </div>
@@ -36,55 +33,55 @@
             <div class="card-body px-4">
                 <!-- Name & Role -->
                 <div class="text-center mb-4 mt-3">
-                    <h4 class="fw-bold mb-2">{{ $user->nama }}</h4>
-                    <span class="badge" style="background: linear-gradient(135deg, rgba(255, 217, 61, 0.2), rgba(255, 107, 157, 0.2)); color: #2D3436; border: 1px solid rgba(255, 217, 61, 0.3); border-radius: 12px; padding: 0.5rem 1rem; font-weight: 500;">
+                    <h4 class="fw-bold mb-2" style="color:#2D2D2D;">{{ $user->nama }}</h4>
+                    <span class="badge" style="background:#FFF5D6; color:#8F6B00; border:1px solid #F0E0AF; border-radius:10px; padding:0.45rem 0.9rem; font-weight:600;">
                         <i class="bi bi-person-badge me-1"></i>
                         {{ ucfirst($user->role) }}
                     </span>
                 </div>
 
                 <!-- Divider -->
-                <hr class="my-4" style="border-top: 2px solid #F8F9FA;">
+                <hr class="my-4" style="border-top:1px solid #F0EDE6;">
 
                 <!-- User Info -->
                 <div class="mb-4">
-                    <div class="d-flex align-items-start mb-3 p-3" style="background: linear-gradient(135deg, rgba(255, 217, 61, 0.1), rgba(255, 217, 61, 0.05)); border-radius: 12px; border-left: 3px solid #FFD93D;">
-                        <div class="d-flex align-items-center justify-content-center me-3" style="width: 36px; height: 36px; border-radius: 10px; background: rgba(255, 217, 61, 0.2);">
-                            <i class="bi bi-person" style="font-size: 1rem; color: #F39C12;"></i>
+                    <div class="d-flex align-items-start mb-3 p-3" style="background:#FAF8F3; border-radius:12px; border:1px solid #F0EDE6;">
+                        <div class="d-flex align-items-center justify-content-center me-3" style="width:36px; height:36px; border-radius:10px; background:#FFF5D6;">
+                            <i class="bi bi-person" style="font-size:1rem; color:#8F6B00;"></i>
                         </div>
                         <div class="flex-grow-1">
-                            <small class="text-muted d-block mb-1" style="font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Username</small>
-                            <p class="mb-0 fw-bold" style="color: #2D3436;">{{ $user->username ?? '-' }}</p>
+                            <small class="text-muted d-block mb-1" style="font-size:0.75rem; font-weight:600; text-transform:uppercase; letter-spacing:0.5px;">Username</small>
+                            <p class="mb-0 fw-bold" style="color:#2D2D2D;">{{ $user->username ?? '-' }}</p>
                         </div>
                     </div>
 
-                    <div class="d-flex align-items-start mb-3 p-3" style="background: linear-gradient(135deg, rgba(255, 107, 157, 0.1), rgba(255, 107, 157, 0.05)); border-radius: 12px; border-left: 3px solid #FF6B9D;">
-                        <div class="d-flex align-items-center justify-content-center me-3" style="width: 36px; height: 36px; border-radius: 10px; background: rgba(255, 107, 157, 0.2);">
-                            <i class="bi bi-envelope" style="font-size: 1rem; color: #FF6B9D;"></i>
+                    <div class="d-flex align-items-start mb-3 p-3" style="background:#FAF8F3; border-radius:12px; border:1px solid #F0EDE6;">
+                        <div class="d-flex align-items-center justify-content-center me-3" style="width:36px; height:36px; border-radius:10px; background:#E7F0EC;">
+                            <i class="bi bi-envelope" style="font-size:1rem; color:#6B9080;"></i>
                         </div>
                         <div class="flex-grow-1">
-                            <small class="text-muted d-block mb-1" style="font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Email</small>
-                            <p class="mb-0 fw-bold" style="color: #2D3436; word-break: break-word;">{{ $user->email ?? '-' }}</p>
+                            <small class="text-muted d-block mb-1" style="font-size:0.75rem; font-weight:600; text-transform:uppercase; letter-spacing:0.5px;">Email</small>
+                            <p class="mb-0 fw-bold" style="color:#2D2D2D; word-break: break-word;">{{ $user->email ?? '-' }}</p>
                         </div>
                     </div>
 
-                    <div class="d-flex align-items-start mb-3 p-3" style="background: linear-gradient(135deg, rgba(78, 205, 196, 0.1), rgba(78, 205, 196, 0.05)); border-radius: 12px; border-left: 3px solid #4ECDC4;">
-                        <div class="d-flex align-items-center justify-content-center me-3" style="width: 36px; height: 36px; border-radius: 10px; background: rgba(78, 205, 196, 0.2);">
-                            <i class="bi bi-telephone" style="font-size: 1rem; color: #4ECDC4;"></i>
+                    <div class="d-flex align-items-start mb-3 p-3" style="background:#FAF8F3; border-radius:12px; border:1px solid #F0EDE6;">
+                        <div class="d-flex align-items-center justify-content-center me-3" style="width:36px; height:36px; border-radius:10px; background:#E8F7F2;">
+                            <i class="bi bi-telephone" style="font-size:1rem; color:#4A7A65;"></i>
                         </div>
                         <div class="flex-grow-1">
-                            <small class="text-muted d-block mb-1" style="font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">No. Telepon</small>
-                            <p class="mb-0 fw-bold" style="color: #2D3436;">{{ $user->no_telp ?? '-' }}</p>
+                            <small class="text-muted d-block mb-1" style="font-size:0.75rem; font-weight:600; text-transform:uppercase; letter-spacing:0.5px;">No. Telepon</small>
+                            <p class="mb-0 fw-bold" style="color:#2D2D2D;">{{ $user->no_telp ?? '-' }}</p>
                         </div>
                     </div>
 
-                    <div class="d-flex align-items-start p-3" style="background: linear-gradient(135deg, rgba(108, 92, 231, 0.1), rgba(108, 92, 231, 0.05)); border-radius: 12px; border-left: 3px solid #6C5CE7;">
-                        <div class="d-flex align-items-center justify-content-center me-3" style="width: 36px; height: 36px; border-radius: 10px; background: rgba(108, 92, 231, 0.2);">
-                            <i class="bi bi-calendar-check" style="font-size: 1rem; color: #6C5CE7;"></i>
+                    <div class="d-flex align-items-start p-3" style="background:#FAF8F3; border-radius:12px; border:1px solid #F0EDE6;">
+                        <div class="d-flex align-items-center justify-content-center me-3" style="width:36px; height:36px; border-radius:10px; background:#E8EAF6;">
+                            <i class="bi bi-calendar-check" style="font-size:1rem; color:#4B5563;"></i>
                         </div>
                         <div class="flex-grow-1">
-                            <small class="text-muted d-block mb-1" style="font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Bergabung</small>
-                            <p class="mb-0 fw-bold" style="color: #2D3436;">
+                            <small class="text-muted d-block mb-1" style="font-size:0.75rem; font-weight:600; text-transform:uppercase; letter-spacing:0.5px;">Bergabung</small>
+                            <p class="mb-0 fw-bold" style="color:#2D2D2D;">
                                 @if($user->tanggal_join)
                                     {{ \Carbon\Carbon::parse($user->tanggal_join)->format('d M Y') }}
                                 @else
@@ -95,8 +92,7 @@
                     </div>
                 </div>
 
-                <!-- Edit Button -->
-                <button type="button" class="btn btn-ukkp w-100" data-bs-toggle="modal" data-bs-target="#editProfileModal" style="border-radius: 12px; padding: 0.75rem; font-weight: 600;">
+                <button type="button" class="btn btn-ukkp w-100" data-bs-toggle="modal" data-bs-target="#editProfileModal" style="border-radius:10px; padding:0.75rem; font-weight:600;">
                     <i class="bi bi-pencil me-2"></i>
                     Edit Profile
                 </button>
@@ -107,15 +103,15 @@
     <!-- Activity Sections -->
     <div class="col-lg-8">
         <!-- Khotbah Section -->
-        <div class="card border-0 mb-4" style="border-radius: 20px; overflow: hidden; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);">
+        <div class="card border-0 mb-4" style="border-radius:14px; overflow:hidden;">
             <div class="card-body p-4">
                 <!-- Section Header -->
                 <div class="d-flex align-items-center mb-4">
-                    <div class="me-3 d-flex align-items-center justify-content-center" style="width: 48px; height: 48px; border-radius: 12px; background: linear-gradient(135deg, rgba(255, 217, 61, 0.2), rgba(255, 107, 157, 0.2));">
-                        <i class="bi bi-mic-fill" style="font-size: 1.5rem; color: #FF6B9D;"></i>
+                    <div class="me-3 d-flex align-items-center justify-content-center" style="width:48px; height:48px; border-radius:12px; background:#F5C5421a;">
+                        <i class="bi bi-mic-fill" style="font-size:1.4rem; color:#6B9080;"></i>
                     </div>
                     <div>
-                        <h5 class="fw-bold mb-1" style="color: #2D3436;">Aktivitas Khotbah</h5>
+                        <h5 class="fw-bold mb-1" style="color:#2D2D2D;">Aktivitas Khotbah</h5>
                         <small class="text-muted">Riwayat interaksi dengan khotbah</small>
                     </div>
                 </div>
@@ -231,15 +227,15 @@
         </div>
 
         <!-- Kesaksian Section -->
-        <div class="card border-0 shadow-sm">
+        <div class="card border-0 shadow-sm" style="border-radius:14px;">
             <div class="card-body">
                 <!-- Section Header -->
                 <div class="d-flex align-items-center mb-4">
-                    <div class="me-3 d-flex align-items-center justify-content-center" style="width:40px;height:40px;">
-                        <i class="bi bi-chat-heart-fill ukkp-text-secondary" style="font-size: 1.2rem;"></i>
+                    <div class="me-3 d-flex align-items-center justify-content-center" style="width:42px;height:42px;border-radius:12px;background:#E7F0EC;">
+                        <i class="bi bi-chat-heart-fill" style="font-size:1.1rem;color:#6B9080;"></i>
                     </div>
                     <div>
-                        <h5 class="fw-bold mb-0">Aktivitas Kesaksian</h5>
+                        <h5 class="fw-bold mb-0" style="color:#2D2D2D;">Aktivitas Kesaksian</h5>
                         <small class="text-muted">Riwayat kesaksian dan interaksi</small>
                     </div>
                 </div>

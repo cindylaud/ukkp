@@ -53,10 +53,38 @@ class KhotbahController extends Controller
         // Kitab mapping untuk display
         $kitabMapping = config('alkitab.mapping');
 
+        // Get unique kitab list from ayat_referensis for dropdown
+        // Order by canonical Bible book order (PL then PB)
+        $kitabOrder = array_keys($kitabMapping);
+        $kitabsRaw = AyatReferensi::select('kitab')
+            ->distinct()
+            ->get()
+            ->pluck('kitab')
+            ->toArray();
+        
+        // Sort by position in kitabMapping
+        usort($kitabsRaw, function($a, $b) use ($kitabOrder) {
+            $posA = array_search($a, $kitabOrder);
+            $posB = array_search($b, $kitabOrder);
+            // If not found in mapping, put at end
+            if ($posA === false) $posA = 9999;
+            if ($posB === false) $posB = 9999;
+            return $posA - $posB;
+        });
+
+        // Build kitabOptions with code and full name
+        $kitabOptions = collect($kitabsRaw)->map(function($kitabCode) use ($kitabMapping) {
+            return [
+                'nama' => $kitabCode,
+                'nama_lengkap' => $kitabMapping[$kitabCode] ?? $kitabCode
+            ];
+        });
+
         return view('gembala.khotbah.show', compact(
             'khotbah',
             'audioUrl',
-            'kitabMapping'
+            'kitabMapping',
+            'kitabOptions'
         ));
     }
 
@@ -139,9 +167,10 @@ class KhotbahController extends Controller
                     continue;
                 }
 
-                // Cek duplikasi
-                $exists = $khotbah->ayatReferensis()
-                    ->where('id_ayat_referensi', $ayatReferensi->id_ayat_referensi)
+                // Cek duplikasi dengan query eksplisit (fix ambiguous column)
+                $exists = DB::table('ayat_referensi_khotbahs')
+                    ->where('ayat_referensi_khotbahs.id_khotbah', $khotbah->id_khotbah)
+                    ->where('ayat_referensi_khotbahs.id_ayat_referensi', $ayatReferensi->id_ayat_referensi)
                     ->exists();
 
                 if ($exists) {
@@ -149,7 +178,10 @@ class KhotbahController extends Controller
                 }
 
                 // Insert ke pivot table
-                $khotbah->ayatReferensis()->attach($ayatReferensi->id_ayat_referensi);
+                DB::table('ayat_referensi_khotbahs')->insert([
+                    'id_khotbah' => $khotbah->id_khotbah,
+                    'id_ayat_referensi' => $ayatReferensi->id_ayat_referensi,
+                ]);
                 $inserted++;
             }
 
@@ -176,31 +208,33 @@ class KhotbahController extends Controller
         $validated = $request->validate([
             'kitab' => 'required|string',
             'pasal' => 'required|integer',
-            'ayat_mulai' => 'required|integer',
-            'ayat_selesai' => 'required|integer',
+            'ayat' => 'required|integer',
         ]);
 
         try {
-            $deleted = 0;
+            // Cari ayat referensi dari master table
+            $ayatReferensi = AyatReferensi::where('kitab', $validated['kitab'])
+                ->where('pasal', $validated['pasal'])
+                ->where('ayat', $validated['ayat'])
+                ->first();
 
-            // Loop dari ayat_mulai hingga ayat_selesai
-            for ($ayat = $validated['ayat_mulai']; $ayat <= $validated['ayat_selesai']; $ayat++) {
-                // Cari dan hapus dari pivot
-                $ayatReferensi = AyatReferensi::where('kitab', $validated['kitab'])
-                    ->where('pasal', $validated['pasal'])
-                    ->where('ayat', $ayat)
-                    ->first();
-
-                if ($ayatReferensi) {
-                    $khotbah->ayatReferensis()->detach($ayatReferensi->id_ayat_referensi);
-                    $deleted++;
-                }
+            if (!$ayatReferensi) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Ayat tidak ditemukan'
+                ], 404);
             }
 
+            // Hapus dari pivot table dengan query eksplisit (fix ambiguous column)
+            $deleted = DB::table('ayat_referensi_khotbahs')
+                ->where('ayat_referensi_khotbahs.id_khotbah', $khotbah->id_khotbah)
+                ->where('ayat_referensi_khotbahs.id_ayat_referensi', $ayatReferensi->id_ayat_referensi)
+                ->delete();
+
             return response()->json([
-                'success' => true,
+                'success' => $deleted > 0,
                 'deleted' => $deleted,
-                'message' => "Berhasil menghapus {$deleted} ayat"
+                'message' => $deleted > 0 ? 'Ayat berhasil dihapus' : 'Ayat tidak ditemukan di khotbah ini'
             ]);
         } catch (\Exception $e) {
             \Log::error('Remove ayat error: ' . $e->getMessage());
@@ -256,6 +290,33 @@ class KhotbahController extends Controller
     public function validateByGembala(Request $request, Khotbah $khotbah)
     {
         return $this->validateAndSend($request, $khotbah);
+    }
+
+    /**
+     * API: Get pasal list by kitab (for cascading dropdown)
+     */
+    public function getPasal($kitab)
+    {
+        $pasalList = AyatReferensi::where('kitab', $kitab)
+            ->distinct()
+            ->pluck('pasal')
+            ->sort()
+            ->values();
+
+        return response()->json($pasalList);
+    }
+
+    /**
+     * API: Get ayat list by kitab and pasal (for cascading dropdown)
+     */
+    public function getAyat($kitab, $pasal)
+    {
+        $ayatList = AyatReferensi::where('kitab', $kitab)
+            ->where('pasal', $pasal)
+            ->orderBy('ayat')
+            ->get(['id_ayat_referensi', 'ayat', 'firman']);
+
+        return response()->json($ayatList);
     }
 
     /**

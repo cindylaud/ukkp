@@ -17,7 +17,13 @@ class ProcessKhotbahJob implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public $khotbahId;
-    public $timeout = 3600; // 1
+    public $timeout = 1800; // 30 minutes
+    public $tries = 3;
+
+    public function backoff()
+    {
+        return [10, 30, 60];
+    }
 
     public function __construct($khotbahId)
     {
@@ -34,11 +40,15 @@ class ProcessKhotbahJob implements ShouldQueue
         }
 
         try {
+            // No DB processing_* tracking per new flow
+
             Log::info("ProcessKhotbahJob: Memulai STT untuk GCS: {$khotbah->audio_file}");
 
-            // ---- RUN STT ----
+            // ---- RUN STT (progress 20-50) ----
             $sttService = new SpeechToTextService();
             $sttResult = $sttService->transcribe($khotbah->audio_file);
+
+            // No progress tracking
 
             $rawTranscript = $sttResult['raw_transcript'] ?? '';
             $cleanedByGoogle = $sttResult['cleaned_transcript'] ?? '';
@@ -57,13 +67,17 @@ class ProcessKhotbahJob implements ShouldQueue
 
             Log::info("ProcessKhotbahJob: STT berhasil, melanjutkan ke AI Studio untuk narasi pembaca...");
 
+            // No progress tracking
+
             // Pilih sumber terbaik untuk diproses AI (formatted > cleaned > raw)
             $initialText = $formatted ?: ($cleanedByGoogle ?: $rawTranscript);
 
-            // AI refinement: shift ke narasi pembaca, hilangkan kata orang pertama & filler
+            // AI refinement (progress 50-80)
             $cleanService = new CleaningService();
             $finalText = $cleanService->processTranskripWithAI($initialText);
             
+            // No progress tracking
+
             // Log hasil final
             Log::info("=== DEBUG FINAL TEXT ===");
             Log::info("FORMATTED LENGTH: " . strlen($formatted) . " characters");
@@ -84,12 +98,30 @@ class ProcessKhotbahJob implements ShouldQueue
             Log::info("ProcessKhotbahJob: ✅ BERHASIL memproses khotbah ID {$this->khotbahId}");
             Log::info("ProcessKhotbahJob: ✅ Final transcript saved: " . strlen($finalText) . " characters");
 
+            // Dispatch summarization job
+            \App\Jobs\SummarizeKhotbahJob::dispatch($khotbah->id_khotbah)->delay(now()->addSeconds(2));
+
         } catch (\Exception $e) {
             Log::error("ProcessKhotbahJob ERROR: " . $e->getMessage());
             Log::error("Stack trace: " . $e->getTraceAsString());
             
-            // Re-throw untuk failed job handling (jangan simpan STT mentah ke DB)
+            // Do not store processing_* or audio_* state; only log
+            
+            // Re-throw untuk failed job handling
             throw $e;
+        }
+    }
+
+    /**
+     * Handle job failure
+     */
+    public function failed(\Throwable $exception)
+    {
+        $khotbah = Khotbah::find($this->khotbahId);
+        if ($khotbah) {
+            // No DB processing_* tracking per new flow
+            
+            Log::error("ProcessKhotbahJob FAILED for khotbah {$this->khotbahId}: {$exception->getMessage()}");
         }
     }
 }

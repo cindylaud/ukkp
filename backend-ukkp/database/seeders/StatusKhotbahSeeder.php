@@ -10,11 +10,11 @@ class StatusKhotbahSeeder extends Seeder
     public function run(): void
     {
         $statuses = [
-            ['id_status_khotbah' => 1, 'nama_status' => 'Draft', 'deskripsi' => 'Hasil STT & ringkasan mentah (belum diedit admin)'],
-            ['id_status_khotbah' => 2, 'nama_status' => 'Edit Admin', 'deskripsi' => 'Hasil STT & ringkasan sudah diedit admin'],
-            ['id_status_khotbah' => 3, 'nama_status' => 'Revisi Gembala', 'deskripsi' => 'Hasil STT & ringkasan sudah diedit gembala'],
-            ['id_status_khotbah' => 4, 'nama_status' => 'Siap Publish', 'deskripsi' => 'Sudah disetujui admin, siap dipublish'],
-            ['id_status_khotbah' => 5, 'nama_status' => 'Dipublish', 'deskripsi' => 'Sudah dipublikasikan ke jemaat'],
+            ['id_status_khotbah' => 1, 'nama_status' => 'Draft'],
+            ['id_status_khotbah' => 2, 'nama_status' => 'Edit Admin'],
+            ['id_status_khotbah' => 3, 'nama_status' => 'Revisi Gembala'],
+            ['id_status_khotbah' => 4, 'nama_status' => 'Siap Dipublikasi'],
+            ['id_status_khotbah' => 5, 'nama_status' => 'Dipublikasi'],
         ];
 
         foreach ($statuses as $status) {

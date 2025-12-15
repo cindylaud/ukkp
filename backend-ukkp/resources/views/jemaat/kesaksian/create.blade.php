@@ -3,16 +3,16 @@
 @section('content')
 <div class="row justify-content-center">
   <div class="col-lg-9">
-    <div class="card shadow-sm border-0">
-      <div class="card-header border-0 ukkp-soft-secondary d-flex justify-content-between align-items-center">
+    <div class="card shadow-sm border-0" style="border-radius:14px;">
+      <div class="card-header border-0 bg-white d-flex justify-content-between align-items-center" style="border-bottom:1px solid #F0EDE6;">
         <div class="d-flex align-items-center gap-2">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" class="bi bi-pencil-square" style="color: #FF6B9D;" viewBox="0 0 16 16">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" class="bi bi-pencil-square" style="color:#6B9080;" viewBox="0 0 16 16">
             <path d="M15.502 1.94a.5.5 0 0 1 0 .706L14.459 3.69l-2-2L13.502.646a.5.5 0 0 1 .707 0l1.293 1.293zm-1.75 2.456-2-2L4.939 9.21a.5.5 0 0 0-.121.196l-.805 2.414a.25.25 0 0 0 .316.316l2.414-.805a.5.5 0 0 0 .196-.12l6.813-6.814z"/>
             <path fill-rule="evenodd" d="M1 13.5A1.5 1.5 0 0 0 2.5 15h11a1.5 1.5 0 0 0 1.5-1.5v-6a.5.5 0 0 0-1 0v6a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5v-11a.5.5 0 0 1 .5-.5H9a.5.5 0 0 0 0-1H2.5A1.5 1.5 0 0 0 1 2.5z"/>
           </svg>
-          <h5 class="mb-0 fw-bold" style="color: #2D3436;">✍️ Tulis Kesaksian</h5>
+          <h5 class="mb-0 fw-bold" style="color:#2D2D2D;">✍️ Tulis Kesaksian</h5>
         </div>
-        <a href="{{ route('kesaksian.index') }}" class="btn btn-sm btn-outline-ukkp">
+        <a href="{{ route('kesaksian.index') }}" class="btn btn-sm btn-outline-ukkp" style="border-radius:10px;">
           <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="bi bi-arrow-left" viewBox="0 0 16 16">
             <path fill-rule="evenodd" d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8"/>
           </svg>
@@ -23,8 +23,8 @@
         <div id="alert"></div>
 
         <!-- Progress - Colorful -->
-        <div class="progress mb-4 shadow-sm" style="height: 8px; border-radius: 10px; background-color: #F8F9FA;">
-          <div id="wizardProgress" class="progress-bar" style="width: 33%; background: linear-gradient(90deg, #FFD93D 0%, #FF6B9D 100%); border-radius: 10px;"></div>
+        <div class="progress mb-4" style="height:8px; border-radius:10px; background-color:#F0EDE6;">
+          <div id="wizardProgress" class="progress-bar" style="width:33%; background:#F5C542; border-radius:10px;"></div>
         </div>
 
         <form id="formKesaksian">
@@ -32,12 +32,12 @@
           <!-- STEP 1: Dasar -->
           <div class="wizard-step" data-step="1">
             <div class="mb-4">
-              <label class="form-label fw-semibold" style="color: #2D3436;">📝 Judul Kesaksian</label>
-              <input type="text" name="judul" class="form-control border-2" required maxlength="200" placeholder="Masukkan judul yang menarik..." style="border-color: #4ECDC4;">
+              <label class="form-label fw-semibold" style="color:#2D2D2D;">📝 Judul Kesaksian</label>
+              <input type="text" name="judul" class="form-control" required maxlength="200" placeholder="Masukkan judul yang menarik...">
             </div>
 
             <div class="mb-4">
-              <label class="form-label fw-semibold d-block mb-3" style="color: #2D3436;">🏷️ Kategori <span class="text-muted small">(Pilih 1 atau lebih)</span></label>
+              <label class="form-label fw-semibold d-block mb-3" style="color:#2D2D2D;">🏷️ Kategori <span class="text-muted small">(Pilih 1 atau lebih)</span></label>
               <div class="d-flex flex-wrap gap-2">
                 @foreach($kategoriList as $kat)
                   <label class="kategori-pill" for="kat_{{ $kat->id_kategori_kesaksian }}">
@@ -65,16 +65,16 @@
           <!-- STEP 2: Mode & Konten -->
           <div class="wizard-step d-none" data-step="2">
             <div class="mb-4">
-              <label class="form-label fw-semibold" style="color: #2D3436;">✨ Mode Kesaksian</label>
+              <label class="form-label fw-semibold" style="color:#2D2D2D;">✨ Mode Kesaksian</label>
               <div class="d-flex gap-3">
-                <div class="form-check p-3 rounded border-2 flex-fill" style="border: 2px solid #FFD93D; background-color: rgba(255, 217, 61, 0.1);">
+                <div class="form-check p-3 rounded flex-fill" style="border:1px solid #E5E7EB; background:#FAF8F3;">
                   <input class="form-check-input" type="radio" name="mode" id="mode_bebas" value="bebas" checked style="cursor: pointer;">
                   <label class="form-check-label fw-semibold" for="mode_bebas" style="cursor: pointer; color: #2D3436;">
                     📝 Bebas
                     <small class="d-block text-muted">Tulis dengan gayamu sendiri</small>
                   </label>
                 </div>
-                <div class="form-check p-3 rounded border-2 flex-fill" style="border: 2px solid #FF6B9D; background-color: rgba(255, 107, 157, 0.1);">
+                <div class="form-check p-3 rounded flex-fill" style="border:1px solid #E5E7EB; background:#FFFFFF;">
                   <input class="form-check-input" type="radio" name="mode" id="mode_panduan" value="panduan" style="cursor: pointer;">
                   <label class="form-check-label fw-semibold" for="mode_panduan" style="cursor: pointer; color: #2D3436;">
                     📋 Panduan
@@ -86,36 +86,36 @@
             <!-- Bebas -->
             <div id="sectionBebas" class="mode-section">
               <div class="mb-2 d-flex justify-content-between align-items-center">
-                <label class="form-label mb-0 fw-semibold" style="color: #2D3436;">💭 Isi Kesaksian</label>
+                <label class="form-label mb-0 fw-semibold" style="color:#2D2D2D;">💭 Isi Kesaksian</label>
                 <small class="text-muted fw-semibold"><span data-count-for="isi_kesaksian">0</span>/500</small>
               </div>
-              <textarea name="isi_kesaksian" rows="8" class="form-control border-2" placeholder="Tuliskan kesaksianmu di sini..." maxlength="500" style="border-color: #FFD93D;"></textarea>
+              <textarea name="isi_kesaksian" rows="8" class="form-control" placeholder="Tuliskan kesaksianmu di sini..." maxlength="500"></textarea>
             </div>
             <!-- Panduan -->
             <div id="sectionPanduan" class="mode-section d-none">
               <div class="mb-3">
                 <div class="d-flex justify-content-between align-items-center mb-2">
-                  <label class="form-label mb-0 fw-semibold" style="color: #2D3436;">📍 Kondisi Sebelum</label>
+                  <label class="form-label mb-0 fw-semibold" style="color:#2D2D2D;">📍 Kondisi Sebelum</label>
                   <small class="text-muted fw-semibold"><span data-count-for="kondisi_sebelum">0</span>/500</small>
                 </div>
-                <textarea name="kondisi_sebelum" rows="6" class="form-control border-2" placeholder="Ceritakan keadaan hidupmu sebelum bertemu Tuhan..." maxlength="500" style="border-color: #FF6B9D;"></textarea>
+                <textarea name="kondisi_sebelum" rows="6" class="form-control" placeholder="Ceritakan keadaan hidupmu sebelum bertemu Tuhan..." maxlength="500"></textarea>
               </div>
               <div class="mb-3">
                 <div class="d-flex justify-content-between align-items-center mb-2">
-                  <label class="form-label mb-0 fw-semibold" style="color: #2D3436;">✝️ Perjumpaan</label>
+                  <label class="form-label mb-0 fw-semibold" style="color:#2D2D2D;">✝️ Perjumpaan</label>
                   <small class="text-muted fw-semibold"><span data-count-for="perjumpaan">0</span>/500</small>
                 </div>
-                <textarea name="perjumpaan" rows="6" class="form-control border-2" placeholder="Bagaimana perjumpaanmu dengan Tuhan?..." maxlength="500" style="border-color: #4ECDC4;"></textarea>
+                <textarea name="perjumpaan" rows="6" class="form-control" placeholder="Bagaimana perjumpaanmu dengan Tuhan?..." maxlength="500"></textarea>
               </div>
               <div class="mb-3">
                 <div class="d-flex justify-content-between align-items-center mb-2">
-                  <label class="form-label mb-0 fw-semibold" style="color: #2D3436;">🌟 Kehidupan Sesudah</label>
+                  <label class="form-label mb-0 fw-semibold" style="color:#2D2D2D;">🌟 Kehidupan Sesudah</label>
                   <small class="text-muted fw-semibold"><span data-count-for="kehidupan_sesudah">0</span>/500</small>
                 </div>
-                <textarea name="kehidupan_sesudah" rows="6" class="form-control border-2" placeholder="Apa yang berubah dalam hidupmu sesudahnya?..." maxlength="500" style="border-color: #FFD93D;"></textarea>
+                <textarea name="kehidupan_sesudah" rows="6" class="form-control" placeholder="Apa yang berubah dalam hidupmu sesudahnya?..." maxlength="500"></textarea>
               </div>
-              <div class="alert alert-info border-0 ukkp-soft-accent">
-                <small class="fw-semibold" style="color: #2D3436;">💡 Tips: Maksimal 500 karakter per bagian untuk memudahkan pembaca</small>
+              <div class="alert alert-info border-0" style="background:#F5F7FA;">
+                <small class="fw-semibold" style="color:#2D2D2D;">💡 Tips: Maksimal 500 karakter per bagian untuk memudahkan pembaca</small>
               </div>
             </div>
           </div>
@@ -123,23 +123,18 @@
           <!-- STEP 3: Review -->
           <div class="wizard-step d-none" data-step="3">
             <div class="mb-4">
-              <div class="d-flex align-items-center gap-2 mb-3">
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" class="bi bi-eye-fill" style="color: #FF6B9D;" viewBox="0 0 16 16">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" class="bi bi-eye-fill" style="color:#6B9080;" viewBox="0 0 16 16">
                   <path d="M10.5 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0"/>
                   <path d="M0 8s3-5.5 8-5.5S16 8 16 8s-3 5.5-8 5.5S0 8 0 8m8 3.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7"/>
                 </svg>
-                <h6 class="mb-0 fw-bold" style="color: #2D3436;">👀 Preview Kesaksian</h6>
+                <h6 class="mb-0 fw-bold" style="color:#2D2D2D;">👀 Preview Kesaksian</h6>
               </div>
-              <div class="border-0 rounded-3 p-4 shadow-sm position-relative overflow-hidden" id="previewBox" style="background: linear-gradient(135deg, #FFF9E6 0%, #FFE8F0 50%, #E0F7F6 100%);">
-                <!-- Decorative elements -->
-                <div class="position-absolute" style="top: -20px; right: -20px; width: 100px; height: 100px; background: rgba(255, 215, 61, 0.1); border-radius: 50%; z-index: 0;"></div>
-                <div class="position-absolute" style="bottom: -30px; left: -30px; width: 120px; height: 120px; background: rgba(255, 107, 157, 0.1); border-radius: 50%; z-index: 0;"></div>
-                
-                <!-- Content -->
-                <div class="position-relative" style="z-index: 1;">
-                  <div class="mb-3 pb-3 border-bottom" style="border-color: rgba(255, 215, 61, 0.3) !important;">
-                    <h5 class="fw-bold mb-2" style="color: #FF6B9D; font-size: 1.25rem;" id="previewJudul"></h5>
-                    <p class="mb-0" style="font-size: 0.9rem; color: #6c757d;">
+              <div class="border rounded-3 p-4 position-relative" id="previewBox" style="background:#FFFFFF;">
+                <div class="position-relative" style="z-index:1;">
+                  <div class="mb-3 pb-3 border-bottom" style="border-color:#E5E7EB !important;">
+                    <h5 class="fw-bold mb-2" style="color:#2D2D2D;font-size:1.1rem;" id="previewJudul"></h5>
+                    <p class="mb-0" style="font-size:0.9rem; color:#6B7280;">
                       <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="bi bi-person-circle me-1" viewBox="0 0 16 16">
                         <path d="M11 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0"/>
                         <path fill-rule="evenodd" d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8m8-7a7 7 0 0 0-5.468 11.37C3.242 11.226 4.805 10 8 10s4.757 1.225 5.468 2.37A7 7 0 0 0 8 1"/>
@@ -147,21 +142,21 @@
                       Penulis: <span class="fw-semibold" id="previewPenulis"></span>
                     </p>
                   </div>
-                  <div id="previewIsi" style="white-space: pre-line; line-height: 1.8; font-size: 1rem; color: #2D3436;"></div>
+                  <div id="previewIsi" style="white-space: pre-line; line-height:1.7; font-size:1rem; color:#2D2D2D;"></div>
                 </div>
               </div>
             </div>
           </div>
 
           <div class="d-flex justify-content-between mt-4 pt-3 border-top">
-            <button type="button" id="btnPrev" class="btn btn-outline-ukkp" disabled>
+            <button type="button" id="btnPrev" class="btn btn-outline-ukkp" disabled style="border-radius:10px;">
               <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="bi bi-arrow-left" viewBox="0 0 16 16">
                 <path fill-rule="evenodd" d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8"/>
               </svg>
               Kembali
             </button>
             <div class="d-flex gap-2">
-              <button type="button" id="btnNext" class="btn btn-ukkp">
+              <button type="button" id="btnNext" class="btn btn-ukkp" style="border-radius:10px;">
                 <span id="btnNextText">Lanjut</span>
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="bi bi-arrow-right" viewBox="0 0 16 16">
                   <path fill-rule="evenodd" d="M1 8a.5.5 0 0 1 .5-.5h11.793l-3.147-3.146a.5.5 0 0 1 .708-.708l4 4a.5.5 0 0 1 0 .708l-4 4a.5.5 0 0 1-.708-.708L13.293 8.5H1.5A.5.5 0 0 1 1 8"/>

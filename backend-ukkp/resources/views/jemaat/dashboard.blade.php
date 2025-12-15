@@ -3,135 +3,126 @@
 @section('title', 'Dashboard Jemaat')
 
 @section('content')
-<!-- Welcome Header - Elegant Gradient -->
-<div class="p-4 mb-4" style="position: relative; border-radius: 24px; background: linear-gradient(135deg, #FFD93D 0%, #FF6B9D 50%, #4ECDC4 100%); overflow: hidden; box-shadow: 0 8px 32px rgba(255, 217, 61, 0.3);">
-  <!-- Decorative elements -->
-  <div class="position-absolute" style="top: -50px; right: -50px; width: 150px; height: 150px; border-radius: 50%; background: rgba(255, 255, 255, 0.1);"></div>
-  <div class="position-absolute" style="bottom: -30px; left: -30px; width: 100px; height: 100px; border-radius: 50%; background: rgba(255, 255, 255, 0.1);"></div>
-  
-  <div class="d-flex justify-content-between align-items-center position-relative">
+<!-- Welcome Header - Light Gradient -->
+<div class="welcome-header mb-5">
+  <div class="d-flex justify-content-between align-items-center">
     <div>
-      <h3 class="mb-2 text-white fw-bold" style="text-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);">✨ Selamat datang, {{ Auth::user()->nama ?? 'Jemaat' }}!</h3>
-      <p class="text-white mb-0" style="font-size: 1.1rem; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);">Mari mendalami Firman Tuhan dan berbagi berkat hari ini</p>
+      <h3 class="greeting-title mb-2">🙏 Selamat datang, {{ Auth::user()->nama ?? 'Jemaat' }}!</h3>
+      <p class="greeting-subtitle">Renungkan Firman Tuhan hari ini</p>
     </div>
-    <form method="POST" action="{{ route('logout') }}" class="d-inline">
-      @csrf
-      <button type="submit" class="btn btn-light shadow" style="border-radius: 16px; padding: 0.6rem 1.5rem; font-weight: 600;">
-        <i class="bi bi-box-arrow-right me-1"></i>
-        Logout
-      </button>
-    </form>
-  </div>
-</div>
-
-<div class="row g-4">
-  <!-- KPI Cards - Elegant & Modern -->
-  <div class="col-md-4">
-    <div class="card h-100 border-0 card-hover-lift" style="border-radius: 20px; overflow: hidden; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08); transition: all 0.3s;">
-      <div class="position-relative" style="background: linear-gradient(135deg, #FFD93D 0%, #F39C12 100%); padding: 1.5rem;">
-        <div class="position-absolute" style="top: -20px; right: -20px; width: 80px; height: 80px; border-radius: 50%; background: rgba(255, 255, 255, 0.15);"></div>
-        <div class="d-flex align-items-center mb-3 position-relative">
-          <div class="d-flex align-items-center justify-content-center me-3" style="width: 48px; height: 48px; border-radius: 14px; background: rgba(255, 255, 255, 0.3); backdrop-filter: blur(10px);">
-            <i class="bi bi-book-fill" style="font-size: 1.5rem; color: #fff;"></i>
-          </div>
-          <h6 class="mb-0 fw-bold text-white">Khotbah Tersedia</h6>
-        </div>
-        <h2 class="mb-2 fw-bold text-white position-relative" style="font-size: 2.5rem;">{{ $totalKhotbah ?? 0 }}</h2>
-        <p class="mb-0 text-white" style="opacity: 0.9; font-size: 0.9rem;">Siap memperkaya imanmu</p>
-      </div>
-    </div>
-  </div>
-  <div class="col-md-4">
-    <div class="card h-100 border-0 card-hover-lift" style="border-radius: 20px; overflow: hidden; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08); transition: all 0.3s;">
-      <div class="position-relative" style="background: linear-gradient(135deg, #FF6B9D 0%, #E74C3C 100%); padding: 1.5rem;">
-        <div class="position-absolute" style="top: -20px; right: -20px; width: 80px; height: 80px; border-radius: 50%; background: rgba(255, 255, 255, 0.15);"></div>
-        <div class="d-flex align-items-center mb-3 position-relative">
-          <div class="d-flex align-items-center justify-content-center me-3" style="width: 48px; height: 48px; border-radius: 14px; background: rgba(255, 255, 255, 0.3); backdrop-filter: blur(10px);">
-            <i class="bi bi-check-circle-fill" style="font-size: 1.5rem; color: #fff;"></i>
-          </div>
-          <h6 class="mb-0 fw-bold text-white">Selesai Dibaca</h6>
-        </div>
-        <h2 class="mb-2 fw-bold text-white position-relative" style="font-size: 2.5rem;">{{ $khotbahSelesai ?? 0 }}</h2>
-        <p class="mb-0 text-white" style="opacity: 0.9; font-size: 0.9rem;">Pencapaian perjalananmu</p>
-      </div>
-    </div>
-  </div>
-  <div class="col-md-4">
-    <div class="card h-100 border-0 card-hover-lift" style="border-radius: 20px; overflow: hidden; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08); transition: all 0.3s;">
-      <div class="position-relative" style="background: linear-gradient(135deg, #4ECDC4 0%, #44A08D 100%); padding: 1.5rem;">
-        <div class="position-absolute" style="top: -20px; right: -20px; width: 80px; height: 80px; border-radius: 50%; background: rgba(255, 255, 255, 0.15);"></div>
-        <div class="d-flex align-items-center mb-3 position-relative">
-          <div class="d-flex align-items-center justify-content-center me-3" style="width: 48px; height: 48px; border-radius: 14px; background: rgba(255, 255, 255, 0.3); backdrop-filter: blur(10px);">
-            <i class="bi bi-chat-heart-fill" style="font-size: 1.5rem; color: #fff;"></i>
-          </div>
-          <h6 class="mb-0 fw-bold text-white">Kesaksian Saya</h6>
-        </div>
-        <h2 class="mb-2 fw-bold text-white position-relative" style="font-size: 2.5rem;">{{ $myKesaksian ?? 0 }}</h2>
-        <p class="mb-0 text-white" style="opacity: 0.9; font-size: 0.9rem;">Berkat yang kamu bagikan</p>
-      </div>
+    <div class="search-icon">
+      <i class="bi bi-search"></i>
     </div>
   </div>
 </div>
 
-<!-- Menu Utama - Elegant & Modern -->
-<div class="card mt-4 border-0" style="border-radius: 20px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);">
+<!-- KPI Cards - Desktop 3 Column -->
+<div class="row g-4 mb-5">
+  <div class="col-lg-4 col-md-6">
+    <div class="stat-card">
+      <div class="stat-header yellow">
+        <div class="stat-icon">
+          <i class="bi bi-book-fill"></i>
+        </div>
+        <div class="stat-content">
+          <h2 class="stat-number">{{ $totalKhotbah ?? 0 }}</h2>
+          <h6 class="stat-title">Khotbah Tersedia</h6>
+        </div>
+      </div>
+      <p class="stat-desc">Siap memperkaya imanmu</p>
+    </div>
+  </div>
+
+  <div class="col-lg-4 col-md-6">
+    <div class="stat-card">
+      <div class="stat-header pink">
+        <div class="stat-icon">
+          <i class="bi bi-check-circle-fill"></i>
+        </div>
+        <div class="stat-content">
+          <h2 class="stat-number">{{ $khotbahSelesai ?? 0 }}</h2>
+          <h6 class="stat-title">Selesai Dibaca</h6>
+        </div>
+      </div>
+      <p class="stat-desc">Pencapaian perjalananmu</p>
+    </div>
+  </div>
+
+  <div class="col-lg-4 col-md-6">
+    <div class="stat-card">
+      <div class="stat-header turquoise">
+        <div class="stat-icon">
+          <i class="bi bi-chat-heart-fill"></i>
+        </div>
+        <div class="stat-content">
+          <h2 class="stat-number">{{ $myKesaksian ?? 0 }}</h2>
+          <h6 class="stat-title">Kesaksian Saya</h6>
+        </div>
+      </div>
+      <p class="stat-desc">Berkat yang kamu bagikan</p>
+    </div>
+  </div>
+</div>
+
+<!-- Menu Utama - Clean Grid -->
+<div class="card mt-4 border-0" style="border-radius: 18px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);">
   <div class="card-body p-4">
     <div class="d-flex align-items-center mb-4">
-      <div class="d-flex align-items-center justify-content-center me-3" style="width: 48px; height: 48px; border-radius: 12px; background: linear-gradient(135deg, rgba(255, 217, 61, 0.2), rgba(255, 107, 157, 0.2));">
-        <span style="font-size: 1.5rem;">🎯</span>
+      <div class="d-flex align-items-center justify-content-center me-3" style="width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(135deg, #6C5CE7 0%, rgba(108, 92, 231, 0.85) 100%); box-shadow: 0 6px 18px rgba(108, 92, 231, 0.3);">
+        <i class="bi bi-grid" style="font-size: 1.3rem; color: #fff;"></i>
       </div>
       <div>
-        <h5 class="mb-1 fw-bold" style="color: #2D3436;">Menu Utama</h5>
-        <small class="text-muted">Akses cepat ke fitur-fitur utama</small>
+        <h5 class="mb-1 fw-semibold" style="color: #2D3436; font-size: 1.1rem;">Menu Utama</h5>
+        <small style="color: #636e72; font-size: 0.85rem;">Akses cepat ke fitur utama</small>
       </div>
     </div>
     <div class="row g-3">
-      <div class="col-6 col-md-3">
+      <div class="col-6">
         <a href="{{ route('khotbah.index') }}" class="text-decoration-none">
-          <div class="menu-card" style="border-radius: 16px; padding: 1.5rem; text-align: center; background: linear-gradient(135deg, rgba(255, 217, 61, 0.15), rgba(255, 217, 61, 0.05)); border: 2px solid rgba(255, 217, 61, 0.3); transition: all 0.3s;">
-            <div class="d-flex align-items-center justify-content-center mb-3" style="width: 56px; height: 56px; margin: 0 auto; border-radius: 14px; background: linear-gradient(135deg, #FFD93D, #F39C12); box-shadow: 0 4px 12px rgba(255, 217, 61, 0.3);">
-              <i class="bi bi-book-fill" style="font-size: 1.75rem; color: #fff;"></i>
+          <div class="menu-card" style="border-radius: 14px; padding: 1.25rem; text-align: center; background: #FFFFFF; border: 2px solid #f0f0f0; transition: all 0.2s;">
+            <div class="d-flex align-items-center justify-content-center mb-2" style="width: 52px; height: 52px; margin: 0 auto; border-radius: 12px; background: linear-gradient(135deg, #FFD93D 0%, #F39C12 100%); box-shadow: 0 6px 18px rgba(255, 217, 61, 0.35);">
+              <i class="bi bi-book-fill" style="font-size: 1.5rem; color: #2D3436;"></i>
             </div>
-            <h6 class="mb-1 fw-bold" style="color: #2D3436;">Jelajahi Khotbah</h6>
-            <small class="text-muted">Renungkan Firman</small>
+            <h6 class="mb-1 fw-semibold" style="color: #2D3436; font-size: 0.95rem;">Khotbah</h6>
+            <small style="color: #636e72; font-size: 0.75rem;">Renungkan Firman</small>
           </div>
         </a>
       </div>
-      <div class="col-6 col-md-3">
+      <div class="col-6">
         @if(Route::has('kesaksian.index'))
           <a href="{{ route('kesaksian.index') }}" class="text-decoration-none">
-            <div class="menu-card" style="border-radius: 16px; padding: 1.5rem; text-align: center; background: linear-gradient(135deg, rgba(255, 107, 157, 0.15), rgba(255, 107, 157, 0.05)); border: 2px solid rgba(255, 107, 157, 0.3); transition: all 0.3s;">
-              <div class="d-flex align-items-center justify-content-center mb-3" style="width: 56px; height: 56px; margin: 0 auto; border-radius: 14px; background: linear-gradient(135deg, #FF6B9D, #E74C3C); box-shadow: 0 4px 12px rgba(255, 107, 157, 0.3);">
-                <i class="bi bi-heart-fill" style="font-size: 1.75rem; color: #fff;"></i>
+            <div class="menu-card" style="border-radius: 14px; padding: 1.25rem; text-align: center; background: #FFFFFF; border: 2px solid #f0f0f0; transition: all 0.2s;">
+              <div class="d-flex align-items-center justify-content-center mb-2" style="width: 52px; height: 52px; margin: 0 auto; border-radius: 12px; background: linear-gradient(135deg, #FF6B9D 0%, #E74C3C 100%); box-shadow: 0 6px 18px rgba(255, 107, 157, 0.35);">
+                <i class="bi bi-heart-fill" style="font-size: 1.5rem; color: #fff;"></i>
               </div>
-              <h6 class="mb-1 fw-bold" style="color: #2D3436;">Kisah Iman</h6>
-              <small class="text-muted">Inspirasi sesama</small>
+              <h6 class="mb-1 fw-semibold" style="color: #2D3436; font-size: 0.95rem;">Kesaksian</h6>
+              <small style="color: #636e72; font-size: 0.75rem;">Kisah iman</small>
             </div>
           </a>
         @endif
       </div>
-      <div class="col-6 col-md-3">
+      <div class="col-6">
         @if(Route::has('kesaksian.create'))
           <a href="{{ route('kesaksian.create') }}" class="text-decoration-none">
-            <div class="menu-card" style="border-radius: 16px; padding: 1.5rem; text-align: center; background: linear-gradient(135deg, rgba(78, 205, 196, 0.15), rgba(78, 205, 196, 0.05)); border: 2px solid rgba(78, 205, 196, 0.3); transition: all 0.3s;">
-              <div class="d-flex align-items-center justify-content-center mb-3" style="width: 56px; height: 56px; margin: 0 auto; border-radius: 14px; background: linear-gradient(135deg, #4ECDC4, #44A08D); box-shadow: 0 4px 12px rgba(78, 205, 196, 0.3);">
-                <i class="bi bi-pencil-square" style="font-size: 1.75rem; color: #fff;"></i>
+            <div class="menu-card" style="border-radius: 14px; padding: 1.25rem; text-align: center; background: #FFFFFF; border: 2px solid #f0f0f0; transition: all 0.2s;">
+              <div class="d-flex align-items-center justify-content-center mb-2" style="width: 52px; height: 52px; margin: 0 auto; border-radius: 12px; background: linear-gradient(135deg, #4ECDC4 0%, #44A08D 100%); box-shadow: 0 6px 18px rgba(78, 205, 196, 0.35);">
+                <i class="bi bi-pencil-square" style="font-size: 1.5rem; color: #fff;"></i>
               </div>
-              <h6 class="mb-1 fw-bold" style="color: #2D3436;">Bagikan Kesaksian</h6>
-              <small class="text-muted">Berkatmu untuk sesama</small>
+              <h6 class="mb-1 fw-semibold" style="color: #2D3436; font-size: 0.95rem;">Tulis</h6>
+              <small style="color: #636e72; font-size: 0.75rem;">Bagikan berkat</small>
             </div>
           </a>
         @endif
       </div>
-      <div class="col-6 col-md-3">
+      <div class="col-6">
         @if(Route::has('profile.show'))
           <a href="{{ route('profile.show') }}" class="text-decoration-none">
-            <div class="menu-card" style="border-radius: 16px; padding: 1.5rem; text-align: center; background: linear-gradient(135deg, rgba(108, 92, 231, 0.15), rgba(108, 92, 231, 0.05)); border: 2px solid rgba(108, 92, 231, 0.3); transition: all 0.3s;">
-              <div class="d-flex align-items-center justify-content-center mb-3" style="width: 56px; height: 56px; margin: 0 auto; border-radius: 14px; background: linear-gradient(135deg, #6C5CE7, #5F3DC4); box-shadow: 0 4px 12px rgba(108, 92, 231, 0.3);">
-                <i class="bi bi-person-circle" style="font-size: 1.75rem; color: #fff;"></i>
+            <div class="menu-card" style="border-radius: 14px; padding: 1.25rem; text-align: center; background: #FFFFFF; border: 2px solid #f0f0f0; transition: all 0.2s;">
+              <div class="d-flex align-items-center justify-content-center mb-2" style="width: 52px; height: 52px; margin: 0 auto; border-radius: 12px; background: linear-gradient(135deg, #6C5CE7 0%, rgba(108, 92, 231, 0.85) 100%); box-shadow: 0 6px 18px rgba(108, 92, 231, 0.3);">
+                <i class="bi bi-person-circle" style="font-size: 1.5rem; color: #fff;"></i>
               </div>
-              <h6 class="mb-1 fw-bold" style="color: #2D3436;">Akun Saya</h6>
-              <small class="text-muted">Profil & aktivitas</small>
+              <h6 class="mb-1 fw-semibold" style="color: #2D3436; font-size: 0.95rem;">Profil</h6>
+              <small style="color: #636e72; font-size: 0.75rem;">Akun saya</small>
             </div>
           </a>
         @endif
@@ -141,84 +132,86 @@
 </div>
 
 <!-- Khotbah Terbaru -->
-<div class="card mt-3 shadow-sm border-0">
-  <div class="card-header bg-white d-flex align-items-center justify-content-between border-0 ukkp-soft-primary">
+<div class="card mt-3 border-0" style="box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06); border-radius: 12px;">
+  <div class="card-header bg-white d-flex align-items-center justify-content-between border-0" style="padding: 1rem 1.25rem; background: #FAFAFA !important;">
     <div class="d-flex align-items-center">
-      
+      <div class="d-flex align-items-center justify-content-center me-2" style="width: 32px; height: 32px; border-radius: 8px; background: #F5C542;">
+        <i class="bi bi-book" style="font-size: 0.9rem; color: #2D2D2D;"></i>
+      </div>
       <div>
-        <h5 class="mb-0 fw-bold" style="color: #2D3436;">📖 Khotbah Terbaru</h5>
-        <small style="color: #2D3436; opacity: 0.7;">Firman yang baru dipublikasikan</small>
+        <h5 class="mb-0 fw-semibold" style="color: #2D2D2D; font-size: 0.95rem;">Khotbah Terbaru</h5>
+        <small style="color: #6B7280; font-size: 0.8rem;">Firman yang baru dipublikasikan</small>
       </div>
     </div>
-    <a href="{{ route('khotbah.index') }}" class="btn btn-sm btn-ukkp">Lihat Semua</a>
+    <a href="{{ route('khotbah.index') }}" class="btn btn-sm" style="background: #6B9080; color: #fff; border-radius: 6px; padding: 0.35rem 0.9rem; font-weight: 600; font-size: 0.85rem;">Lihat Semua</a>
   </div>
   <div class="list-group list-group-flush">
     @forelse(($latestKhotbah ?? []) as $k)
-      <a href="{{ route('khotbah.show', $k) }}" class="list-group-item list-group-item-action">
-        <div class="d-flex w-100 justify-content-between">
-          <h6 class="mb-1">{{ $k->judul }}</h6>
-          <small class="text-muted">{{ $k->tanggal_khotbah ? $k->tanggal_khotbah->format('d M Y') : '' }}</small>
+      <a href="{{ route('khotbah.show', $k) }}" class="list-group-item list-group-item-action" style="border-left: 3px solid transparent; transition: all 0.2s;">
+        <div class="d-flex w-100 justify-content-between mb-1">
+          <h6 class="mb-1 fw-semibold" style="color: #2D2D2D; font-size: 0.95rem;">{{ $k->judul }}</h6>
+          <small style="color: #6B7280; font-size: 0.8rem;">{{ $k->tanggal_khotbah ? $k->tanggal_khotbah->format('d M Y') : '' }}</small>
         </div>
         <div class="d-flex gap-2 align-items-center">
-          <small class="text-muted">{{ $k->nama_pengkhotbah }}</small>
-          @foreach($k->topiks as $t)
-            <span class="badge bg-light text-secondary border">{{ $t->nama_topik }}</span>
+          <small style="color: #6B7280; font-size: 0.85rem;">{{ $k->nama_pengkhotbah }}</small>
+          @foreach($k->topiks->take(2) as $t)
+            <span class="badge" style="background: #EAE6DF; color: #2D2D2D; font-size: 0.75rem; padding: 0.25rem 0.6rem;">{{ $t->nama_topik }}</span>
           @endforeach
         </div>
       </a>
     @empty
-      <div class="list-group-item ukkp-soft-accent text-center py-4">
-        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="currentColor" class="bi bi-book text-muted mb-2" viewBox="0 0 16 16">
-          <path d="M1 2.828c.885-.37 2.154-.769 3.388-.893 1.33-.134 2.458.063 3.112.752v9.746c-.935-.53-2.12-.603-3.213-.493-1.18.12-2.37.461-3.287.811V2.828zm7.5-.141c.654-.689 1.782-.886 3.112-.752 1.234.124 2.503.523 3.388.893v9.923c-.918-.35-2.107-.692-3.287-.81-1.094-.111-2.278-.039-3.213.492V2.687zM8 1.783C7.015.936 5.587.81 4.287.94c-1.514.153-3.042.672-3.994 1.105A.5.5 0 0 0 0 2.5v11a.5.5 0 0 0 .707.455c.882-.4 2.303-.881 3.68-1.02 1.409-.142 2.59.087 3.223.877a.5.5 0 0 0 .78 0c.633-.79 1.814-1.019 3.222-.877 1.378.139 2.8.62 3.681 1.02A.5.5 0 0 0 16 13.5v-11a.5.5 0 0 0-.293-.455c-.952-.433-2.48-.952-3.994-1.105C10.413.809 8.985.936 8 1.783"/>
-        </svg>
-        <p class="text-muted mb-0">Belum ada khotbah yang dipublikasikan. Nantikan segera!</p>
+      <div class="list-group-item text-center py-4" style="background: #FAFAFA;">
+        <i class="bi bi-book text-muted" style="font-size: 2.5rem; color: #E5E7EB;"></i>
+        <p class="text-muted mt-2 mb-0" style="font-size: 0.9rem;">Belum ada khotbah. Nantikan segera!</p>
       </div>
     @endforelse
   </div>
 </div>
 
 <!-- Kesaksian Populer -->
-<div class="card mt-3 shadow-sm border-0">
-  <div class="card-header bg-white d-flex justify-content-between align-items-center border-0 ukkp-soft-secondary">
+<div class="card mt-3 border-0" style="box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06); border-radius: 12px;">
+  <div class="card-header bg-white d-flex justify-content-between align-items-center border-0" style="padding: 1rem 1.25rem; background: #FAFAFA !important;">
     <div class="d-flex align-items-center">
-
+      <div class="d-flex align-items-center justify-content-center me-2" style="width: 32px; height: 32px; border-radius: 8px; background: #6B9080;">
+        <i class="bi bi-heart" style="font-size: 0.9rem; color: #fff;"></i>
+      </div>
       <div>
-        <h5 class="mb-0 fw-bold" style="color: #2D3436;">💖 Kesaksian Populer</h5>
-        <small style="color: #2D3436; opacity: 0.7;">Kisah iman yang menginspirasi</small>
+        <h5 class="mb-0 fw-semibold" style="color: #2D2D2D; font-size: 0.95rem;">Kesaksian Populer</h5>
+        <small style="color: #6B7280; font-size: 0.8rem;">Kisah iman yang menginspirasi</small>
       </div>
     </div>
-    <a href="{{ route('kesaksian.index') }}" class="btn btn-sm btn-ukkp-secondary">Lihat Semua</a>
+    <a href="{{ route('kesaksian.index') }}" class="btn btn-sm" style="background: #6B9080; color: #fff; border-radius: 6px; padding: 0.35rem 0.9rem; font-weight: 600; font-size: 0.85rem;">Lihat Semua</a>
   </div>
   <div class="list-group list-group-flush">
     @forelse(($popularKesaksian ?? []) as $s)
       <div class="list-group-item">
-        <div class="d-flex w-100 justify-content-between">
-          <h6 class="mb-1">{{ $s->judul ?? 'Kesaksian' }}</h6>
-          <small class="text-muted">oleh {{ $s->user->nama ?? 'Anonim' }}</small>
+        <div class="d-flex w-100 justify-content-between mb-1">
+          <h6 class="mb-1 fw-semibold" style="color: #2D2D2D; font-size: 0.95rem;">{{ $s->judul ?? 'Kesaksian' }}</h6>
+          <small style="color: #6B7280; font-size: 0.8rem;">oleh {{ $s->user->nama ?? 'Anonim' }}</small>
         </div>
-        <div class="d-flex gap-3 align-items-center small text-muted">
-          <span>❤️ {{ $s->likes_count }} suka</span>
+        <div class="d-flex gap-3 align-items-center small">
+          <span style="color: #6B7280; font-size: 0.85rem;"><i class="bi bi-heart-fill me-1" style="color: #F5C542;"></i>{{ $s->likes_count }} suka</span>
         </div>
       </div>
     @empty
-      <div class="list-group-item ukkp-soft-accent text-center py-4">
-        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="currentColor" class="bi bi-heart text-muted mb-2" viewBox="0 0 16 16">
-          <path d="m8 2.748-.717-.737C5.6.281 2.514.878 1.4 3.053c-.523 1.023-.641 2.5.314 4.385.92 1.815 2.834 3.989 6.286 6.357 3.452-2.368 5.365-4.542 6.286-6.357.955-1.886.838-3.362.314-4.385C13.486.878 10.4.28 8.717 2.01zM8 15C-7.333 4.868 3.279-3.04 7.824 1.143q.09.083.176.171a3 3 0 0 1 .176-.17C12.72-3.042 23.333 4.867 8 15"/>
-        </svg>
-        <p class="text-muted mb-0">Belum ada kesaksian. Jadilah yang pertama berbagi berkat!</p>
+      <div class="list-group-item text-center py-4" style="background: #FAFAFA;">
+        <i class="bi bi-heart text-muted" style="font-size: 2.5rem; color: #E5E7EB;"></i>
+        <p class="text-muted mt-2 mb-0" style="font-size: 0.9rem;">Belum ada kesaksian. Jadilah yang pertama!</p>
       </div>
     @endforelse
   </div>
 </div>
 
 <!-- Aktivitas Terbaru -->
-<div class="card mt-3 mb-4 shadow-sm border-0">
-  <div class="card-header bg-white border-0 ukkp-soft-accent">
+<div class="card mt-3 mb-4 border-0" style="box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06); border-radius: 12px;">
+  <div class="card-header bg-white border-0" style="padding: 1rem 1.25rem; background: #FAFAFA !important;">
     <div class="d-flex align-items-center">
-      
+      <div class="d-flex align-items-center justify-content-center me-2" style="width: 32px; height: 32px; border-radius: 8px; background: #EAE6DF;">
+        <i class="bi bi-clock-history" style="font-size: 0.9rem; color: #2D2D2D;"></i>
+      </div>
       <div>
-        <h5 class="mb-0 fw-bold" style="color: #2D3436;">⏰ Aktivitas Terbaru</h5>
-        <small style="color: #2D3436; opacity: 0.7;">Jejak perjalanan imanmu</small>
+        <h5 class="mb-0 fw-semibold" style="color: #2D2D2D; font-size: 0.95rem;">Aktivitas Terbaru</h5>
+        <small style="color: #6B7280; font-size: 0.8rem;">Jejak perjalanan imanmu</small>
       </div>
     </div>
   </div>
@@ -234,17 +227,17 @@
       @endphp
       <a href="{{ $url }}" class="list-group-item list-group-item-action">
         <div class="d-flex w-100 justify-content-between">
-          <span>
+          <span style="color: #2D2D2D; font-size: 0.9rem;">
             @switch($a['type'])
-              @case('refleksi') ✍️ @break
-              @case('like') ❤️ @break
-              @case('like_kesaksian') ❤️ @break
-              @case('bookmark') 🔖 @break
-              @case('done') ✅ @break
-              @case('start') ▶️ @break
-              @case('report_kesaksian') 🚩 @break
-              @case('save_kesaksian') 💾 @break
-              @default 📌
+              @case('refleksi') <i class="bi bi-pen me-1" style="color: #6B9080;"></i> @break
+              @case('like') <i class="bi bi-heart-fill me-1" style="color: #F5C542;"></i> @break
+              @case('like_kesaksian') <i class="bi bi-heart-fill me-1" style="color: #F5C542;"></i> @break
+              @case('bookmark') <i class="bi bi-bookmark-fill me-1" style="color: #6B9080;"></i> @break
+              @case('done') <i class="bi bi-check-circle-fill me-1" style="color: #6B9080;"></i> @break
+              @case('start') <i class="bi bi-play-circle-fill me-1" style="color: #6B7280;"></i> @break
+              @case('report_kesaksian') <i class="bi bi-flag-fill me-1" style="color: #6B7280;"></i> @break
+              @case('save_kesaksian') <i class="bi bi-bookmark-fill me-1" style="color: #6B9080;"></i> @break
+              @default <i class="bi bi-circle-fill me-1" style="color: #6B7280;"></i>
             @endswitch
             {{ $a['title'] }}
             @if(isset($a['khotbah']))
@@ -253,17 +246,13 @@
               <strong>{{ $a['kesaksian']->judul ?? 'Kesaksian' }}</strong>
             @endif
           </span>
-          <small class="text-muted">{{ optional($a['created_at'])->diffForHumans() }}</small>
+          <small style="color: #6B7280; font-size: 0.8rem;">{{ optional($a['created_at'])->diffForHumans() }}</small>
         </div>
       </a>
     @empty
-      <div class="list-group-item ukkp-soft-accent text-center py-4">
-        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="currentColor" class="bi bi-clock-history text-muted mb-2" viewBox="0 0 16 16">
-          <path d="M8.515 1.019A7 7 0 0 0 8 1V0a8 8 0 0 1 .589.022zm2.004.45a7 7 0 0 0-.985-.299l.219-.976q.576.129 1.126.342zm1.37.71a7 7 0 0 0-.439-.27l.493-.87a8 8 0 0 1 .979.654l-.615.789a7 7 0 0 0-.418-.302zm1.834 1.79a7 7 0 0 0-.653-.796l.724-.69q.406.429.747.91zm.744 1.352a7 7 0 0 0-.214-.468l.893-.45a8 8 0 0 1 .45 1.088l-.95.313a7 7 0 0 0-.179-.483m.53 2.507a7 7 0 0 0-.1-1.025l.985-.17q.1.58.116 1.17zm-.131 1.538q.05-.254.081-.51l.993.123a8 8 0 0 1-.23 1.155l-.964-.267q.069-.247.12-.501m-.952 2.379q.276-.436.486-.908l.914.405q-.24.54-.555 1.038zm-.964 1.205q.183-.183.35-.378l.758.653a8 8 0 0 1-.401.432z"/>
-          <path d="M8 1a7 7 0 1 0 4.95 11.95l.707.707A8.001 8.001 0 1 1 8 0z"/>
-          <path d="M7.5 3a.5.5 0 0 1 .5.5v5.21l3.248 1.856a.5.5 0 0 1-.496.868l-3.5-2A.5.5 0 0 1 7 9V3.5a.5.5 0 0 1 .5-.5"/>
-        </svg>
-        <p class="text-muted mb-0">Belum ada aktivitas. Mulai jelajahi khotbah atau berbagi kesaksian!</p>
+      <div class="list-group-item text-center py-4" style="background: #FAFAFA;">
+        <i class="bi bi-clock-history text-muted" style="font-size: 2.5rem; color: #E5E7EB;"></i>
+        <p class="text-muted mt-2 mb-0" style="font-size: 0.9rem;">Belum ada aktivitas. Mulai jelajahi!</p>
       </div>
     @endforelse
   </div>
@@ -272,14 +261,157 @@
 
 @push('styles')
 <style>
-    .card-hover-lift:hover {
-        transform: translateY(-8px);
-        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.15) !important;
+  /* Welcome Header */
+  .welcome-header {
+    background: linear-gradient(135deg, rgba(255, 217, 61, 0.15) 0%, rgba(78, 205, 196, 0.12) 100%);
+    border: 1px solid rgba(255, 217, 61, 0.25);
+    border-radius: 20px;
+    padding: 24px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+  }
+
+  .greeting-title {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: #2D3436;
+    margin: 0;
+  }
+
+  .greeting-subtitle {
+    font-size: 0.95rem;
+    color: #555;
+    margin: 0;
+  }
+
+  .search-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #FFD93D 0%, #F39C12 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #2D3436;
+    font-size: 1.2rem;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(255, 217, 61, 0.35);
+    transition: all 0.3s ease;
+  }
+
+  .search-icon:hover {
+    transform: translateY(-2px);
+  }
+
+  /* Stat Cards */
+  .stat-card {
+    background: #FFFFFF;
+    border: 1px solid rgba(0, 0, 0, 0.04);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.08);
+    transition: all 0.3s ease;
+    cursor: pointer;
+    height: 100%;
+  }
+
+  .stat-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.12);
+  }
+
+  .stat-header {
+    padding: 20px;
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    color: #2D3436;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-header::before {
+    content: '';
+    position: absolute;
+    top: -18px;
+    right: -18px;
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.25);
+  }
+
+  .stat-header.yellow {
+    background: linear-gradient(135deg, #FFD93D 0%, #F8C440 100%);
+  }
+
+  .stat-header.pink {
+    background: linear-gradient(135deg, #FF6B9D 0%, #F0657C 100%);
+  }
+
+  .stat-header.turquoise {
+    background: linear-gradient(135deg, #4ECDC4 0%, #44BFAE 100%);
+  }
+
+  .stat-icon {
+    width: 56px;
+    height: 56px;
+    min-width: 56px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.28);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.6rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  .stat-content {
+    flex: 1;
+  }
+
+  .stat-number {
+    font-size: 2.2rem;
+    font-weight: 700;
+    margin: 0;
+    line-height: 1.2;
+    color: #2D3436;
+  }
+
+  .stat-title {
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin: 0;
+    color: #2D3436;
+  }
+
+  .stat-desc {
+    padding: 16px 20px;
+    color: #555;
+    font-size: 0.9rem;
+    margin: 0;
+    line-height: 1.5;
+    background: #FFFFFF;
+  }
+
+  /* Menu card rounding consistency */
+  .card {
+    border-radius: 18px !important;
+  }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .greeting-title {
+      font-size: 1.4rem;
     }
-    
-    .menu-card:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+
+    .stat-number {
+      font-size: 1.8rem;
     }
+
+    .jemaat-main {
+      padding: 16px;
+    }
+  }
 </style>
 @endpush
