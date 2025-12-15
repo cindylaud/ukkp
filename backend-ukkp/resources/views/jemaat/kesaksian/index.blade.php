@@ -8,10 +8,19 @@
     <h2 class="fw-bold mb-1" style="color:#2D2D2D;">Kesaksian</h2>
     <p class="text-muted mb-0">Bagikan dan baca kesaksian iman dari jemaat</p>
   </div>
-  <a href="{{ route('kesaksian.create') }}" class="btn btn-ukkp" style="border-radius:10px;">
-    <i class="bi bi-pencil-square me-2"></i>
-    Tulis
-  </a>
+  @auth
+    <a href="{{ route('kesaksian.create') }}" class="btn btn-ukkp" style="border-radius:10px;">
+      <i class="bi bi-pencil-square me-2"></i>
+      Tulis
+    </a>
+  @endauth
+  
+  @guest
+    <a href="{{ route('login') }}" class="btn btn-ukkp" style="border-radius:10px;">
+      <i class="bi bi-box-arrow-in-right me-2"></i>
+      Masuk untuk Tulis
+    </a>
+  @endguest
 </div>
 
 <!-- Filter Bar -->

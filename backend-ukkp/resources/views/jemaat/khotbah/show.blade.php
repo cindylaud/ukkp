@@ -3,12 +3,23 @@
 @section('title', $khotbah->judul)
 
 @section('content')
-@php
-  $isLiked = auth()->user()->likeKhotbahs()->where('id_khotbah', $khotbah->id_khotbah)->exists();
-  $isBookmarked = auth()->user()->bookmarkKhotbahs()->where('id_khotbah', $khotbah->id_khotbah)->exists();
-  $doneRecord = auth()->user()->doneKhotbahs()->where('id_khotbah', $khotbah->id_khotbah)->latest('selesai')->first();
-  $isDone = (bool) $doneRecord;
-@endphp
+@auth
+  @php
+    $isLiked = auth()->user()->likeKhotbahs()->where('id_khotbah', $khotbah->id_khotbah)->exists();
+    $isBookmarked = auth()->user()->bookmarkKhotbahs()->where('id_khotbah', $khotbah->id_khotbah)->exists();
+    $doneRecord = auth()->user()->doneKhotbahs()->where('id_khotbah', $khotbah->id_khotbah)->latest('selesai')->first();
+    $isDone = (bool) $doneRecord;
+  @endphp
+@endauth
+
+@guest
+  @php
+    $isLiked = false;
+    $isBookmarked = false;
+    $doneRecord = null;
+    $isDone = false;
+  @endphp
+@endguest
 
 <!-- Header Section - Clean & Spiritual -->
 <div class="card border-0 mb-3" style="border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06); background: #FFFFFF;">
@@ -45,22 +56,32 @@
     </div>
     
     <!-- Action Buttons - Outline Style -->
-    <div class="d-flex gap-2 flex-wrap">
-      <button type="button" class="btn btn-outline-secondary action-btn" data-action="like" data-khotbah-id="{{ $khotbah->id_khotbah }}" data-active="{{ $isLiked ? 'true' : 'false' }}" title="Suka" style="border-radius: 8px; min-width: 44px; height: 44px; padding: 0.5rem 1rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; {{ $isLiked ? 'background: #F5C542; border-color: #F5C542; color: #2D2D2D;' : '' }}">
-        <i class="bi bi-heart{{ $isLiked ? '-fill' : '' }}" style="font-size: 1.1rem;"></i>
-        <span class="d-none d-sm-inline">Suka</span>
-      </button>
+    @auth
+      <div class="d-flex gap-2 flex-wrap">
+        <button type="button" class="btn btn-outline-secondary action-btn" data-action="like" data-khotbah-id="{{ $khotbah->id_khotbah }}" data-active="{{ $isLiked ? 'true' : 'false' }}" title="Suka" style="border-radius: 8px; min-width: 44px; height: 44px; padding: 0.5rem 1rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; {{ $isLiked ? 'background: #F5C542; border-color: #F5C542; color: #2D2D2D;' : '' }}">
+          <i class="bi bi-heart{{ $isLiked ? '-fill' : '' }}" style="font-size: 1.1rem;"></i>
+          <span class="d-none d-sm-inline">Suka</span>
+        </button>
 
-      <button type="button" class="btn btn-outline-secondary action-btn" data-action="bookmark" data-khotbah-id="{{ $khotbah->id_khotbah }}" data-active="{{ $isBookmarked ? 'true' : 'false' }}" title="Simpan" style="border-radius: 8px; min-width: 44px; height: 44px; padding: 0.5rem 1rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; {{ $isBookmarked ? 'background: #6B9080; border-color: #6B9080; color: #FFFFFF;' : '' }}">
-        <i class="bi bi-bookmark{{ $isBookmarked ? '-fill' : '' }}" style="font-size: 1.1rem;"></i>
-        <span class="d-none d-sm-inline">Simpan</span>
-      </button>
+        <button type="button" class="btn btn-outline-secondary action-btn" data-action="bookmark" data-khotbah-id="{{ $khotbah->id_khotbah }}" data-active="{{ $isBookmarked ? 'true' : 'false' }}" title="Simpan" style="border-radius: 8px; min-width: 44px; height: 44px; padding: 0.5rem 1rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; {{ $isBookmarked ? 'background: #6B9080; border-color: #6B9080; color: #FFFFFF;' : '' }}">
+          <i class="bi bi-bookmark{{ $isBookmarked ? '-fill' : '' }}" style="font-size: 1.1rem;"></i>
+          <span class="d-none d-sm-inline">Simpan</span>
+        </button>
 
-      <button type="button" class="btn btn-outline-secondary action-btn" data-action="done" data-khotbah-id="{{ $khotbah->id_khotbah }}" data-active="{{ $isDone ? 'true' : 'false' }}" title="Tandai Selesai" style="border-radius: 8px; min-width: 44px; height: 44px; padding: 0.5rem 1rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; {{ $isDone ? 'background: #6B9080; border-color: #6B9080; color: #FFFFFF;' : '' }}">
-        <i class="bi bi-check{{ $isDone ? '-circle-fill' : '-circle' }}" style="font-size: 1.1rem;"></i>
-        <span class="d-none d-sm-inline">Selesai</span>
-      </button>
-    </div>
+        <button type="button" class="btn btn-outline-secondary action-btn" data-action="done" data-khotbah-id="{{ $khotbah->id_khotbah }}" data-active="{{ $isDone ? 'true' : 'false' }}" title="Tandai Selesai" style="border-radius: 8px; min-width: 44px; height: 44px; padding: 0.5rem 1rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; {{ $isDone ? 'background: #6B9080; border-color: #6B9080; color: #FFFFFF;' : '' }}">
+          <i class="bi bi-check{{ $isDone ? '-circle-fill' : '-circle' }}" style="font-size: 1.1rem;"></i>
+          <span class="d-none d-sm-inline">Selesai</span>
+        </button>
+      </div>
+    @endauth
+    
+    @guest
+      <div class="alert alert-info" role="alert" style="border-radius: 8px; background: #E7F3FF; border: 1px solid #B3E5FC; color: #01579B;">
+        <i class="bi bi-info-circle me-2"></i>
+        <strong>Login untuk interaksi</strong> — Suka, simpan, dan tandai selesai khotbah untuk melacak perjalanan imanmu.
+        <a href="{{ route('login') }}" class="btn btn-sm btn-primary" style="margin-top: 8px; display: inline-block;">Masuk Sekarang</a>
+      </div>
+    @endguest
   </div>
 </div>
 
@@ -70,6 +91,7 @@
   $durasiLebihPendek = $doneRecord && $estimasiMenit && $durasiMenit && $durasiMenit < $estimasiMenit;
 @endphp
 
+@auth
 @if($estimasiMenit)
   <div class="card border-0 mb-3" style="border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06); background: #FFFFFF;">
     <div class="card-body p-4">
@@ -93,7 +115,7 @@
               @if($durasiLebihPendek)
                 <div class="small" style="color: #6B7280; font-size: 0.8rem;">
                   <i class="bi bi-lightbulb me-1" style="color: #F5C542;"></i>
-                  Kamu membaca <strong>{{ $estimasiMenit - $durasiMenit }} menit lebih cepat</strong>. Luangkan waktu untuk merenungkan lebih dalam 🙏
+                  Kamu membaca <strong>{{ $estimasiMenit - $durasiMenit }} menit lebih cepat</strong>. Luangkan waktu untuk merenungkan lebih dalam.
                 </div>
               @endif
             </div>
@@ -117,6 +139,7 @@
     </div>
   </div>
 @endif
+@endauth
 
 @if(session('success'))
   <div class="alert alert-success" style="border-radius: 8px;">{{ session('success') }}</div>
@@ -157,7 +180,38 @@
       </div>
     </div>
 
+    <!-- Ayat Referensi - Mobile Only (tampil di atas Tulis Refleksi) -->
+    <div class="d-block d-lg-none">
+      <div class="card border-0 mb-3" style="border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);">
+        <div class="card-header border-0" style="background: #FAFAFA; padding: 1rem 1.25rem;">
+          <div class="d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 8px; background: #F5C542;">
+              <i class="bi bi-bookmark" style="font-size: 0.9rem; color: #2D2D2D;"></i>
+            </div>
+            <h5 class="mb-0 fw-semibold" style="color: #2D2D2D; font-size: 1rem;">Ayat Referensi</h5>
+          </div>
+        </div>
+        <div class="card-body p-4">
+          @forelse($khotbah->ayatReferensis as $ar)
+            <div class="mb-3 p-3" style="background: #FAFAFA; border-radius: 8px; border-left: 3px solid #F5C542; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);">
+              <div class="fw-semibold mb-2" style="color: #2D2D2D; font-size: 0.9rem;">
+                <i class="bi bi-book-fill me-1" style="font-size: 0.85rem; color: #F5C542;"></i>
+                {{ \App\Helpers\KitabHelper::getNamaLengkap($ar->kitab) }} {{ $ar->pasal }}:{{ $ar->ayat }}
+              </div>
+              <div class="small" style="color: #6B7280; line-height: 1.6; font-size: 0.85rem;">"{{ $ar->firman }}"</div>
+            </div>
+          @empty
+            <div class="text-center py-3">
+              <i class="bi bi-book" style="font-size: 2rem; color: #E5E7EB;"></i>
+              <p class="text-muted small mb-0 mt-2" style="font-size: 0.85rem;">Belum ada ayat referensi.</p>
+            </div>
+          @endforelse
+        </div>
+      </div>
+    </div>
+
     <!-- Tulis Refleksi -->
+    @auth
     <div class="card border-0 mb-3" style="border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);">
       <div class="card-header border-0" style="background: #FAFAFA; padding: 1rem 1.25rem;">
         <div class="d-flex align-items-center gap-2">
@@ -179,11 +233,40 @@
         </form>
       </div>
     </div>
+    @endauth
+
+    @guest
+    <div class="card border-0 mb-3" style="border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06); background: #FEF3E2;">
+      <div class="card-header border-0" style="background: rgba(245, 197, 66, 0.2); padding: 1rem 1.25rem; border-bottom: 1px solid rgba(245, 197, 66, 0.3);">
+        <div class="d-flex align-items-center gap-2">
+          <div class="d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 8px; background: #F5C542;">
+            <i class="bi bi-lock" style="font-size: 0.9rem; color: #2D2D2D;"></i>
+          </div>
+          <h5 class="mb-0 fw-semibold" style="color: #2D2D2D; font-size: 1rem;">Tulis Refleksi</h5>
+        </div>
+      </div>
+      <div class="card-body p-4">
+        <div class="alert alert-warning mb-0" style="background: rgba(245, 197, 66, 0.15); border: 1px solid rgba(245, 197, 66, 0.4); border-radius: 8px; color: #8F6B00;">
+          <div class="d-flex align-items-start gap-3">
+            <i class="bi bi-exclamation-triangle-fill" style="font-size: 1.2rem; margin-top: 2px; flex-shrink: 0;"></i>
+            <div>
+              <h6 class="mb-2" style="color: #8F6B00; font-weight: 700;">Login untuk Menulis Refleksi</h6>
+              <p class="mb-3" style="color: #6B7280; font-size: 0.95rem;">Refleksi pribadi membantu kamu merenungkan Firman secara lebih dalam. Login untuk mulai menulis refleksimu dan melacak perjalanan imanmu.</p>
+              <a href="{{ route('login') }}" class="btn btn-warning" style="background: #F5C542; color: #2D2D2D; border: none; border-radius: 8px; padding: 0.5rem 1.25rem; font-weight: 600;">
+                <i class="bi bi-box-arrow-in-right me-2"></i> Masuk Sekarang
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    @endguest
 
     @php
-      $userRefleksis = $khotbah->refleksis()->where('id_user', auth()->id())->latest()->get();
+      $userRefleksis = auth()->check() ? $khotbah->refleksis()->where('id_user', auth()->id())->latest()->get() : collect([]);
     @endphp
     
+    @auth
     @if($userRefleksis->count() > 0)
     <div class="card border-0 mb-3" style="border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);">
       <div class="card-header border-0" style="background: #FAFAFA; padding: 1rem 1.25rem;">
@@ -214,38 +297,44 @@
       </div>
     </div>
     @endif
+    @endauth
   </div>
 
   <div class="col-lg-4">
-    <!-- Ayat Referensi Sidebar -->
-    <div class="card border-0 mb-3" style="border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06); position: sticky; top: 20px;">
-      <div class="card-header border-0" style="background: #FAFAFA; padding: 1rem 1.25rem;">
-        <div class="d-flex align-items-center gap-2">
-          <div class="d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 8px; background: #F5C542;">
-            <i class="bi bi-bookmark" style="font-size: 0.9rem; color: #2D2D2D;"></i>
+    <!-- Ayat Referensi - Desktop Only (tampil di sidebar) -->
+    <div class="d-none d-lg-block">
+      <div class="card border-0 mb-3" style="border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06); position: sticky; top: 20px;">
+        <div class="card-header border-0" style="background: #FAFAFA; padding: 1rem 1.25rem;">
+          <div class="d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 8px; background: #F5C542;">
+              <i class="bi bi-bookmark" style="font-size: 0.9rem; color: #2D2D2D;"></i>
+            </div>
+            <h5 class="mb-0 fw-semibold" style="color: #2D2D2D; font-size: 1rem;">Ayat Referensi</h5>
           </div>
-          <h5 class="mb-0 fw-semibold" style="color: #2D2D2D; font-size: 1rem;">Ayat Referensi</h5>
+        </div>
+        <div class="card-body p-4">
+          @forelse($khotbah->ayatReferensis as $ar)
+            <div class="mb-3 p-3" style="background: #FFFFFF; border-radius: 8px; border-left: 3px solid #F5C542; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);">
+              <div class="fw-semibold mb-2" style="color: #2D2D2D; font-size: 0.9rem;">
+                <i class="bi bi-book-fill me-1" style="font-size: 0.85rem; color: #F5C542;"></i>
+                {{ \App\Helpers\KitabHelper::getNamaLengkap($ar->kitab) }} {{ $ar->pasal }}:{{ $ar->ayat }}
+              </div>
+              <div class="small" style="color: #6B7280; line-height: 1.6; font-size: 0.85rem;">"{{ $ar->firman }}"</div>
+            </div>
+          @empty
+            <div class="text-center py-3">
+              <i class="bi bi-book" style="font-size: 2rem; color: #E5E7EB;"></i>
+              <p class="text-muted small mb-0 mt-2" style="font-size: 0.85rem;">Belum ada ayat referensi.</p>
+            </div>
+          @endforelse
         </div>
       </div>
-      <div class="card-body p-4">
-        @php use App\Helpers\KitabHelper; @endphp
-        @forelse($khotbah->ayatReferensis as $ar)
-          <div class="mb-3 p-3" style="background: #FFFFFF; border-radius: 8px; border-left: 3px solid #F5C542; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);">
-            <div class="fw-semibold mb-2" style="color: #2D2D2D; font-size: 0.9rem;">
-              <i class="bi bi-book-fill me-1" style="font-size: 0.85rem; color: #F5C542;"></i>
-              {{ KitabHelper::getNamaLengkap($ar->kitab) }} {{ $ar->pasal }}:{{ $ar->ayat }}
-            </div>
-            <div class="small" style="color: #6B7280; line-height: 1.6; font-size: 0.85rem;">"{{ $ar->firman }}"</div>
-          </div>
-        @empty
-          <div class="text-center py-3">
-            <i class="bi bi-book" style="font-size: 2rem; color: #E5E7EB;"></i>
-            <p class="text-muted small mb-0 mt-2" style="font-size: 0.85rem;">Belum ada ayat referensi.</p>
-          </div>
-        @endforelse
-      </div>
+    </div>
 
-      @if($khotbah->topiks->count() > 0)
+    <!-- Topik Terkait Sidebar -->
+    @if($khotbah->topiks->count() > 0)
+    <div class="card border-0 mb-3" style="border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06); position: sticky; top: 20px;">
+      <div class="card-header border-0" style="background: #FAFAFA; padding: 1rem 1.25rem;">
       <div class="border-top" style="background: #FAFAFA; padding: 1rem 1.25rem;">
         <div class="d-flex align-items-center gap-2 mb-3">
           <i class="bi bi-tags-fill" style="color: #6B9080; font-size: 0.9rem;"></i>
@@ -259,8 +348,8 @@
           @endforeach
         </div>
       </div>
-      @endif
     </div>
+    @endif
   </div>
 </div>
 @endsection
@@ -271,15 +360,33 @@
   transition: all 0.2s ease;
 }
 .action-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  tran  <div class="d-flex align-items-center gap-2 mb-3">
+          <i class="bi bi-tags-fill" style="color: #6B9080; font-size: 0.9rem;"></i>
+          <h6 class="mb-0 fw-semibold" style="color: #2D2D2D; font-size: 0.9rem;">Topik Terkait</h6>
+        </div>
+      </div>
+      <div class="card-body p-4 pt-0"translateY(0) scale(0.98);
 }
-.action-btn:active {
-  transform: translateY(0) scale(0.98);
-}
+
+/* RESPONSIVE TEXT STYLING - Mobile First */
 .content-text {
   text-align: justify;
+  text-justify: inter-word; /* Lebih natural spacing */
+  line-height: 1.8;
+  word-break: break-word;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+  -moz-hyphens: auto;
 }
+
+/* Desktop: justify dengan spacing yang lebih baik */
+@media (min-width: 768px) {
+  .content-text {
+    text-align: justify;
+    max-width: 100%;
+  }
+}
+
 .form-control:focus {
   border-color: #6B9080;
   box-shadow: 0 0 0 0.2rem rgba(107, 144, 128, 0.25);
@@ -299,10 +406,16 @@
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+  // ============================================
+  // SAFE ELEMENT QUERY - Hindari null error
+  // ============================================
+  
+  // Action buttons (like, bookmark, done) - hanya untuk user login
   const actionButtons = document.querySelectorAll('.action-btn');
   
-  actionButtons.forEach(btn => {
-    btn.addEventListener('click', async function() {
+  if (actionButtons.length > 0) {
+    actionButtons.forEach(btn => {
+      btn.addEventListener('click', async function() {
       const action = this.dataset.action;
       const khotbahId = this.dataset.khotbahId;
       const isActive = this.dataset.active === 'true';
@@ -454,15 +567,21 @@ document.addEventListener('DOMContentLoaded', function() {
       }
     });
   });
+  } // End if (actionButtons.length > 0)
 
-  // Handle Refleksi Form
+  // ============================================
+  // REFLEKSI FORM - Hanya ada untuk user login
+  // Cek elemen sebelum akses untuk hindari error
+  // ============================================
   const refleksiForm = document.getElementById('refleksiForm');
   const refleksiText = document.getElementById('refleksiText');
   const submitBtn = document.getElementById('submitRefleksi');
-  const spinner = submitBtn.querySelector('.spinner-border');
-  const btnText = submitBtn.querySelector('.btn-text');
 
-  if (refleksiForm) {
+  // PENTING: Cek semua elemen ada dulu sebelum querySelector child
+  if (refleksiForm && refleksiText && submitBtn) {
+    const spinner = submitBtn.querySelector('.spinner-border');
+    const btnText = submitBtn.querySelector('.btn-text');
+
     refleksiForm.addEventListener('submit', async function(e) {
       e.preventDefault();
       
@@ -520,9 +639,12 @@ document.addEventListener('DOMContentLoaded', function() {
         btnText.textContent = 'Simpan Refleksi';
       }
     });
-  }
+  } // End if (refleksiForm && refleksiText && submitBtn)
 
-  // Handle Delete Refleksi with custom confirmation
+  // ============================================
+  // DELETE REFLEKSI - Event delegation aman
+  // ============================================
+  // Menggunakan event delegation sehingga tidak perlu cek elemen di awal
   document.addEventListener('click', async function(e) {
     if (e.target.closest('.delete-refleksi')) {
       const btn = e.target.closest('.delete-refleksi');

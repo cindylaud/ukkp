@@ -15,12 +15,94 @@
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Poppins', sans-serif;
       color: #2D3436;
       min-height: 100vh;
+      overflow-x: hidden; /* Hanya horizontal yang hidden */
+      overflow-y: auto; /* Vertical tetap scroll */
     }
     .jemaat .navbar {
       background: rgba(255, 255, 255, 0.96);
       backdrop-filter: blur(10px);
       border-bottom: 1px solid rgba(255, 217, 61, 0.25);
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
+      position: relative;
+      z-index: 1050;
+    }
+    .jemaat .navbar-toggler {
+      border: 2px solid rgba(45, 52, 54, 0.1);
+      padding: 0.5rem 0.75rem;
+      border-radius: 8px;
+      transition: all 0.2s ease;
+    }
+    .jemaat .navbar-toggler:focus {
+      box-shadow: 0 0 0 0.2rem rgba(255, 217, 61, 0.5);
+      border-color: #FFD93D;
+    }
+    .jemaat .navbar-toggler:hover {
+      background: rgba(255, 217, 61, 0.1);
+      border-color: #FFD93D;
+    }
+    /* Back Button Container */
+    .back-button-container {
+      background: transparent;
+      padding: 12px 0 0 0;
+    }
+    .btn-back {
+      background: linear-gradient(135deg, #FFD93D 0%, #F39C12 100%);
+      border: none;
+      color: #2D3436;
+      padding: 0.5rem 1.25rem;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      font-size: 0.95rem;
+      box-shadow: 0 4px 12px rgba(255, 217, 61, 0.3);
+      transition: all 0.2s ease;
+    }
+    .btn-back:hover {
+      background: linear-gradient(135deg, #F39C12 0%, #FFD93D 100%);
+      transform: translateX(-3px);
+      box-shadow: 0 6px 16px rgba(255, 217, 61, 0.4);
+      color: #2D3436;
+    }
+    .btn-back:active {
+      transform: translateX(-3px) scale(0.95);
+    }
+    .btn-back i {
+      font-size: 1.1rem;
+    }
+    .jemaat .navbar-collapse {
+      position: relative;
+      z-index: 1060;
+      transition: height 0.35s ease;
+    }
+    .jemaat .navbar-collapse.collapsing {
+      height: 0;
+      overflow: hidden;
+      transition: height 0.35s ease;
+    }
+    .jemaat .navbar-collapse.show {
+      height: auto;
+    }
+    @media (max-width: 991.98px) {
+      .jemaat .navbar-collapse {
+        background: rgba(255, 255, 255, 0.98);
+        padding: 1rem;
+        margin-top: 0.5rem;
+        border-radius: 12px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+      }
+      .jemaat .navbar-nav {
+        gap: 0.5rem;
+      }
+      .jemaat .nav-link {
+        padding: 0.75rem 1rem;
+        border-radius: 8px;
+        transition: all 0.2s ease;
+      }
+      .jemaat .nav-link:hover {
+        background: rgba(255, 217, 61, 0.1);
+      }
     }
     .jemaat .navbar-brand {
       color: #2D3436;
@@ -38,7 +120,7 @@
       box-shadow: 0 4px 12px rgba(255, 217, 61, 0.35);
     }
     .jemaat .navbar-brand .logo-text {
-      font-weight: 700;
+      font-weig12px 32px ht: 700;
       letter-spacing: 0.3px;
       color: #2D3436;
     }
@@ -46,6 +128,9 @@
       max-width: 1200px;
       margin: 0 auto;
       padding: 24px 32px;
+      overflow: visible;
+      position: relative;
+      z-index: 1;
     }
     .jemaat .card {
       background: #FFFFFF;
@@ -99,7 +184,7 @@
 <body class="jemaat">
   <nav class="navbar navbar-expand-lg navbar-light sticky-top">
     <div class="container-fluid">
-      <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="{{ route('jemaat.dashboard') }}">
+      <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="{{ auth()->check() ? route('jemaat.dashboard') : route('landing') }}">
         <span class="logo-mark">✦</span>
         <span class="logo-text">Light of Generation</span>
       </a>
@@ -108,31 +193,49 @@
       </button>
       <div class="collapse navbar-collapse" id="navbarJemaat">
         <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-          <li class="nav-item"><a class="nav-link fw-semibold {{ request()->routeIs('jemaat.dashboard') ? 'active' : '' }}" href="{{ route('jemaat.dashboard') }}">🏠 Dashboard</a></li>
-          <li class="nav-item"><a class="nav-link fw-semibold {{ request()->routeIs('khotbah.*') ? 'active' : '' }}" href="{{ route('khotbah.index') }}">📖 Khotbah</a></li>
-          <li class="nav-item"><a class="nav-link fw-semibold {{ request()->routeIs('kesaksian.*') ? 'active' : '' }}" href="{{ route('kesaksian.index') }}">💖 Kesaksian</a></li>
-          <li class="nav-item"><a class="nav-link fw-semibold {{ request()->routeIs('profile.*') ? 'active' : '' }}" href="{{ route('profile.show') }}">👤 Profile</a></li>
+          @auth
+            <li class="nav-item"><a class="nav-link fw-semibold {{ request()->routeIs('jemaat.dashboard') ? 'active' : '' }}" href="{{ route('jemaat.dashboard') }}"><i class="bi bi-house"></i> Dashboard</a></li>
+          @endauth
+          <li class="nav-item"><a class="nav-link fw-semibold {{ request()->routeIs('khotbah.*') ? 'active' : '' }}" href="{{ route('khotbah.index') }}"><i class="bi bi-book"></i> Khotbah</a></li>
+          <li class="nav-item"><a class="nav-link fw-semibold {{ request()->routeIs('kesaksian.*') ? 'active' : '' }}" href="{{ route('kesaksian.index') }}"><i class="bi bi-heart"></i> Kesaksian</a></li>
+          @auth
+            <li class="nav-item"><a class="nav-link fw-semibold {{ request()->routeIs('profile.*') ? 'active' : '' }}" href="{{ route('profile.show') }}"><i class="bi bi-person"></i> Profil</a></li>
+          @endauth
         </ul>
         <div class="d-flex align-items-center gap-3">
-          <a href="{{ route('profile.show') }}" class="text-decoration-none text-muted">
-            <div class="rounded-circle d-inline-flex align-items-center justify-content-center" style="width:38px;height:38px;font-weight:700;background: linear-gradient(135deg, #FFD93D 0%, #F39C12 100%);color:#2D3436;box-shadow: 0 4px 12px rgba(255, 217, 61, 0.35);">
-              {{ strtoupper(substr(auth()->user()->nama, 0, 1)) }}
-            </div>
-          </a>
-          <form action="{{ route('logout') }}" method="POST" class="mb-0">
-            @csrf
-            <button type="submit" class="btn btn-outline-ukkp btn-sm">
-              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="bi bi-box-arrow-right" viewBox="0 0 16 16">
-                <path fill-rule="evenodd" d="M10 12.5a.5.5 0 0 1-.5.5h-8a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5h8a.5.5 0 0 1 .5.5v2a.5.5 0 0 0 1 0v-2A1.5 1.5 0 0 0 9.5 2h-8A1.5 1.5 0 0 0 0 3.5v9A1.5 1.5 0 0 0 1.5 14h8a1.5 1.5 0 0 0 1.5-1.5v-2a.5.5 0 0 0-1 0z"/>
-                <path fill-rule="evenodd" d="M15.854 8.354a.5.5 0 0 0 0-.708l-3-3a.5.5 0 0 0-.708.708L14.293 7.5H5.5a.5.5 0 0 0 0 1h8.793l-2.147 2.146a.5.5 0 0 0 .708.708z"/>
-              </svg>
-              Logout
-            </button>
-          </form>
+          @auth
+            <a href="{{ route('profile.show') }}" class="text-decoration-none text-muted">
+              <div class="rounded-circle d-inline-flex align-items-center justify-content-center" style="width:38px;height:38px;font-weight:700;background: linear-gradient(135deg, #FFD93D 0%, #F39C12 100%);color:#2D3436;box-shadow: 0 4px 12px rgba(255, 217, 61, 0.35);">
+                {{ strtoupper(substr(auth()->user()->nama, 0, 1)) }}
+              </div>
+            </a>
+            <form action="{{ route('logout') }}" method="POST" class="mb-0">
+              @csrf
+              <button type="submit" class="btn btn-outline-ukkp btn-sm">
+                <i class="bi bi-box-arrow-right me-2"></i> Logout
+              </button>
+            </form>
+          @endauth
+          
+          @guest
+            <a href="{{ route('login') }}" class="btn btn-primary btn-sm">
+              <i class="bi bi-box-arrow-in-right me-2"></i> Masuk
+            </a>
+          @endguest
         </div>
       </div>
     </div>
   </nav>
+
+  <!-- Back Button - Di bawah navbar -->
+  <div class="back-button-container">
+    <div class="container-fluid" style="max-width: 1200px;">
+      <button onclick="window.history.back()" class="btn btn-back" title="Kembali">
+        <i class="bi bi-arrow-left me-2"></i>
+        <span>Kembali</span>
+      </button>
+    </div>
+  </div>
 
   <main class="jemaat-main">
     @yield('content')
@@ -222,6 +325,84 @@
     @if(session('warning'))
       showToast('{{ session('warning') }}', 'warning');
     @endif
+
+    // ============================================
+    // ENSURE BOOTSTRAP COLLAPSE WORKS - Fix hamburger menu
+    // ============================================
+    // Wait for Bootstrap to be fully loaded
+    const initNavbar = function() {
+      const navbarToggler = document.querySelector('.navbar-toggler');
+      const navbarCollapse = document.querySelector('#navbarJemaat');
+      
+      if (!navbarToggler || !navbarCollapse) {
+        console.warn('⚠️ Navbar elements not found');
+        return;
+      }
+
+      console.log('🔍 Initializing navbar...');
+      
+      // Coba gunakan Bootstrap Collapse jika tersedia
+      if (typeof bootstrap !== 'undefined' && bootstrap.Collapse) {
+        try {
+          // Cek apakah sudah punya instance
+          let bsCollapse = bootstrap.Collapse.getInstance(navbarCollapse);
+          
+          if (!bsCollapse) {
+            // Buat instance baru
+            bsCollapse = new bootstrap.Collapse(navbarCollapse, {
+              toggle: false
+            });
+          }
+          
+          console.log('✅ Bootstrap Collapse ready');
+        } catch (error) {
+          console.error('❌ Bootstrap Collapse error:', error);
+          // Fallback ke manual
+          setupManualToggle(navbarToggler, navbarCollapse);
+        }
+      } else {
+        console.warn('⚠️ Bootstrap not loaded, using manual toggle');
+        setupManualToggle(navbarToggler, navbarCollapse);
+      }
+    };
+
+    // Manual toggle fallback
+    const setupManualToggle = function(toggler, collapse) {
+      toggler.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        
+        const isOpen = collapse.classList.contains('show');
+        
+        if (isOpen) {
+          collapse.classList.remove('show');
+          toggler.setAttribute('aria-expanded', 'false');
+        } else {
+          collapse.classList.add('show');
+          toggler.setAttribute('aria-expanded', 'true');
+        }
+        
+        console.log('🔄 Manual toggle:', !isOpen ? 'opened' : 'closed');
+      });
+      
+      console.log('✅ Manual toggle setup complete');
+    };
+
+    // Initialize setelah DOM ready
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initNavbar);
+    } else {
+      // DOM sudah ready, jalankan langsung
+      initNavbar();
+    }
+
+    // Fallback: retry setelah 500ms jika Bootstrap belum load
+    setTimeout(function() {
+      if (typeof bootstrap === 'undefined') {
+        console.log('🔄 Retrying navbar init...');
+        initNavbar();
+      }
+    }, 500);
   </script>
 </body>
 </html>
