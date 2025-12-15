@@ -77,9 +77,12 @@
 
                 <div class="col-md-4">
                     <label class="form-label fw-semibold" style="color:#2D3436;">Status</label>
+                    @php
+                        $statusDisplay = $khotbah->getStatusDisplay();
+                    @endphp
                     <div class="p-2 rounded" style="background:#F8F9FA; border:1px solid #e5e5e5; height:38px; display:flex; align-items:center;">
-                        <span class="badge rounded-pill" style="background:#4ECDC433; color:#0d6d63;">
-                            {{ $khotbah->statusKhotbah->nama_status ?? 'Draft' }}
+                        <span class="badge rounded-pill" style="background-color: {{ $statusDisplay['bg'] }}; color: {{ $statusDisplay['text'] }}; border: none;">
+                            {{ $statusDisplay['label'] }}
                         </span>
                     </div>
                 </div>

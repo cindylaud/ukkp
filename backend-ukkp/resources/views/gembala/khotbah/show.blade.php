@@ -71,19 +71,12 @@
 
                 <div class="col-md-4">
                     <label class="form-label fw-semibold text-muted" style="font-size:13px;">Status</label>
+                    @php
+                        $statusDisplay = $khotbah->getStatusDisplay();
+                    @endphp
                     <div class="p-3 rounded" style="background:#F8F9FA; border-left:3px solid #4ECDC4;">
-                        @php
-                            $statusColor = match($khotbah->statusKhotbah->id_status_khotbah ?? 0) {
-                                1 => 'secondary',    // DRAFT
-                                2 => 'info',         // EDIT_ADMIN
-                                3 => 'warning',      // REVISI_GEMBALA
-                                4 => 'info',         // SIAP_PUBLISH
-                                5 => 'success',      // DIPUBLISH
-                                default => 'secondary'
-                            };
-                        @endphp
-                        <span class="badge bg-{{ $statusColor }}">
-                            {{ $khotbah->statusKhotbah->nama_status ?? 'Tidak diketahui' }}
+                        <span class="badge" style="background-color: {{ $statusDisplay['bg'] }}; color: {{ $statusDisplay['text'] }}; border: none;">
+                            {{ $statusDisplay['label'] }}
                         </span>
                     </div>
                 </div>
@@ -177,13 +170,14 @@
                 <p class="text-muted small">Tambahkan ayat dengan cara: 1) Pilih Kitab 2) Pilih Pasal 3) Pilih Ayat Mulai & Ayat Selesai (opsional untuk range) 4) Preview muncul otomatis. Setelah itu klik "Tambah"</p>
                 
                 <!-- Form untuk tambah ayat -->
+                @if(isset($kitabOptions) && $kitabOptions->count() > 0)
                 <div class="row g-2 mb-4 p-3 rounded" style="background:#F8F9FA; border:1px solid #e5e5e5;">
                     <div class="col-md-2">
                         <label class="form-label small fw-semibold">Kitab</label>
                         <select id="newAyatKitab" class="form-select form-select-sm">
                             <option value="">-- Pilih Kitab --</option>
-                            @foreach($kitabs as $kitab)
-                                <option value="{{ $kitab->nama }}">{{ $kitab->nama_lengkap }}</option>
+                            @foreach($kitabOptions as $kitab)
+                                <option value="{{ $kitab['nama'] }}">{{ $kitab['nama_lengkap'] }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -215,6 +209,11 @@
                         </button>
                     </div>
                 </div>
+                @else
+                <div class="alert alert-warning mt-3\" role=\"alert\">
+                    <i class="fas fa-exclamation-triangle"></i> Data ayat referensi belum tersedia. Silakan hubungi administrator.
+                </div>
+                @endif
                 
                 <!-- Preview section -->
                 <div id="previewSection" class="mb-4 p-3 rounded" style="background:#FFF3CD; border:1px solid #FFC107; display:none;">

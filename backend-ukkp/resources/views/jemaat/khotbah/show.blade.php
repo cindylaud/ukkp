@@ -10,84 +10,56 @@
   $isDone = (bool) $doneRecord;
 @endphp
 
-<!-- Header Section - Elegant & Modern -->
-<div class="card border-0 mb-4" style="border-radius: 20px; overflow: hidden; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);">
-  <!-- Gradient Header -->
-  <div class="position-relative" style="background: linear-gradient(135deg, #FFD93D 0%, #FF6B9D 50%, #4ECDC4 100%); padding: 2rem;">
-    <!-- Decorative elements -->
-    <div class="position-absolute" style="top: -30px; right: -30px; width: 120px; height: 120px; border-radius: 50%; background: rgba(255, 255, 255, 0.1);"></div>
-    <div class="position-absolute" style="bottom: -20px; left: -20px; width: 80px; height: 80px; border-radius: 50%; background: rgba(255, 255, 255, 0.1);"></div>
-    
-    <div class="position-relative">
-      <div class="d-flex justify-content-between align-items-start mb-3">
-        <div class="flex-grow-1 me-3">
-          <h1 class="h3 mb-2 text-white fw-bold" style="text-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);">{{ $khotbah->judul }}</h1>
-          <div class="d-flex flex-wrap gap-3 align-items-center text-white" style="text-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);">
-            <div class="d-flex align-items-center gap-2">
-              <div class="d-flex align-items-center justify-content-center" style="width: 28px; height: 28px; border-radius: 8px; background: rgba(255, 255, 255, 0.3); backdrop-filter: blur(10px);">
-                <i class="bi bi-person" style="font-size: 0.875rem;"></i>
-              </div>
-              <span class="fw-medium">{{ $khotbah->nama_pengkhotbah }}</span>
-            </div>
-            <div class="d-flex align-items-center gap-2">
-              <div class="d-flex align-items-center justify-content-center" style="width: 28px; height: 28px; border-radius: 8px; background: rgba(255, 255, 255, 0.3); backdrop-filter: blur(10px);">
-                <i class="bi bi-calendar3" style="font-size: 0.875rem;"></i>
-              </div>
-              <span>{{ optional($khotbah->tanggal_khotbah)->format('d M Y') }}</span>
-            </div>
-          </div>
-        </div>
-        
-        <!-- Action Buttons -->
-        <div class="d-flex gap-2 flex-shrink-0">
-          <button type="button" class="btn btn-light action-btn shadow" data-action="like" data-khotbah-id="{{ $khotbah->id_khotbah }}" data-active="{{ $isLiked ? 'true' : 'false' }}" title="Suka" style="border-radius: 12px; width: 44px; height: 44px; padding: 0; display: flex; align-items: center; justify-content: center;">
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="bi bi-heart{{ $isLiked ? '-fill' : '' }}" style="color: #FF6B9D;" viewBox="0 0 16 16">
-              @if($isLiked)
-              <path fill-rule="evenodd" d="M8 1.314C12.438-3.248 23.534 4.735 8 15-7.534 4.736 3.562-3.248 8 1.314"/>
-              @else
-              <path d="m8 2.748-.717-.737C5.6.281 2.514.878 1.4 3.053c-.523 1.023-.641 2.5.314 4.385.92 1.815 2.834 3.989 6.286 6.357 3.452-2.368 5.365-4.542 6.286-6.357.955-1.886.838-3.362.314-4.385C13.486.878 10.4.28 8.717 2.01zM8 15C-7.333 4.868 3.279-3.04 7.824 1.143q.09.083.176.171a3 3 0 0 1 .176-.17C12.72-3.042 23.333 4.867 8 15"/>
-              @endif
-            </svg>
-          </button>
-
-          <button type="button" class="btn btn-light action-btn shadow" data-action="bookmark" data-khotbah-id="{{ $khotbah->id_khotbah }}" data-active="{{ $isBookmarked ? 'true' : 'false' }}" title="Simpan" style="border-radius: 12px; width: 44px; height: 44px; padding: 0; display: flex; align-items: center; justify-content: center;">
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="bi bi-bookmark{{ $isBookmarked ? '-fill' : '' }}" style="color: #4ECDC4;" viewBox="0 0 16 16">
-              @if($isBookmarked)
-              <path d="M2 2v13.5a.5.5 0 0 0 .74.439L8 13.069l5.26 2.87A.5.5 0 0 0 14 15.5V2a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2"/>
-              @else
-              <path d="M2 2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v13.5a.5.5 0 0 1-.777.416L8 13.101l-5.223 2.815A.5.5 0 0 1 2 15.5zm2-1a1 1 0 0 0-1 1v12.566l4.723-2.482a.5.5 0 0 1 .554 0L13 14.566V2a1 1 0 0 0-1-1z"/>
-              @endif
-            </svg>
-          </button>
-
-          <button type="button" class="btn btn-light action-btn shadow" data-action="done" data-khotbah-id="{{ $khotbah->id_khotbah }}" data-active="{{ $isDone ? 'true' : 'false' }}" title="Tandai Selesai" style="border-radius: 12px; width: 44px; height: 44px; padding: 0; display: flex; align-items: center; justify-content: center;">
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="bi bi-check{{ $isDone ? '-circle-fill' : '-circle' }}" style="color: #4CAF50;" viewBox="0 0 16 16">
-              @if($isDone)
-              <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0m-3.97-3.03a.75.75 0 0 0-1.08.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-.01-1.05z"/>
-              @else
-              <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/>
-              <path d="m10.97 4.97-.02.022-3.473 4.425-2.093-2.094a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-1.071-1.05"/>
-              @endif
-            </svg>
-          </button>
-        </div>
-      </div>
-      
-      <!-- Topik Badges -->
-      @if($khotbah->topiks->count() > 0)
-      <div class="d-flex gap-2 flex-wrap">
-        @foreach($khotbah->topiks->take(5) as $t)
-          <span class="badge" style="background: rgba(255, 255, 255, 0.3); backdrop-filter: blur(10px); color: #fff; border-radius: 12px; padding: 0.4rem 0.9rem; font-weight: 500; border: 1px solid rgba(255, 255, 255, 0.4);">
-            {{ $t->nama_topik }}
-          </span>
-        @endforeach
-        @if($khotbah->topiks->count() > 5)
-          <span class="badge" style="background: rgba(255, 255, 255, 0.3); backdrop-filter: blur(10px); color: #fff; border-radius: 12px; padding: 0.4rem 0.9rem; font-weight: 500; border: 1px solid rgba(255, 255, 255, 0.4);">
-            +{{ $khotbah->topiks->count() - 5 }}
-          </span>
-        @endif
-      </div>
+<!-- Header Section - Clean & Spiritual -->
+<div class="card border-0 mb-3" style="border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06); background: #FFFFFF;">
+  <div class="card-body p-4">
+    <!-- Topik Badges - Moved to Top -->
+    @if($khotbah->topiks->count() > 0)
+    <div class="d-flex gap-2 flex-wrap mb-3">
+      @foreach($khotbah->topiks->take(3) as $t)
+        <span class="badge" style="background: #EAE6DF; color: #2D2D2D; border-radius: 6px; padding: 0.35rem 0.75rem; font-weight: 500; font-size: 0.8rem;">
+          {{ $t->nama_topik }}
+        </span>
+      @endforeach
+      @if($khotbah->topiks->count() > 3)
+        <span class="badge" style="background: #EAE6DF; color: #6B7280; border-radius: 6px; padding: 0.35rem 0.75rem; font-weight: 500; font-size: 0.8rem;">
+          +{{ $khotbah->topiks->count() - 3 }}
+        </span>
       @endif
+    </div>
+    @endif
+    
+    <!-- Title -->
+    <h1 class="h4 mb-3 fw-bold" style="color: #2D2D2D; line-height: 1.4;">{{ $khotbah->judul }}</h1>
+    
+    <!-- Meta Info -->
+    <div class="d-flex flex-wrap gap-3 mb-3" style="color: #6B7280; font-size: 0.9rem;">
+      <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-person" style="font-size: 1rem;"></i>
+        <span>{{ $khotbah->nama_pengkhotbah }}</span>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-calendar3" style="font-size: 1rem;"></i>
+        <span>{{ optional($khotbah->tanggal_khotbah)->format('d M Y') }}</span>
+      </div>
+    </div>
+    
+    <!-- Action Buttons - Outline Style -->
+    <div class="d-flex gap-2 flex-wrap">
+      <button type="button" class="btn btn-outline-secondary action-btn" data-action="like" data-khotbah-id="{{ $khotbah->id_khotbah }}" data-active="{{ $isLiked ? 'true' : 'false' }}" title="Suka" style="border-radius: 8px; min-width: 44px; height: 44px; padding: 0.5rem 1rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; {{ $isLiked ? 'background: #F5C542; border-color: #F5C542; color: #2D2D2D;' : '' }}">
+        <i class="bi bi-heart{{ $isLiked ? '-fill' : '' }}" style="font-size: 1.1rem;"></i>
+        <span class="d-none d-sm-inline">Suka</span>
+      </button>
+
+      <button type="button" class="btn btn-outline-secondary action-btn" data-action="bookmark" data-khotbah-id="{{ $khotbah->id_khotbah }}" data-active="{{ $isBookmarked ? 'true' : 'false' }}" title="Simpan" style="border-radius: 8px; min-width: 44px; height: 44px; padding: 0.5rem 1rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; {{ $isBookmarked ? 'background: #6B9080; border-color: #6B9080; color: #FFFFFF;' : '' }}">
+        <i class="bi bi-bookmark{{ $isBookmarked ? '-fill' : '' }}" style="font-size: 1.1rem;"></i>
+        <span class="d-none d-sm-inline">Simpan</span>
+      </button>
+
+      <button type="button" class="btn btn-outline-secondary action-btn" data-action="done" data-khotbah-id="{{ $khotbah->id_khotbah }}" data-active="{{ $isDone ? 'true' : 'false' }}" title="Tandai Selesai" style="border-radius: 8px; min-width: 44px; height: 44px; padding: 0.5rem 1rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; {{ $isDone ? 'background: #6B9080; border-color: #6B9080; color: #FFFFFF;' : '' }}">
+        <i class="bi bi-check{{ $isDone ? '-circle-fill' : '-circle' }}" style="font-size: 1.1rem;"></i>
+        <span class="d-none d-sm-inline">Selesai</span>
+      </button>
     </div>
   </div>
 </div>
@@ -99,44 +71,44 @@
 @endphp
 
 @if($estimasiMenit)
-  <div class="card border-0 mb-4" style="border-radius: 16px; overflow: hidden; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08); background: linear-gradient(135deg, rgba(78, 205, 196, 0.1), rgba(68, 160, 141, 0.05));">
+  <div class="card border-0 mb-3" style="border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06); background: #FFFFFF;">
     <div class="card-body p-4">
       <div class="d-flex align-items-start gap-3">
-        <div class="d-flex align-items-center justify-content-center flex-shrink-0" style="width: 56px; height: 56px; border-radius: 14px; background: linear-gradient(135deg, #4ECDC4, #44A08D); box-shadow: 0 4px 12px rgba(78, 205, 196, 0.3);">
-          <i class="bi bi-clock-history" style="font-size: 1.75rem; color: #fff;"></i>
+        <div class="d-flex align-items-center justify-content-center flex-shrink-0" style="width: 48px; height: 48px; border-radius: 10px; background: #6B9080;">
+          <i class="bi bi-clock-history" style="font-size: 1.5rem; color: #fff;"></i>
         </div>
         <div class="flex-grow-1">
           <div class="d-flex align-items-center gap-2 mb-2">
-            <h6 class="mb-0 fw-bold" style="color: #2D3436;">⏱️ Estimasi Waktu Membaca</h6>
-            <span class="badge" style="background: linear-gradient(135deg, #4ECDC4, #44A08D); color: white; border-radius: 12px; padding: 0.35rem 0.75rem; font-weight: 600;">{{ $estimasiMenit }} menit</span>
+            <h6 class="mb-0 fw-semibold" style="color: #2D2D2D; font-size: 0.95rem;">Estimasi Waktu</h6>
+            <span class="badge" style="background: #F5C542; color: #2D2D2D; border-radius: 6px; padding: 0.3rem 0.65rem; font-weight: 600; font-size: 0.85rem;">{{ $estimasiMenit }} menit</span>
           </div>
           
           @if($doneRecord && $durasiMenit)
-            <div class="mt-3 p-3" style="background: linear-gradient(135deg, rgba(76, 175, 80, 0.15), rgba(76, 175, 80, 0.05)); border-radius: 12px; border-left: 4px solid #4CAF50;">
-              <div class="d-flex align-items-center gap-2 mb-2">
-                <i class="bi bi-check-circle-fill" style="color: #4CAF50;"></i>
-                <strong style="color: #2D3436;">Durasi kamu:</strong>
-                <span class="badge" style="background: #4CAF50; color: white; border-radius: 8px; padding: 0.3rem 0.7rem;">{{ $durasiMenit }} menit</span>
+            <div class="mt-2 p-3" style="background: #EAE6DF; border-radius: 8px; border-left: 3px solid #6B9080;">
+              <div class="d-flex align-items-center gap-2 mb-1">
+                <i class="bi bi-check-circle-fill" style="color: #6B9080; font-size: 0.9rem;"></i>
+                <strong style="color: #2D2D2D; font-size: 0.85rem;">Durasi kamu:</strong>
+                <span class="badge" style="background: #6B9080; color: white; border-radius: 6px; padding: 0.25rem 0.6rem; font-size: 0.8rem;">{{ $durasiMenit }} menit</span>
               </div>
               @if($durasiLebihPendek)
-                <div class="small" style="color: #5D6D7E;">
-                  <i class="bi bi-lightbulb-fill me-1" style="color: #FFD93D;"></i>
-                  Kamu membaca <strong>{{ $estimasiMenit - $durasiMenit }} menit lebih cepat</strong> dari estimasi. Luangkan waktu untuk merenungkan lagi bila perlu 💡
+                <div class="small" style="color: #6B7280; font-size: 0.8rem;">
+                  <i class="bi bi-lightbulb me-1" style="color: #F5C542;"></i>
+                  Kamu membaca <strong>{{ $estimasiMenit - $durasiMenit }} menit lebih cepat</strong>. Luangkan waktu untuk merenungkan lebih dalam 🙏
                 </div>
               @endif
             </div>
           @elseif($doneRecord && !$durasiMenit)
-            <div class="mt-3 p-3" style="background: rgba(255, 217, 61, 0.1); border-radius: 12px; border-left: 4px solid #FFD93D;">
+            <div class="mt-2 p-3" style="background: #EAE6DF; border-radius: 8px; border-left: 3px solid #F5C542;">
               <div class="d-flex align-items-center gap-2 small">
-                <i class="bi bi-info-circle-fill" style="color: #F39C12;"></i>
-                <span style="color: #2D3436;">Waktu bacamu belum terekam. Klik <strong>'Tandai Selesai'</strong> untuk mencatat durasi.</span>
+                <i class="bi bi-info-circle-fill" style="color: #F5C542; font-size: 0.9rem;"></i>
+                <span style="color: #2D2D2D; font-size: 0.85rem;">Waktu bacamu belum terekam. Klik <strong>'Tandai Selesai'</strong> untuk mencatat durasi.</span>
               </div>
             </div>
           @else
-            <div class="mt-3 p-3" style="background: rgba(108, 92, 231, 0.1); border-radius: 12px; border-left: 4px solid #6C5CE7;">
+            <div class="mt-2 p-3" style="background: #EAE6DF; border-radius: 8px; border-left: 3px solid #6B9080;">
               <div class="d-flex align-items-center gap-2 small">
-                <i class="bi bi-play-circle-fill" style="color: #6C5CE7;"></i>
-                <span style="color: #2D3436;">Mulai membaca dan tandai selesai agar durasi kamu tercatat.</span>
+                <i class="bi bi-play-circle-fill" style="color: #6B9080; font-size: 0.9rem;"></i>
+                <span style="color: #2D2D2D; font-size: 0.85rem;">Mulai merenungkan Firman dan tandai selesai untuk mencatat perjalananmu.</span>
               </div>
             </div>
           @endif
@@ -147,58 +119,59 @@
 @endif
 
 @if(session('success'))
-  <div class="alert alert-success">{{ session('success') }}</div>
+  <div class="alert alert-success" style="border-radius: 8px;">{{ session('success') }}</div>
 @endif
 @if(session('error'))
-  <div class="alert alert-danger">{{ session('error') }}</div>
+  <div class="alert alert-danger" style="border-radius: 8px;">{{ session('error') }}</div>
 @endif
 
-<div class="row g-4">
+<div class="row g-3">
   <div class="col-lg-8">
     <!-- Pesan Utama -->
-    <div class="card border-0 mb-4" style="border-radius: 16px; overflow: hidden; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);">
-      <div class="card-header border-0" style="background: linear-gradient(135deg, rgba(255, 217, 61, 0.15), rgba(255, 217, 61, 0.05)); padding: 1.25rem 1.5rem;">
+    <div class="card border-0 mb-3" style="border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);">
+      <div class="card-header border-0" style="background: #FAFAFA; padding: 1rem 1.25rem;">
         <div class="d-flex align-items-center gap-2">
-          <div class="d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 10px; background: linear-gradient(135deg, #FFD93D, #F39C12);">
-            <span style="font-size: 1rem;">✨</span>
+          <div class="d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 8px; background: #F5C542;">
+            <i class="bi bi-lightbulb" style="font-size: 1rem; color: #2D2D2D;"></i>
           </div>
-          <h5 class="mb-0 fw-bold" style="color: #2D3436;">Pesan Utama</h5>
+          <h5 class="mb-0 fw-semibold" style="color: #2D2D2D; font-size: 1rem;">Pesan Utama</h5>
         </div>
       </div>
       <div class="card-body p-4">
-        <div class="content-text" style="color: #2D3436; line-height: 1.8; font-size: 1.05rem;">{!! nl2br(e($khotbah->ringkasan_final ?? $khotbah->ringkasan_awal ?? 'Belum ada ringkasan.')) !!}</div>
+        <div class="content-text" style="color: #2D2D2D; line-height: 1.7; font-size: 0.95rem;">{!! nl2br(e($khotbah->ringkasan_final ?? $khotbah->ringkasan_awal ?? 'Belum ada ringkasan.')) !!}</div>
       </div>
     </div>
 
     <!-- Firman Tuhan -->
-    <div class="card border-0 mb-4" style="border-radius: 16px; overflow: hidden; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);">
-      <div class="card-header border-0" style="background: linear-gradient(135deg, rgba(78, 205, 196, 0.15), rgba(78, 205, 196, 0.05)); padding: 1.25rem 1.5rem;">
+    <div class="card border-0 mb-3" style="border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);">
+      <div class="card-header border-0" style="background: #FAFAFA; padding: 1rem 1.25rem;">
         <div class="d-flex align-items-center gap-2">
-          <div class="d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 10px; background: linear-gradient(135deg, #4ECDC4, #44A08D);">
-            <span style="font-size: 1rem;">🕊️</span>
+          <div class="d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 8px; background: #6B9080;">
+            <i class="bi bi-book" style="font-size: 1rem; color: #fff;"></i>
           </div>
-          <h5 class="mb-0 fw-bold" style="color: #2D3436;">Firman Tuhan</h5>
+          <h5 class="mb-0 fw-semibold" style="color: #2D2D2D; font-size: 1rem;">Firman Tuhan</h5>
         </div>
       </div>
       <div class="card-body p-4">
-        <div class="content-text" style="color: #2D3436; line-height: 1.8; font-size: 1.05rem;">{!! nl2br(e($khotbah->transkrip_final ?? $khotbah->transkrip_awal ?? 'Belum ada transkrip.')) !!}</div>
+        <div class="content-text" style="color: #2D2D2D; line-height: 1.7; font-size: 0.95rem;">{!! nl2br(e($khotbah->transkrip_final ?? $khotbah->transkrip_awal ?? 'Belum ada transkrip.')) !!}</div>
       </div>
     </div>
 
-    <div class="card border-0 mb-4" style="border-radius: 16px; overflow: hidden; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);">
-      <div class="card-header border-0" style="background: linear-gradient(135deg, rgba(255, 107, 157, 0.15), rgba(255, 107, 157, 0.05)); padding: 1.25rem 1.5rem;">
+    <!-- Tulis Refleksi -->
+    <div class="card border-0 mb-3" style="border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);">
+      <div class="card-header border-0" style="background: #FAFAFA; padding: 1rem 1.25rem;">
         <div class="d-flex align-items-center gap-2">
-          <div class="d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 10px; background: linear-gradient(135deg, #FF6B9D, #E74C3C);">
-            <i class="bi bi-pen" style="font-size: 0.875rem; color: #fff;"></i>
+          <div class="d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 8px; background: #F5C542;">
+            <i class="bi bi-pen" style="font-size: 0.9rem; color: #2D2D2D;"></i>
           </div>
-          <h5 class="mb-0 fw-bold" style="color: #2D3436;">Tulis Refleksi</h5>
+          <h5 class="mb-0 fw-semibold" style="color: #2D2D2D; font-size: 1rem;">Tulis Refleksi</h5>
         </div>
       </div>
       <div class="card-body p-4">
         <form id="refleksiForm">
           @csrf
-          <textarea id="refleksiText" class="form-control mb-3" name="isi_refleksi" rows="4" placeholder="Apa yang kamu rasakan setelah membaca firman ini? Bagaimana ini akan mengubah hidupmu?" required style="border-radius: 12px; border: 2px solid rgba(255, 107, 157, 0.2); font-size: 1rem; line-height: 1.6;"></textarea>
-          <button type="submit" class="btn btn-ukkp-secondary" id="submitRefleksi" style="border-radius: 12px; padding: 0.6rem 1.5rem; font-weight: 600;">
+          <textarea id="refleksiText" class="form-control mb-3" name="isi_refleksi" rows="4" placeholder="Bagaimana Firman ini menyentuh hatimu? Apa yang ingin kamu lakukan setelah ini?" required style="border-radius: 8px; border: 2px solid #E5E7EB; font-size: 0.95rem; line-height: 1.6;"></textarea>
+          <button type="submit" class="btn" id="submitRefleksi" style="background: #6B9080; color: #fff; border-radius: 8px; padding: 0.65rem 1.5rem; font-weight: 600; min-height: 44px;">
             <span class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
             <i class="bi bi-check-circle me-1"></i>
             <span class="btn-text">Simpan Refleksi</span>
@@ -212,30 +185,30 @@
     @endphp
     
     @if($userRefleksis->count() > 0)
-    <div class="card border-0 mb-4" style="border-radius: 16px; overflow: hidden; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);">
-      <div class="card-header border-0" style="background: linear-gradient(135deg, rgba(108, 92, 231, 0.15), rgba(108, 92, 231, 0.05)); padding: 1.25rem 1.5rem;">
+    <div class="card border-0 mb-3" style="border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);">
+      <div class="card-header border-0" style="background: #FAFAFA; padding: 1rem 1.25rem;">
         <div class="d-flex align-items-center gap-2">
-          <div class="d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 10px; background: linear-gradient(135deg, #6C5CE7, #5F3DC4);">
-            <i class="bi bi-journal-text" style="font-size: 0.875rem; color: #fff;"></i>
+          <div class="d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 8px; background: #6B9080;">
+            <i class="bi bi-journal-text" style="font-size: 0.9rem; color: #fff;"></i>
           </div>
-          <h5 class="mb-0 fw-bold" style="color: #2D3436;">Refleksi Saya</h5>
-          <span class="badge ms-auto" style="background: rgba(108, 92, 231, 0.2); color: #6C5CE7; border-radius: 8px; padding: 0.3rem 0.7rem;">{{ $userRefleksis->count() }}</span>
+          <h5 class="mb-0 fw-semibold" style="color: #2D2D2D; font-size: 1rem;">Refleksi Saya</h5>
+          <span class="badge ms-auto" style="background: #EAE6DF; color: #2D2D2D; border-radius: 6px; padding: 0.3rem 0.7rem; font-size: 0.8rem;">{{ $userRefleksis->count() }}</span>
         </div>
       </div>
       <div class="card-body p-4" id="refleksiList">
         @foreach($userRefleksis as $ref)
-        <div class="mb-3 p-3" data-refleksi-id="{{ $ref->id_refleksi }}" style="background: linear-gradient(135deg, rgba(108, 92, 231, 0.08), rgba(108, 92, 231, 0.03)); border-radius: 12px; border-left: 4px solid #6C5CE7;">
+        <div class="mb-3 p-3" data-refleksi-id="{{ $ref->id_refleksi }}" style="background: #FAFAFA; border-radius: 8px; border-left: 3px solid #6B9080;">
           <div class="d-flex justify-content-between align-items-start mb-2">
             <div class="d-flex align-items-center gap-2">
-              <i class="bi bi-clock" style="color: #6C5CE7; font-size: 0.875rem;"></i>
-              <span class="small fw-medium" style="color: #6C5CE7;">{{ $ref->created_at->format('d M Y, H:i') }}</span>
+              <i class="bi bi-clock" style="color: #6B7280; font-size: 0.85rem;"></i>
+              <span class="small fw-medium" style="color: #6B7280; font-size: 0.8rem;">{{ $ref->created_at->format('d M Y, H:i') }}</span>
             </div>
-            <button class="btn btn-sm delete-refleksi" data-refleksi-id="{{ $ref->id_refleksi }}" data-khotbah-id="{{ $khotbah->id_khotbah }}" style="background: rgba(231, 76, 60, 0.1); color: #E74C3C; border: none; border-radius: 8px; padding: 0.25rem 0.75rem;">
-              <i class="bi bi-trash" style="font-size: 0.875rem;"></i>
+            <button class="btn btn-sm delete-refleksi" data-refleksi-id="{{ $ref->id_refleksi }}" data-khotbah-id="{{ $khotbah->id_khotbah }}" style="background: #FEE2E2; color: #DC2626; border: none; border-radius: 6px; padding: 0.25rem 0.75rem; font-size: 0.8rem;">
+              <i class="bi bi-trash" style="font-size: 0.8rem;"></i>
               Hapus
             </button>
           </div>
-          <div style="color: #2D3436; line-height: 1.6;">{{ $ref->isi_refleksi }}</div>
+          <div style="color: #2D2D2D; line-height: 1.6; font-size: 0.9rem;">{{ $ref->isi_refleksi }}</div>
         </div>
         @endforeach
       </div>
@@ -244,42 +217,43 @@
   </div>
 
   <div class="col-lg-4">
-    <div class="card border-0 mb-4" style="border-radius: 16px; overflow: hidden; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08); position: sticky; top: 20px;">
-      <div class="card-header border-0" style="background: linear-gradient(135deg, rgba(255, 217, 61, 0.15), rgba(255, 217, 61, 0.05)); padding: 1.25rem 1.5rem;">
+    <!-- Ayat Referensi Sidebar -->
+    <div class="card border-0 mb-3" style="border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06); position: sticky; top: 20px;">
+      <div class="card-header border-0" style="background: #FAFAFA; padding: 1rem 1.25rem;">
         <div class="d-flex align-items-center gap-2">
-          <div class="d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 10px; background: linear-gradient(135deg, #FFD93D, #F39C12);">
-            <i class="bi bi-book" style="font-size: 0.875rem; color: #fff;"></i>
+          <div class="d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 8px; background: #F5C542;">
+            <i class="bi bi-bookmark" style="font-size: 0.9rem; color: #2D2D2D;"></i>
           </div>
-          <h5 class="mb-0 fw-bold" style="color: #2D3436;">Ayat Referensi</h5>
+          <h5 class="mb-0 fw-semibold" style="color: #2D2D2D; font-size: 1rem;">Ayat Referensi</h5>
         </div>
       </div>
       <div class="card-body p-4">
         @php use App\Helpers\KitabHelper; @endphp
         @forelse($khotbah->ayatReferensis as $ar)
-          <div class="mb-3 p-3" style="background: linear-gradient(135deg, rgba(255, 217, 61, 0.08), rgba(255, 217, 61, 0.03)); border-radius: 12px; border-left: 4px solid #FFD93D;">
-            <div class="fw-bold mb-2" style="color: #F39C12; font-size: 0.95rem;">
-              <i class="bi bi-bookmark-fill me-1" style="font-size: 0.875rem;"></i>
+          <div class="mb-3 p-3" style="background: #FFFFFF; border-radius: 8px; border-left: 3px solid #F5C542; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);">
+            <div class="fw-semibold mb-2" style="color: #2D2D2D; font-size: 0.9rem;">
+              <i class="bi bi-book-fill me-1" style="font-size: 0.85rem; color: #F5C542;"></i>
               {{ KitabHelper::getNamaLengkap($ar->kitab) }} {{ $ar->pasal }}:{{ $ar->ayat }}
             </div>
-            <div class="small" style="color: #5D6D7E; line-height: 1.6;">"{{ $ar->firman }}"</div>
+            <div class="small" style="color: #6B7280; line-height: 1.6; font-size: 0.85rem;">"{{ $ar->firman }}"</div>
           </div>
         @empty
           <div class="text-center py-3">
-            <i class="bi bi-book" style="font-size: 2rem; color: #DFE6E9;"></i>
-            <p class="text-muted small mb-0 mt-2">Tidak ada ayat referensi.</p>
+            <i class="bi bi-book" style="font-size: 2rem; color: #E5E7EB;"></i>
+            <p class="text-muted small mb-0 mt-2" style="font-size: 0.85rem;">Belum ada ayat referensi.</p>
           </div>
         @endforelse
       </div>
 
       @if($khotbah->topiks->count() > 0)
-      <div class="border-top" style="background: #F8F9FA; padding: 1.25rem 1.5rem;">
+      <div class="border-top" style="background: #FAFAFA; padding: 1rem 1.25rem;">
         <div class="d-flex align-items-center gap-2 mb-3">
-          <i class="bi bi-tags-fill" style="color: #4ECDC4;"></i>
-          <h6 class="mb-0 fw-bold" style="color: #2D3436;">Topik</h6>
+          <i class="bi bi-tags-fill" style="color: #6B9080; font-size: 0.9rem;"></i>
+          <h6 class="mb-0 fw-semibold" style="color: #2D2D2D; font-size: 0.9rem;">Topik Terkait</h6>
         </div>
         <div class="d-flex flex-wrap gap-2">
           @foreach($khotbah->topiks as $t)
-            <span class="badge" style="background: linear-gradient(135deg, rgba(78, 205, 196, 0.2), rgba(78, 205, 196, 0.1)); color: #2D3436; border: 1px solid rgba(78, 205, 196, 0.3); border-radius: 12px; padding: 0.4rem 0.9rem; font-weight: 500;">
+            <span class="badge" style="background: #EAE6DF; color: #2D2D2D; border: 1px solid #D1CCC0; border-radius: 6px; padding: 0.35rem 0.75rem; font-weight: 500; font-size: 0.8rem;">
               {{ $t->nama_topik }}
             </span>
           @endforeach
@@ -294,27 +268,27 @@
 @push('styles')
 <style>
 .action-btn {
-  transition: all 0.3s ease;
+  transition: all 0.2s ease;
 }
 .action-btn:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15) !important;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
 }
 .action-btn:active {
-  transform: translateY(-2px) scale(0.95);
+  transform: translateY(0) scale(0.98);
 }
 .content-text {
   text-align: justify;
 }
 .form-control:focus {
-  border-color: #FF6B9D;
-  box-shadow: 0 0 0 0.25rem rgba(255, 107, 157, 0.25);
+  border-color: #6B9080;
+  box-shadow: 0 0 0 0.2rem rgba(107, 144, 128, 0.25);
 }
 /* Animation for button clicks */
 @keyframes pulse {
-  0% { transform: translateY(-4px) scale(1); }
-  50% { transform: translateY(-4px) scale(1.05); }
-  100% { transform: translateY(-4px) scale(1); }
+  0% { transform: translateY(-2px) scale(1); }
+  50% { transform: translateY(-2px) scale(1.03); }
+  100% { transform: translateY(-2px) scale(1); }
 }
 .action-btn.clicked {
   animation: pulse 0.3s ease;
@@ -383,23 +357,50 @@ document.addEventListener('DOMContentLoaded', function() {
           // Update icon
           const svg = this.querySelector('svg');
           if (action === 'like') {
-            svg.innerHTML = newState 
-              ? '<path fill-rule="evenodd" d="M8 1.314C12.438-3.248 23.534 4.735 8 15-7.534 4.736 3.562-3.248 8 1.314"/>'
-              : '<path d="m8 2.748-.717-.737C5.6.281 2.514.878 1.4 3.053c-.523 1.023-.641 2.5.314 4.385.92 1.815 2.834 3.989 6.286 6.357 3.452-2.368 5.365-4.542 6.286-6.357.955-1.886.838-3.362.314-4.385C13.486.878 10.4.28 8.717 2.01zM8 15C-7.333 4.868 3.279-3.04 7.824 1.143q.09.083.176.171a3 3 0 0 1 .176-.17C12.72-3.042 23.333 4.867 8 15"/>';
-            svg.classList.toggle('bi-heart', !newState);
-            svg.classList.toggle('bi-heart-fill', newState);
+            const icon = this.querySelector('i');
+            if (newState) {
+              icon.classList.remove('bi-heart');
+              icon.classList.add('bi-heart-fill');
+              this.style.background = '#F5C542';
+              this.style.borderColor = '#F5C542';
+              this.style.color = '#2D2D2D';
+            } else {
+              icon.classList.remove('bi-heart-fill');
+              icon.classList.add('bi-heart');
+              this.style.background = '';
+              this.style.borderColor = '';
+              this.style.color = '';
+            }
           } else if (action === 'bookmark') {
-            svg.innerHTML = newState
-              ? '<path d="M2 2v13.5a.5.5 0 0 0 .74.439L8 13.069l5.26 2.87A.5.5 0 0 0 14 15.5V2a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2"/>'
-              : '<path d="M2 2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v13.5a.5.5 0 0 1-.777.416L8 13.101l-5.223 2.815A.5.5 0 0 1 2 15.5zm2-1a1 1 0 0 0-1 1v12.566l4.723-2.482a.5.5 0 0 1 .554 0L13 14.566V2a1 1 0 0 0-1-1z"/>';
-            svg.classList.toggle('bi-bookmark', !newState);
-            svg.classList.toggle('bi-bookmark-fill', newState);
+            const icon = this.querySelector('i');
+            if (newState) {
+              icon.classList.remove('bi-bookmark');
+              icon.classList.add('bi-bookmark-fill');
+              this.style.background = '#6B9080';
+              this.style.borderColor = '#6B9080';
+              this.style.color = '#FFFFFF';
+            } else {
+              icon.classList.remove('bi-bookmark-fill');
+              icon.classList.add('bi-bookmark');
+              this.style.background = '';
+              this.style.borderColor = '';
+              this.style.color = '';
+            }
           } else if (action === 'done') {
-            svg.innerHTML = newState
-              ? '<path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0m-3.97-3.03a.75.75 0 0 0-1.08.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-.01-1.05z"/>'
-              : '<path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/><path d="m10.97 4.97-.02.022-3.473 4.425-2.093-2.094a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-1.071-1.05"/>';
-            svg.classList.toggle('bi-check-circle', !newState);
-            svg.classList.toggle('bi-check-circle-fill', newState);
+            const icon = this.querySelector('i');
+            if (newState) {
+              icon.classList.remove('bi-check-circle');
+              icon.classList.add('bi-check-circle-fill');
+              this.style.background = '#6B9080';
+              this.style.borderColor = '#6B9080';
+              this.style.color = '#FFFFFF';
+            } else {
+              icon.classList.remove('bi-check-circle-fill');
+              icon.classList.add('bi-check-circle');
+              this.style.background = '';
+              this.style.borderColor = '';
+              this.style.color = '';
+            }
           }
           
           // Show elegant toast notification based on action

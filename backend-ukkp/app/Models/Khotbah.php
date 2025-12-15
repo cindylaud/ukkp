@@ -89,4 +89,47 @@ class Khotbah extends Model
             'id_ayat_referensi'
         );
     }
+
+    /**
+     * Get status display with consistent color scheme across all pages
+     * SINGLE SOURCE OF TRUTH for status colors
+     */
+    public function getStatusDisplay(): array
+    {
+        $statusId = $this->id_status_khotbah;
+        $statusLabel = $this->statusKhotbah->nama_status ?? 'Draft';
+
+        return match($statusId) {
+            StatusKhotbah::DRAFT => [
+                'label' => $statusLabel,
+                'bg' => '#E5E7EB',
+                'text' => '#374151'
+            ],
+            StatusKhotbah::EDIT_ADMIN => [
+                'label' => $statusLabel,
+                'bg' => '#BFDBFE',
+                'text' => '#1E3A8A'
+            ],
+            StatusKhotbah::REVISI_GEMBALA => [
+                'label' => $statusLabel,
+                'bg' => '#E9D5FF',
+                'text' => '#6B21A8'
+            ],
+            StatusKhotbah::SIAP_DIPUBLIKASI => [
+                'label' => $statusLabel,
+                'bg' => '#FEF3C7',
+                'text' => '#92400E'
+            ],
+            StatusKhotbah::DIPUBLIKASI => [
+                'label' => $statusLabel,
+                'bg' => '#1E3A8A',
+                'text' => '#FFFFFF'
+            ],
+            default => [
+                'label' => $statusLabel,
+                'bg' => '#E5E7EB',
+                'text' => '#374151'
+            ]
+        };
+    }
 }

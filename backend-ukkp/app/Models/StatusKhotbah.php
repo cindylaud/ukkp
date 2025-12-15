@@ -16,8 +16,8 @@ class StatusKhotbah extends Model
     public const DRAFT = 1;
     public const EDIT_ADMIN = 2;
     public const REVISI_GEMBALA = 3;
-    public const SIAP_PUBLISH = 4;
-    public const DIPUBLISH = 5;
+    public const SIAP_DIPUBLIKASI = 4;
+    public const DIPUBLIKASI = 5;
 
     public function khotbahs(): HasMany
     {

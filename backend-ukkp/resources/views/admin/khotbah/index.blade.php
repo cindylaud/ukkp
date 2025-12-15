@@ -92,15 +92,7 @@
                         @forelse($khotbahs as $khotbah)
                             @php
                                 // Cache frequently accessed values to avoid repeated property access
-                                $statusNama = $khotbah->statusKhotbah->nama_status ?? 'Draft';
-                                $statusBadge = match($statusNama) {
-                                    'Draft' => 'secondary',
-                                    'Edit Admin' => 'warning',
-                                    'Revisi Gembala' => 'info',
-                                    'Siap Publish' => 'success',
-                                    'Dipublish' => 'primary',
-                                    default => 'secondary'
-                                };
+                                $statusDisplay = $khotbah->getStatusDisplay();
                                 $topikCount = $khotbah->topiks_count ?? $khotbah->topiks->count();
                             @endphp
                             <tr>
@@ -123,8 +115,8 @@
                                     @endif
                                 </td>
                                 <td>
-                                    <span class="badge bg-{{ $statusBadge }}">
-                                        {{ $statusNama }}
+                                    <span class="badge" style="background-color: {{ $statusDisplay['bg'] }}; color: {{ $statusDisplay['text'] }}; border: none;">
+                                        {{ $statusDisplay['label'] }}
                                     </span>
                                     @if(empty($khotbah->transkrip_awal))
                                         <br>

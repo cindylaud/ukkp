@@ -334,6 +334,30 @@ class AdminKhotbahController extends Controller
                     'name' => $gcsObjectName,
                 ]
             );
+
+            // === 5. SIMPAN DATA KHOTBAH & TRIGGER JOB (NON-BLOCKING) ===
+            $gcsUri = 'gs://' . $bucketName . '/' . $gcsObjectName;
+
+            $khotbah = Khotbah::create([
+                'judul' => $validated['judul'],
+                'nama_pengkhotbah' => $validated['nama_pengkhotbah'],
+                'tanggal_khotbah' => $validated['tanggal_khotbah'],
+                'audio_file' => $gcsUri,
+                'id_status_khotbah' => \App\Models\StatusKhotbah::DRAFT,
+                'transkrip_awal' => null,
+                'ringkasan_awal' => null,
+            ]);
+
+            if (!empty($validated['topik'])) {
+                $khotbah->topiks()->sync($validated['topik']);
+            }
+
+            // Dispatch job background (tidak menunggu)
+            ProcessKhotbahJob::dispatch($khotbah->id_khotbah);
+
+            // Redirect ke halaman detail agar UX langsung melihat status
+            return redirect()->route('admin.khotbah.show', $khotbah)
+                ->with('success', 'Audio diunggah. Pemrosesan dimulai di background.');
         } catch (\Throwable $e) {
             \Log::error('STORE KHOTBAH ERROR: ' . $e->getMessage());
 
@@ -555,7 +579,7 @@ class AdminKhotbahController extends Controller
         // Simpan estimasi dan tandai siap publish
         $khotbah->update([
             'estimasi' => $estimasiMenit,
-            'id_status_khotbah' => StatusKhotbah::SIAP_PUBLISH,
+            'id_status_khotbah' => StatusKhotbah::SIAP_DIPUBLIKASI,
         ]);
 
         return redirect()->route('admin.khotbah.show', $khotbah)
@@ -567,13 +591,13 @@ class AdminKhotbahController extends Controller
      */
     public function publish(Request $request, Khotbah $khotbah)
     {
-        // Hanya publikasi jika sudah siap publish
-        if ($khotbah->id_status_khotbah !== StatusKhotbah::SIAP_PUBLISH) {
+        // Hanya publikasi jika sudah siap dipublikasi
+        if ($khotbah->id_status_khotbah !== StatusKhotbah::SIAP_DIPUBLIKASI) {
             return back()->with('error', 'Khotbah harus disetujui/diterima admin terlebih dahulu.');
         }
 
-        // Change status to "Dipublish"
-        $khotbah->update(['id_status_khotbah' => StatusKhotbah::DIPUBLISH]);
+        // Change status to "Dipublikasi"
+        $khotbah->update(['id_status_khotbah' => StatusKhotbah::DIPUBLIKASI]);
 
         return redirect()->route('admin.khotbah.index')
             ->with('success', 'Khotbah berhasil dipublikasikan dan dapat dibaca oleh jemaat.');
@@ -804,4 +828,5 @@ public function resummarize(Request $request, Khotbah $khotbah)
     return back()->with('success', 'Ringkasan ulang sedang diproses di background.');
 }
 
+    // Removed audio status polling per simplified flow (no polling)
 }

@@ -138,6 +138,9 @@
         </thead>
         <tbody>
           @foreach($pendingKhotbah as $khotbah)
+          @php
+              $statusDisplay = $khotbah->getStatusDisplay();
+          @endphp
           <tr>
             <td>
               <a href="{{ route('admin.khotbah.show', $khotbah) }}" class="text-decoration-none">
@@ -146,7 +149,11 @@
             </td>
             <td>{{ $khotbah->nama_pengkhotbah }}</td>
             <td>{{ \Carbon\Carbon::parse($khotbah->tanggal_khotbah)->format('d M Y') }}</td>
-            <td><span class="badge bg-warning">{{ $khotbah->statusKhotbah->nama_status }}</span></td>
+            <td>
+              <span class="badge" style="background-color: {{ $statusDisplay['bg'] }}; color: {{ $statusDisplay['text'] }}; border: none;">
+                {{ $statusDisplay['label'] }}
+              </span>
+            </td>
           </tr>
           @endforeach
         </tbody>

@@ -48,8 +48,8 @@ class DashboardController extends Controller
         // Khotbah menunggu validasi (status = EDIT_ADMIN)
         $menungguValidasi = Khotbah::where('id_status_khotbah', StatusKhotbah::EDIT_ADMIN)->count();
         
-        // Khotbah sudah dipublish
-        $published = Khotbah::where('id_status_khotbah', StatusKhotbah::DIPUBLISH)->count();
+        // Khotbah sudah dipublikasi
+        $published = Khotbah::where('id_status_khotbah', StatusKhotbah::DIPUBLIKASI)->count();
 
         // Daftar khotbah yang menunggu validasi
         $pendingKhotbah = Khotbah::with('statusKhotbah')
@@ -81,7 +81,7 @@ class DashboardController extends Controller
         $user = Auth::user();
         
         // Total khotbah yang bisa diakses
-        $totalKhotbah = Khotbah::where('id_status_khotbah', StatusKhotbah::DIPUBLISH)->count();
+        $totalKhotbah = Khotbah::where('id_status_khotbah', StatusKhotbah::DIPUBLIKASI)->count();
         
         // Khotbah yang sudah selesai dibaca
         $khotbahSelesai = $user->doneKhotbahs()->count();
@@ -91,7 +91,7 @@ class DashboardController extends Controller
 
         // Khotbah terbaru (dipublikasikan)
         $latestKhotbah = Khotbah::with(['topiks'])
-            ->where('id_status_khotbah', StatusKhotbah::DIPUBLISH)
+            ->where('id_status_khotbah', StatusKhotbah::DIPUBLIKASI)
             ->orderByDesc('tanggal_khotbah')
             ->limit(5)
             ->get();

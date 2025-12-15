@@ -16,6 +16,13 @@ class SummarizeKhotbahJob implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public $khotbahId;
+    public $timeout = 900; // 15 minutes
+    public $tries = 3;
+
+    public function backoff()
+    {
+        return [10, 30, 60];
+    }
 
     public function __construct($khotbahId)
     {
@@ -30,24 +37,27 @@ class SummarizeKhotbahJob implements ShouldQueue
 
         if (!$khotbah) {
             Log::error("❌ Khotbah ID {$this->khotbahId} tidak ditemukan.");
-            return;
-        }
-
-        $text = $khotbah->transkrip_awal;
-
-        if (!$text || strlen($text) < 50) {
-            Log::warning("⚠️ Teks terlalu pendek untuk diringkas. ID {$this->khotbahId}");
-            return;
+            throw new \RuntimeException("Khotbah tidak ditemukan ID: {$this->khotbahId}");
         }
 
         try {
-            $service = new SummarizationService();
+            // No progress tracking in DB
 
+            $text = $khotbah->transkrip_awal;
+
+            if (!$text || strlen($text) < 50) {
+                Log::warning("⚠️ Teks terlalu pendek untuk diringkas. ID {$this->khotbahId}");
+                $khotbah->update([
+                    'ringkasan_awal' => '[Teks terlalu pendek untuk diringkas]',
+                ]);
+                return;
+            }
+
+            $service = new SummarizationService();
             Log::info("🔄 Mengirim teks ke FastAPI untuk ringkasan...");
 
-            // Call summarize service (ALWAYS returns data, never throws)
+            // Call summarize service
             $summaryData = $service->summarize($text);
-
             Log::info("📥 Ringkasan diterima dari API:", $summaryData);
 
             // Pastikan selalu ada text summary
@@ -58,7 +68,7 @@ class SummarizeKhotbahJob implements ShouldQueue
                 $summaryText = $this->stripMarkdown("[Ringkasan Otomatis]\n" . substr($text, 0, 500));
             }
 
-            // Update DB dengan ringkasan
+            // Update DB dengan ringkasan - SUCCESS
             $khotbah->update([
                 'ringkasan_awal' => $summaryText,
             ]);
@@ -66,25 +76,29 @@ class SummarizeKhotbahJob implements ShouldQueue
             Log::info("✅ Ringkasan berhasil disimpan untuk khotbah ID {$this->khotbahId}");
 
         } catch (\Exception $e) {
-            // PENTING: Job TIDAK BOLEH throw exception, harus graceful fallback
             Log::error("❌ ERROR SummarizeKhotbahJob: " . $e->getMessage());
             Log::error($e->getTraceAsString());
             
-            // Fallback: Simpan ringkasan dari awal teks
-            try {
-                $fallbackSummary = $this->stripMarkdown("[Ringkasan Fallback]\n" . substr($text, 0, 500));
-                $khotbah->update([
-                    'ringkasan_awal' => $fallbackSummary,
-                ]);
-                Log::info("✅ Fallback ringkasan disimpan untuk ID {$this->khotbahId}");
-            } catch (\Throwable $fallbackError) {
-                Log::error("❌ Bahkan fallback gagal: " . $fallbackError->getMessage());
-            }
+            // No DB processing_* tracking per new flow
             
-            // Job SELESAI dengan sukses meskipun ada error
-            return;
+            // Throw untuk failed handler
+            throw $e;
         }
     }
+
+    /**
+     * Handle job failure
+     */
+    public function failed(\Throwable $exception)
+    {
+        $khotbah = Khotbah::find($this->khotbahId);
+        if ($khotbah) {
+            // No DB processing_* tracking per new flow
+            
+            Log::error("SummarizeKhotbahJob FAILED for khotbah {$this->khotbahId}: {$exception->getMessage()}");
+        }
+    }
+
     private function stripMarkdown(?string $text): string
     {
         if (!$text) return '';

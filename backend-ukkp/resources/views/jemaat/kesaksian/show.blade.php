@@ -3,13 +3,14 @@
 @section('content')
 <div class="row justify-content-center">
   <div class="col-lg-9">
-    <div class="card shadow-sm mb-3">
+    <div class="card border-0" style="border-radius:14px;">
       <div class="card-body">
-        <h3 class="fw-semibold mb-1">{{ $kesaksian->judul }}</h3>
-    <p class="text-muted small mb-2">Oleh {{ $kesaksian->display_nama }} • {{ $kesaksian->created_at ? $kesaksian->created_at->format('d M Y') : 'Baru' }}</p>
-        <div class="mb-3">
-          <span class="badge bg-light text-dark border me-1">{{ $kesaksian->kategoriKesaksian->nama_kategori ?? 'Umum' }}</span>
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <span class="badge" style="background:#FFF5D6;color:#8F6B00;">{{ $kesaksian->kategoriKesaksian->nama_kategori ?? 'Umum' }}</span>
+          <span class="badge bg-light text-muted">{{ $kesaksian->created_at ? $kesaksian->created_at->format('d M Y') : 'Baru' }}</span>
         </div>
+        <h3 class="fw-semibold mb-2" style="color:#2D2D2D;">{{ $kesaksian->judul }}</h3>
+        <p class="text-muted small mb-3">Oleh {{ $kesaksian->display_nama }}</p>
 
         @if($kesaksian->tipe_penulisan === 'panduan' && $kesaksian->panduan)
           <div class="mb-3">
@@ -30,14 +31,14 @@
           </div>
         @endif
 
-        <div class="d-flex gap-2 mt-4">
-          <button id="btnLike" class="btn btn-outline-danger">
+        <div class="d-flex gap-2 mt-4 flex-wrap">
+          <button id="btnLike" class="btn btn-light" style="border-radius:10px;">
             <span id="likeIcon">{{ $kesaksian->likes->where('id_user', auth()->id())->count() ? '💔' : '❤️' }}</span>
             <span id="likeCount">{{ $kesaksian->likes->count() }}</span>
           </button>
-          <button id="btnReport" class="btn btn-outline-warning">🚩 Laporkan</button>
-          <button id="btnShare" class="btn btn-outline-primary">🔗 Share</button>
-          <a href="{{ route('kesaksian.index') }}" class="btn btn-outline-secondary ms-auto">Kembali</a>
+          <button id="btnReport" class="btn btn-light" style="border-radius:10px;">🚩 Laporkan</button>
+          <button id="btnShare" class="btn btn-light" style="border-radius:10px;">🔗 Share</button>
+          <a href="{{ route('kesaksian.index') }}" class="btn btn-ukkp ms-auto" style="border-radius:10px;">Kembali</a>
         </div>
       </div>
     </div>

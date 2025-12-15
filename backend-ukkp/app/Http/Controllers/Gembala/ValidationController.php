@@ -60,7 +60,7 @@ class ValidationController extends Controller
 
         // Update status khotbah menggunakan ID constants
         if ($validated['keputusan'] === 'setuju') {
-            $khotbah->update(['id_status_khotbah' => \App\Models\StatusKhotbah::DIPUBLISH]);
+            $khotbah->update(['id_status_khotbah' => \App\Models\StatusKhotbah::DIPUBLIKASI]);
         } else {
             $khotbah->update(['id_status_khotbah' => \App\Models\StatusKhotbah::REVISI_GEMBALA]);
         }
