@@ -19,7 +19,7 @@ class KhotbahWebController extends Controller
 
         if ($request->filled('topik')) {
             $query->whereHas('topiks', function($q) use ($request) {
-                $q->where('id_topik_khotbah', $request->topik);
+                $q->where('topik_khotbahs.id_topik_khotbah', $request->topik);
             });
         }
         if ($request->filled('pengkhotbah')) {

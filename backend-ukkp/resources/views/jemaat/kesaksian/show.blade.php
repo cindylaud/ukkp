@@ -1,118 +1,225 @@
 @extends('layouts.jemaat')
 @section('title', $kesaksian->judul)
+
 @section('content')
 <div class="row justify-content-center">
-  <div class="col-lg-9">
-    <div class="card border-0" style="border-radius:14px;">
-      <div class="card-body">
-        <div class="d-flex align-items-center gap-2 mb-2">
-          <span class="badge" style="background:#FFF5D6;color:#8F6B00;">{{ $kesaksian->kategoriKesaksian->nama_kategori ?? 'Umum' }}</span>
-          <span class="badge bg-light text-muted">{{ $kesaksian->created_at ? $kesaksian->created_at->format('d M Y') : 'Baru' }}</span>
+  <div class="col-lg-8">
+{{-- BACK BUTTON --}}
+<div class="mb-3">
+  <a href="{{ route('kesaksian.index') }}"
+     class="btn btn-light back-btn">
+    <i class="bi bi-arrow-left me-1"></i>
+    Kembali
+  </a>
+</div>
+
+    {{-- ================== CARD UTAMA ================== --}}
+    <div class="faith-card mb-4">
+      <div class="card-body p-4 p-lg-5">
+
+        {{-- TAG & TANGGAL --}}
+        <div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
+          <span class="badge badge-faith">
+            {{ $kesaksian->kategoriKesaksian->nama_kategori ?? 'Umum' }}
+          </span>
+          <span class="badge bg-light text-muted">
+            {{ $kesaksian->created_at?->format('d M Y') }}
+          </span>
         </div>
-        <h3 class="fw-semibold mb-2" style="color:#2D2D2D;">{{ $kesaksian->judul }}</h3>
-        <p class="text-muted small mb-3">Oleh {{ $kesaksian->display_nama }}</p>
 
-        @if($kesaksian->tipe_penulisan === 'panduan' && $kesaksian->panduan)
-          <div class="mb-3">
-            <h6 class="fw-bold text-muted">Kondisi Sebelum</h6>
-            <p style="white-space:pre-line">{{ $kesaksian->panduan->kondisi_sebelum }}</p>
-          </div>
-          <div class="mb-3">
-            <h6 class="fw-bold text-muted">Perjumpaan dengan Tuhan</h6>
-            <p style="white-space:pre-line">{{ $kesaksian->panduan->perjumpaan }}</p>
-          </div>
-          <div class="mb-3">
-            <h6 class="fw-bold text-muted">Kehidupan Sesudah</h6>
-            <p style="white-space:pre-line">{{ $kesaksian->panduan->kehidupan_sesudah }}</p>
-          </div>
-        @else
-          <div class="mb-3">
-            <p style="white-space:pre-line">{{ $kesaksian->panduan->kehidupan_sesudah ?? $kesaksian->isi_kesaksian }}</p>
-          </div>
-        @endif
+        {{-- JUDUL --}}
+        <h2 class="fw-bold mb-2 text-dark" style="line-height:1.45">
+          {{ $kesaksian->judul }}
+        </h2>
 
-        @auth
-          <div class="d-flex gap-2 mt-4 flex-wrap">
-            <button id="btnLike" class="btn btn-light" style="border-radius:10px;">
-              <i class="bi bi-heart{{ auth()->user()->likes->where('id_kesaksian', $kesaksian->id_kesaksian)->count() ? '-fill' : '' }}" style="color: #FF6B9D;"></i>
-              <span id="likeCount">{{ $kesaksian->likes->count() }}</span>
-            </button>
-            <button id="btnReport" class="btn btn-light" style="border-radius:10px;">
-              <i class="bi bi-flag"></i> Laporkan
-            </button>
-            <button id="btnShare" class="btn btn-light" style="border-radius:10px;">
-              <i class="bi bi-share"></i> Bagikan
-            </button>
-            <a href="{{ route('kesaksian.index') }}" class="btn btn-ukkp ms-auto" style="border-radius:10px;">Kembali</a>
-          </div>
-        @endauth
-        
-        @guest
-          <div class="alert alert-info" role="alert" style="border-radius: 8px; background: #E7F3FF; border: 1px solid #B3E5FC; color: #01579B; margin-top: 20px;">
-            <i class="bi bi-info-circle me-2"></i>
-            <strong>Login untuk interaksi</strong> — Suka, bagikan, dan laporkan kesaksian untuk membangun komunitas yang sehat.
-            <a href="{{ route('login') }}" class="btn btn-sm btn-primary" style="margin-top: 8px; display: inline-block;">Masuk Sekarang</a>
-          </div>
-        @endguest
+        {{-- PENULIS --}}
+        <p class="text-muted small mb-4">
+          Oleh <strong>{{ $kesaksian->display_nama }}</strong>
+        </p>
+
+        {{-- ================== ISI ================== --}}
+        <div class="content-text">
+
+          @if($kesaksian->tipe_penulisan === 'panduan' && $kesaksian->panduan)
+
+            <section class="faith-section">
+              <h6 class="section-title">Kondisi Sebelum</h6>
+              <p>{{ $kesaksian->panduan->kondisi_sebelum }}</p>
+            </section>
+
+            <section class="faith-section">
+              <h6 class="section-title">Perjumpaan dengan Tuhan</h6>
+              <p>{{ $kesaksian->panduan->perjumpaan }}</p>
+            </section>
+
+            <section class="faith-section">
+              <h6 class="section-title">Kehidupan Sesudah</h6>
+              <p>{{ $kesaksian->panduan->kehidupan_sesudah }}</p>
+            </section>
+
+          @else
+            <p style="white-space:pre-line">
+              {{ $kesaksian->panduan->kehidupan_sesudah ?? $kesaksian->isi_kesaksian }}
+            </p>
+          @endif
+
+        </div>
+
+        {{-- ================== ACTION BAR ================== --}}
+        <div class="action-bar mt-5">
+
+          @auth
+          <button id="btnLike" class="btn btn-light action-btn">
+            <i class="bi bi-heart{{ auth()->user()->likes->where('id_kesaksian',$kesaksian->id_kesaksian)->count() ? '-fill text-danger' : '' }}"></i>
+            <span id="likeCount">{{ $kesaksian->likes->count() }}</span>
+          </button>
+
+          <button id="btnReport" class="btn btn-light action-btn">
+            <i class="bi bi-flag"></i>
+            <span class="d-none d-md-inline">Laporkan</span>
+          </button>
+
+          <button id="btnShare" class="btn btn-light action-btn">
+            <i class="bi bi-share"></i>
+            <span class="d-none d-md-inline">Bagikan</span>
+          </button>
+          @endauth
+
+          
+        </div>
+
       </div>
     </div>
 
-    <!-- Placeholder untuk komentar / review (optional future) -->
+    {{-- ================== GUEST ALERT ================== --}}
+    @guest
+    <div class="card border-0 mt-3 guest-card">
+      <div class="card-body">
+        <i class="bi bi-info-circle me-2"></i>
+        <strong>Login untuk interaksi</strong> — Suka, bagikan, dan laporkan kesaksian.
+        <div class="mt-2">
+          <a href="{{ route('login') }}" class="btn btn-sm btn-primary">
+            Masuk Sekarang
+          </a>
+        </div>
+      </div>
+    </div>
+    @endguest
+
   </div>
 </div>
-@push('scripts')
-<script>
-async function post(url, body={}){
-  const res = await fetch(url, {method:'POST', headers:{'X-CSRF-TOKEN':document.querySelector('meta[name=csrf-token]').content,'Accept':'application/json','Content-Type':'application/json'}, body:JSON.stringify(body)});
-  return res.json();
-}
 
-@auth
-const likeBtn = document.getElementById('btnLike');
-if(likeBtn) {
-  likeBtn.addEventListener('click', async ()=>{
-    likeBtn.disabled = true;
-    const json = await post(`{{ url('kesaksian/'.$kesaksian->id_kesaksian.'/like') }}`);
-    if(json.status==='success'){
-      const likeCountEl = document.getElementById('likeCount');
-      const likeIconEl = likeBtn.querySelector('i');
-      likeCountEl.textContent = json.data.likes_count;
-      const likedNow = json.data.kesaksian.likes.some(l => l.id_user === {{ auth()->id() }});
-      likeIconEl.classList.toggle('bi-heart-fill', likedNow);
-      likeIconEl.classList.toggle('bi-heart', !likedNow);
-    }
-    likeBtn.disabled = false;
-  });
-}
-
-const reportBtn = document.getElementById('btnReport');
-if(reportBtn) {
-  reportBtn.addEventListener('click', async ()=>{
-    const alasan = prompt('Alasan laporan (wajib):');
-    if(!alasan) return;
-    reportBtn.disabled = true;
-    const json = await post(`{{ url('kesaksian/'.$kesaksian->id_kesaksian.'/report') }}`, {report: alasan});
-    if(json.status==='success'){
-      alert('Laporan dikirim. Jika total mencapai 3, akan ditinjau admin.');
-    } else {
-      alert(json.message || 'Gagal mengirim laporan.');
-    }
-    reportBtn.disabled = false;
-  });
-}
-
-const shareBtn = document.getElementById('btnShare');
-if(shareBtn) {
-  shareBtn.addEventListener('click', async ()=>{
-    shareBtn.disabled = true;
-    const json = await post(`{{ url('kesaksian/'.$kesaksian->id_kesaksian.'/share') }}`);
-    if(json.status==='success'){
-      alert('Terima kasih sudah membagikan kesaksian ini.');
-    }
-    shareBtn.disabled = false;
-  });
-}
-@endauth
-</script>
-@endpush
 @endsection
+
+@push('styles')
+<style>
+/* ===== CARD UTAMA ===== */
+.faith-card{
+  background:#fff;
+  border-radius:18px;
+  box-shadow:0 14px 36px rgba(0,0,0,.08);
+  position:relative;
+  overflow:hidden;
+}
+.faith-card::before{
+  content:'';
+  position:absolute;
+  top:0;left:0;right:0;
+  height:5px;
+  background:linear-gradient(
+    to right,
+    var(--ukkp-primary),
+    var(--ukkp-accent)
+  );
+}
+
+/* ===== CONTENT ===== */
+.content-text{
+  line-height:1.9;
+  color:var(--ukkp-dark);
+  text-align:justify;
+}
+
+/* ===== SECTION ===== */
+.faith-section{
+  margin-bottom:2rem;
+}
+.section-title{
+  font-weight:600;
+  color:#6B7280;
+  margin-bottom:.5rem;
+}
+
+/* ===== BADGE ===== */
+.badge-faith{
+  background:color-mix(in srgb, var(--ukkp-primary) 20%, white);
+  color:#8F6B00;
+  font-weight:600;
+  border-radius:8px;
+}
+
+.back-btn{
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+
+  font-size: .85rem;          /* 🔑 dikecilin */
+  font-weight: 600;
+
+  padding: .35rem .65rem;     /* 🔑 lebih tipis */
+  border-radius: 8px;
+
+  background: color-mix(in srgb, var(--ukkp-primary) 22%, white);
+  color: var(--ukkp-dark);
+  border: 1px solid var(--ukkp-primary);
+
+  line-height: 1;
+}
+
+.back-btn i{
+  font-size: .85rem;          /* icon ikut kecil */
+}
+
+.back-btn:hover{
+  background: var(--ukkp-primary);
+  transform: translateX(-2px);
+}
+
+
+<div class="action-bar mt-5">
+
+  {{-- LIKE --}}
+  @auth
+    <button id="btnLike" class="btn btn-light action-btn">
+      <i class="bi bi-heart{{ auth()->user()->likes->where('id_kesaksian',$kesaksian->id_kesaksian)->count() ? '-fill text-danger' : '' }}"></i>
+      <span id="likeCount">{{ $kesaksian->likes->count() }}</span>
+    </button>
+  @else
+    <button class="btn btn-light action-btn" disabled>
+      <i class="bi bi-heart"></i>
+      <span>{{ $kesaksian->likes->count() }}</span>
+    </button>
+  @endauth
+
+  {{-- REPORT --}}
+  @auth
+    <button id="btnReport" class="btn btn-light action-btn">
+      <i class="bi bi-flag"></i>
+      <span class="d-none d-md-inline">Laporkan</span>
+    </button>
+  @else
+    <button class="btn btn-light action-btn" disabled>
+      <i class="bi bi-flag"></i>
+      <span class="d-none d-md-inline">Laporkan</span>
+    </button>
+  @endauth
+
+  {{-- SHARE (SEMUA BOLEH) --}}
+  <button id="btnShare" class="btn btn-light action-btn">
+    <i class="bi bi-share"></i>
+    <span class="d-none d-md-inline">Bagikan</span>
+  </button>
+</div>
+
+</style>
+@endpush

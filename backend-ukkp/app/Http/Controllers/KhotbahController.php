@@ -133,9 +133,9 @@ class KhotbahController extends Controller
             });
 
         // Filter berdasarkan topik
-        if ($request->has('topik')) {
+        if ($request->filled('topik')) {
             $query->whereHas('topiks', function($q) use ($request) {
-                $q->where('id_topik_khotbah', $request->topik);
+                $q->where('topik_khotbahs.id_topik_khotbah', $request->topik);
             });
         }
 

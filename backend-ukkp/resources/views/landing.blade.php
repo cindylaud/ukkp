@@ -560,13 +560,6 @@
                         <div class="stat-desc">Kisah iman yang menginspirasi sesama</div>
                     </div>
                 </div>
-                <div class="col-md-4 col-sm-6">
-                    <div class="stat-box">
-                        <div class="stat-number">{{ $totalJemaat ?? 0 }}</div>
-                        <div class="stat-label">Jemaat Aktif</div>
-                        <div class="stat-desc">Komunitas yang bertumbuh dan saling dukung</div>
-                    </div>
-                </div>
             </div>
         </div>
     </section>

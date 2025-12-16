@@ -49,9 +49,7 @@ class AuthController extends Controller
             'no_telp' => $request->no_telp,
         ]);
 
-        Auth::login($user);
-
-        return $this->redirectAfterLogin(auth()->user());
+        return redirect()->route('login')->with('status', 'Registrasi berhasil! Silakan login untuk melanjutkan.');
     }
 
     public function login(Request $request)
