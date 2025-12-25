@@ -60,9 +60,9 @@ class ValidationController extends Controller
 
         // Update status khotbah menggunakan ID constants
         if ($validated['keputusan'] === 'setuju') {
-            $khotbah->update(['id_status_khotbah' => \App\Models\StatusKhotbah::DIPUBLIKASI]);
+            $khotbah->update(['id_status_khotbah' => \App\Models\StatusKhotbah::SIAP_DIPUBLIKASI]);
         } else {
-            $khotbah->update(['id_status_khotbah' => \App\Models\StatusKhotbah::REVISI_GEMBALA]);
+            $khotbah->update(['id_status_khotbah' => \App\Models\StatusKhotbah::VALIDASI_GEMBALA]);
         }
 
         return redirect()->route('gembala.dashboard')->with('success', 'Validasi berhasil disimpan.');

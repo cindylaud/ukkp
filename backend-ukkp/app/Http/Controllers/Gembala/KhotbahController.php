@@ -246,12 +246,12 @@ class KhotbahController extends Controller
     }
 
     /**
-     * Validate & submit back to admin: save edits + move status to REVISI_GEMBALA.
+     * Validate & submit back to admin: save edits + move status to VALIDASI_GEMBALA.
      */
     public function validateAndSend(Request $request, Khotbah $khotbah)
     {
         // HANYA untuk proses VALIDASI dengan catatan
-        if (!in_array($khotbah->id_status_khotbah, [StatusKhotbah::EDIT_ADMIN, StatusKhotbah::REVISI_GEMBALA])) {
+        if (!in_array($khotbah->id_status_khotbah, [StatusKhotbah::EDIT_ADMIN, StatusKhotbah::VALIDASI_GEMBALA])) {
             return redirect()->route('gembala.khotbah.show', $khotbah)
                 ->with('error', 'Khotbah ini tidak berada pada status validasi gembala.');
         }
@@ -261,9 +261,9 @@ class KhotbahController extends Controller
             'catatan' => 'required|string|min:5' // REQUIRED!
         ]);
 
-        // UPDATE: Ubah status ke REVISI_GEMBALA
+        // UPDATE: Ubah status ke VALIDASI_GEMBALA
         $khotbah->update([
-            'id_status_khotbah' => StatusKhotbah::REVISI_GEMBALA
+            'id_status_khotbah' => StatusKhotbah::VALIDASI_GEMBALA
         ]);
 
         // SIMPAN catatan ke riwayat_validasis (SATU-SATUNYA tempat catatan disimpan)
@@ -288,13 +288,13 @@ class KhotbahController extends Controller
 
     /**
      * Approve without further edits: copy initial texts to final where missing
-     * and mark as REVISI_GEMBALA (approved by gembala).
+     * and mark as VALIDASI_GEMBALA (approved by gembala).
      * If only one final field is edited, keep it and copy the other from initial.
      */
     public function approve(Request $request, Khotbah $khotbah)
     {
         // Only allow approving when in admin edit or gembala revisi states
-        if (!in_array($khotbah->id_status_khotbah, [StatusKhotbah::EDIT_ADMIN, StatusKhotbah::REVISI_GEMBALA])) {
+        if (!in_array($khotbah->id_status_khotbah, [StatusKhotbah::EDIT_ADMIN, StatusKhotbah::VALIDASI_GEMBALA])) {
             return redirect()->route('gembala.khotbah.show', $khotbah)
                 ->with('error', 'Khotbah ini tidak berada pada status validasi gembala.');
         }
@@ -306,7 +306,7 @@ class KhotbahController extends Controller
         $khotbah->update([
             'transkrip_final' => $finalTranskrip,
             'ringkasan_final' => $finalRingkasan,
-            'id_status_khotbah' => StatusKhotbah::REVISI_GEMBALA,
+            'id_status_khotbah' => StatusKhotbah::VALIDASI_GEMBALA,
         ]);
 
         // Log a validation history entry with default note

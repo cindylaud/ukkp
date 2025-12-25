@@ -140,4 +140,9 @@ class User extends Authenticatable
         return $this->hasMany(ReviewKesaksian::class, 'id_user', 'id_user')
                     ->whereNotNull('laporan');
     }
+
+    public function bagiKhotbahs(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ShareKhotbah::class, 'id_user', 'id_user');
+    }
 }

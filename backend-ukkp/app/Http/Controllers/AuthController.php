@@ -25,25 +25,17 @@ class AuthController extends Controller
     {
         $request->validate([
             'nama' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users',
+            'username' => 'required|string|max:255|unique:users,username',
+            'email' => 'required|string|email|max:255|unique:users,email',
             'password' => 'required|string|min:8|confirmed',
             'no_telp' => 'required|string|max:15',
+        ], [
+            'username.unique' => 'Username sudah dipakai',
         ]);
-
-        // Generate username from email (part before @)
-        $username = explode('@', $request->email)[0];
-        
-        // Ensure username is unique by appending numbers if needed
-        $baseUsername = $username;
-        $counter = 1;
-        while (User::where('username', $username)->exists()) {
-            $username = $baseUsername . $counter;
-            $counter++;
-        }
 
         $user = User::create([
             'nama' => $request->nama,
-            'username' => $username,
+            'username' => $request->username,
             'email' => $request->email,
             'password' => Hash::make($request->password),
             'role' => User::ROLE_JEMAAT,  // Default role for registration

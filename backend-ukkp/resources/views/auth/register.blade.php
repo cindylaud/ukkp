@@ -38,6 +38,16 @@
                         </div>
 
                         <div class="mb-3">
+                            <label for="username" class="form-label fw-semibold" style="color: #2D3436;">Username</label>
+                            <input id="username" type="text" class="form-control @error('username') is-invalid @enderror" name="username" value="{{ old('username') }}" required autocomplete="username" style="border-radius: 10px; padding: 0.75rem;" placeholder="mis. johndoe">
+                            @error('username')
+                                <span class="invalid-feedback" role="alert">
+                                    <strong>{{ $message }}</strong>
+                                </span>
+                            @enderror
+                        </div>
+
+                        <div class="mb-3">
                             <label for="no_telp" class="form-label fw-semibold" style="color: #2D3436;">No. Telepon</label>
                             <input id="no_telp" type="text" class="form-control @error('no_telp') is-invalid @enderror" name="no_telp" value="{{ old('no_telp') }}" required style="border-radius: 10px; padding: 0.75rem;" placeholder="08xxxxxxxxxx">
                             @error('no_telp')

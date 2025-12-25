@@ -15,7 +15,7 @@ class StatusKhotbah extends Model
     // Canonical IDs
     public const DRAFT = 1;
     public const EDIT_ADMIN = 2;
-    public const REVISI_GEMBALA = 3;
+    public const VALIDASI_GEMBALA = 3;
     public const SIAP_DIPUBLIKASI = 4;
     public const DIPUBLIKASI = 5;
 

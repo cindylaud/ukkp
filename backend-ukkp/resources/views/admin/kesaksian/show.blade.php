@@ -1,67 +1,115 @@
 @extends('layouts.admin')
 
-@section('title', 'Detail Laporan Kesaksian')
+@section('title', 'Detail Kesaksian')
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-3">
-  <h1 class="h3 mb-0">Pratinjau Kesaksian</h1>
-  <a href="{{ route('admin.kesaksian.reports') }}" class="btn btn-sm btn-secondary">Kembali ke Laporan</a>
+  <h1 class="h3 mb-0">Lihat Kesaksian</h1>
+  <a href="{{ route('admin.kesaksian.index') }}" class="btn btn-sm btn-secondary">Kembali ke Daftar</a>
 </div>
 
-<div class="row">
-  <div class="col-md-8">
-    <div class="card mb-3">
-      <div class="card-body">
-        <h4 class="card-title">{{ $kesaksian->judul }}</h4>
-        <div class="small text-muted mb-2">oleh {{ optional($kesaksian->user)->nama ?? 'Anonim' }} • {{ $kesaksian->created_at?->format('d M Y') ?? '-' }}</div>
-        <p class="card-text">{!! nl2br(e($kesaksian->isi_kesaksian)) !!}</p>
+<div class="card">
+  <div class="card-body">
+    <!-- Badge Kategori -->
+    @if($kesaksian->kategoriKesaksian)
+      <span class="badge bg-light text-dark border mb-2">{{ $kesaksian->kategoriKesaksian->nama_kategori }}</span>
+    @endif
+    
+    <!-- Judul -->
+    <h2 class="h4 fw-bold mb-2">{{ $kesaksian->judul }}</h2>
+    
+    <!-- Author -->
+    <div class="text-muted small mb-3">
+      Ditulis oleh <strong>{{ optional($kesaksian->user)->nama ?? 'Anonim' }}</strong>
+    </div>
+
+    <!-- Isi Kesaksian -->
+    <div class="mb-3" style="font-size: 14px; line-height: 1.6;">
+      {!! nl2br(e($kesaksian->isi_kesaksian)) !!}
+    </div>
+
+    <!-- Meta Row (Suka & Laporan) -->
+    <div class="d-flex gap-2 mb-3">
+      <div class="badge bg-light text-dark border">
+        ❤️ {{ $kesaksian->likes()->count() }} Suka
+      </div>
+      <div class="badge bg-light text-dark border">
+        🚩 {{ $totalReports }} Dilaporkan
       </div>
     </div>
 
-    <div class="card mb-3">
-      <div class="card-header">Daftar Pelaporan ({{ $totalReports }})</div>
-      <div class="card-body">
-        @foreach($kesaksian->reviews->whereNotNull('report') as $r)
-          <div class="mb-3">
-            <div class="fw-semibold">Pelapor: {{ $r->user?->nama ?? $r->user?->username ?? 'Anonim' }}</div>
-            <div class="small text-muted">{{ $r->created_at?->format('d M Y H:i') }}</div>
-            <div class="mt-1">Alasan: <span class="text-danger">{{ $r->report }}</span></div>
-            @if($r->komentar)
-              <div class="mt-1">Komentar: {{ $r->komentar }}</div>
-            @endif
+    <!-- Info Grid (3 kolom) -->
+    <div class="row g-2 mb-3">
+      <div class="col-md-4">
+        <div class="border rounded p-2" style="font-size: 13px;">
+          <div class="text-muted small">Status</div>
+          <strong>{{ optional($kesaksian->statusKesaksian)->nama_status ?? 'Belum diproses' }}</strong>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="border rounded p-2" style="font-size: 13px;">
+          <div class="text-muted small">Tanggal</div>
+          <strong>{{ $kesaksian->created_at?->translatedFormat('d M Y') ?? '-' }}</strong>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="border rounded p-2" style="font-size: 13px;">
+          <div class="text-muted small">Kategori</div>
+          <strong>{{ optional($kesaksian->kategoriKesaksian)->nama_kategori ?? '-' }}</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notice (jika ada laporan) -->
+    @if($totalReports > 0)
+      <div class="alert alert-warning border-warning" style="font-size: 13px;">
+        ⚠ Kesaksian ini telah dilaporkan oleh <strong>{{ $totalReports }} jemaat</strong>.
+      </div>
+    @endif
+
+    <!-- Isi Laporan Jemaat -->
+    @if($totalReports > 0)
+      <div class="border rounded p-3 mb-3">
+        <h5 class="h6 fw-bold mb-2">Isi Laporan Jemaat</h5>
+        @php
+          $laporanList = $kesaksian->reviews()->whereNotNull('laporan')->with('user')->get();
+          $counter = 1;
+        @endphp
+        @foreach($laporanList as $laporan)
+          <div class="py-2 {{ !$loop->first ? 'border-top' : '' }}" style="font-size: 13px;">
+            <div>{{ $laporan->laporan }}</div>
+            <div class="text-muted small mt-1">Pelapor #{{ $counter++ }}</div>
           </div>
-          <hr />
         @endforeach
       </div>
-    </div>
+    @endif
 
-    <div class="card">
-      <div class="card-body">
-        <form action="{{ route('admin.kesaksian.moderate', $kesaksian->id_kesaksian) }}" method="POST">
+    <!-- Actions -->
+    <div class="d-flex justify-content-end gap-2">
+      @if($kesaksian->statusKesaksian && $kesaksian->statusKesaksian->nama_status === 'Dihapus')
+        <!-- Jika sudah dihapus, tampilkan tombol Pulihkan -->
+        <form action="{{ route('admin.kesaksian.moderate', $kesaksian->id_kesaksian) }}" method="POST" class="d-inline">
           @csrf
-          <div class="mb-3">
-            <label class="form-label">Catatan Admin (opsional)</label>
-            <textarea name="alasan_admin" class="form-control" rows="3" placeholder="Tambahkan catatan untuk jemaat..."></textarea>
-          </div>
+          <input type="hidden" name="action" value="pertahankan">
+          <button type="submit" class="btn btn-secondary">Pulihkan</button>
+        </form>
+      @elseif($totalReports > 0)
+        <!-- Jika ada laporan, tampilkan moderasi -->
+        <form action="{{ route('admin.kesaksian.moderate', $kesaksian->id_kesaksian) }}" method="POST" class="d-inline">
+          @csrf
           <div class="d-flex gap-2">
-            <button name="action" value="pertahankan" class="btn btn-success">Pertahankan</button>
-            <button name="action" value="hapus" class="btn btn-danger" onclick="return confirm('Yakin ingin menandai sebagai dihapus?')">Hapus / Tandai Dihapus</button>
+            <button name="action" value="pertahankan" class="btn btn-success" type="submit">Pertahankan</button>
+            <button name="action" value="hapus" class="btn btn-dark" type="submit" onclick="return confirm('Yakin ingin menandai sebagai dihapus?')">Hapus</button>
           </div>
         </form>
-      </div>
-    </div>
-  </div>
-
-  <div class="col-md-4">
-    <div class="card">
-      <div class="card-body">
-        <h5>Status</h5>
-        <p>{{ optional($kesaksian->statusKesaksian)->nama_status ?? 'Belum diproses' }}</p>
-        <h6>Jumlah Laporan</h6>
-        <p>{{ $totalReports }}</p>
-        <h6>Informasi Penulis</h6>
-        <p>{{ optional($kesaksian->user)->nama ?? 'Anonim' }}<br>{{ optional($kesaksian->user)->email ?? '' }}</p>
-      </div>
+      @else
+        <!-- Jika tidak ada laporan, hanya tampilkan tombol hapus -->
+        <form action="{{ route('admin.kesaksian.destroy', $kesaksian->id_kesaksian) }}" method="POST" class="d-inline" onsubmit="return confirm('Yakin hapus kesaksian ini secara permanen?')">
+          @csrf
+          @method('DELETE')
+          <button type="submit" class="btn btn-dark">Hapus</button>
+        </form>
+      @endif
     </div>
   </div>
 </div>

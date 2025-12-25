@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class LikeKhotbah extends Model
 {
     protected $table = 'suka_khotbahs';
-    protected $primaryKey = 'id_suka_khotbah';
+    protected $primaryKey = 'id_suka';
     public $timestamps = false; // No timestamps in this table
 
     protected $fillable = [

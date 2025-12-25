@@ -246,7 +246,7 @@
 
 <!-- Actions -->
 <div class="d-flex justify-content-end gap-2" style="position: relative; z-index: 10;">
-    @if($khotbah->id_status_khotbah == \App\Models\StatusKhotbah::REVISI_GEMBALA)
+    @if($khotbah->id_status_khotbah == \App\Models\StatusKhotbah::VALIDASI_GEMBALA)
         <form id="formAcceptRevision" action="{{ route('admin.khotbah.accept-revision', $khotbah) }}" method="POST" style="display: inline-block;">
             @csrf
             <button type="button" class="btn btn-success btn-lg" data-bs-toggle="modal" data-bs-target="#modalAcceptRevisionConfirm" style="cursor: pointer;">
