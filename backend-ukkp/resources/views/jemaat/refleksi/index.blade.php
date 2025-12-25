@@ -3,89 +3,227 @@
 @section('title', 'Refleksi Saya')
 
 @section('content')
-<!-- Page Header -->
-<div class="mb-4 d-flex align-items-center gap-3">
-  <div style="width:56px;height:56px;border-radius:16px;background:#F5C542;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(245,197,66,0.35);">
-    <span style="font-size:1.75rem;">✍️</span>
-  </div>
-  <div>
-    <h2 class="fw-bold mb-1" style="color:#2D2D2D;">Refleksi Saya</h2>
-    <p class="text-muted mb-0">Catatan pribadi dari setiap khotbah yang kamu dengar</p>
-  </div>
+
+<!-- ================= HERO ================= -->
+<div class="khotbah-hero mb-4">
+  <h3 class="fw-bold mb-1">Refleksi Saya</h3>
+  <p class="text-muted mb-0">
+    Catatan pribadi dari setiap khotbah yang kamu baca
+  </p>
 </div>
 
 @if($refleksis->count() === 0)
-  <div class="card border-0" style="border-radius:16px;">
-    <div class="card-body text-center py-5">
-      <div class="mb-3" style="font-size:3rem; opacity:0.6;">📝</div>
-      <h5 class="fw-bold mb-2" style="color:#2D2D2D;">Belum Ada Refleksi</h5>
-      <p class="text-muted mb-4">Mulai menulis refleksi dari khotbah yang kamu baca</p>
-      <a href="{{ route('khotbah.index') }}" class="btn btn-ukkp" style="border-radius:10px;">
-        <i class="bi bi-book me-1"></i>
-        Lihat Khotbah
+
+<!-- ================= EMPTY STATE ================= -->
+<div class="empty-card text-center">
+  <div class="mb-3" style="font-size:3rem;opacity:.6;">📝</div>
+  <h5 class="fw-bold mb-2">Belum Ada Refleksi</h5>
+  <p class="text-muted mb-4">
+    Mulai menulis refleksi dari khotbah yang kamu baca
+  </p>
+  <a href="{{ route('khotbah.index') }}" class="btn-read" style="max-width:220px;margin:auto;">
+    <i class="bi bi-book me-2"></i>
+    Lihat Khotbah
+  </a>
+</div>
+
+@else
+
+<!-- ================= LIST REFLEKSI ================= -->
+<div class="row g-3 mb-4">
+@foreach($refleksis as $r)
+  <div class="col-12">
+    <div class="khotbah-card">
+
+      <!-- TAG TANGGAL -->
+      <div class="khotbah-topik">
+        <span class="topic-pill">
+          {{ $r->created_at ? $r->created_at->format('d M Y') : 'Tanggal tidak tersedia' }}
+        </span>
+      </div>
+
+      <!-- JUDUL KHOTBAH -->
+      <a href="{{ route('khotbah.show', $r->khotbah->id_khotbah) }}" class="text-decoration-none">
+        <h5 class="khotbah-title">
+          {{ $r->khotbah->judul }}
+        </h5>
       </a>
+
+      <!-- META -->
+      <div class="khotbah-meta">
+        <span>
+          <i class="bi bi-person"></i>
+          {{ $r->khotbah->nama_pengkhotbah }}
+        </span>
+        <span>
+          <i class="bi bi-clock"></i>
+          {{ $r->created_at ? $r->created_at->format('H:i') : '-' }}
+        </span>
+      </div>
+
+      <!-- ISI REFLEKSI -->
+      <p class="khotbah-summary">
+        {{ $r->isi_refleksi }}
+      </p>
+
+      <!-- ACTION -->
+      <div class="d-flex align-items-center gap-2 mt-3">
+  <a href="{{ route('khotbah.show', $r->khotbah->id_khotbah) }}"
+     class="btn-read-sm flex-grow-1">
+    <i class="bi bi-book-half"></i>
+    <span>Baca Khotbah</span>
+  </a>
+
+  <form action="{{ route('khotbah.refleksi.destroy', [$r->khotbah->id_khotbah, $r->id_refleksi]) }}"
+        method="POST"
+        onsubmit="return confirm('Hapus refleksi ini?')">
+    @csrf
+    @method('DELETE')
+    <button class="btn-delete-sm" type="submit">
+      <i class="bi bi-trash"></i>
+    </button>
+  </form>
+</div>
+
+
     </div>
   </div>
-@else
-  <div class="row g-4 mb-4">
-    @foreach($refleksis as $r)
-      <div class="col-12">
-        <div class="card border-0 hover-card" style="border-radius:14px; overflow:hidden;">
-          <div class="card-body p-3">
-            <div class="d-flex align-items-start gap-3">
-              <div style="width:48px;height:48px;border-radius:12px;background:#FDF4D7;display:flex;align-items:center;justify-content:center;">
-                <i class="bi bi-journal-text" style="font-size:1.25rem;color:#8F6B00;"></i>
-              </div>
-              <div class="flex-grow-1">
-                <div class="d-flex justify-content-between align-items-start mb-2">
-                  <div>
-                    <div class="d-flex align-items-center gap-2 mb-1">
-                      <span class="badge" style="background:#FFF5D6;color:#8F6B00;">{{ $r->created_at->format('d M Y') }}</span>
-                      <span class="badge bg-light text-muted">{{ $r->created_at->format('H:i') }}</span>
-                    </div>
-                    <a href="{{ route('khotbah.show', $r->khotbah->id_khotbah) }}" class="text-decoration-none">
-                      <h5 class="fw-bold mb-1" style="color:#2D2D2D;">{{ $r->khotbah->judul }}</h5>
-                    </a>
-                    <div class="d-flex align-items-center gap-2 text-muted small">
-                      <i class="bi bi-person-circle"></i>
-                      <span>{{ $r->khotbah->nama_pengkhotbah }}</span>
-                    </div>
-                  </div>
-                  <form action="{{ route('khotbah.refleksi.destroy', [$r->khotbah->id_khotbah, $r->id_refleksi]) }}" method="POST" onsubmit="return confirm('Hapus refleksi ini?')">
-                    @csrf
-                    @method('DELETE')
-                    <button class="btn btn-sm" style="border-radius:10px;background:#FFF1F1;color:#B23B3B;border:1px solid #F3D2D2;">
-                      <i class="bi bi-trash"></i>
-                    </button>
-                  </form>
-                </div>
+@endforeach
+</div>
 
-                <div class="p-3" style="background:#FFFFFF;border:1px solid #F0EDE6;border-radius:12px;line-height:1.7;white-space:pre-wrap;color:#2D2D2D;">
-                  {{ $r->isi_refleksi }}
-                </div>
+<!-- ================= PAGINATION ================= -->
+<div class="d-flex justify-content-center">
+  {{ $refleksis->links('vendor.pagination.bootstrap-5') }}
+</div>
 
-                <div class="mt-3">
-                  <a href="{{ route('khotbah.show', $r->khotbah->id_khotbah) }}" class="btn btn-sm btn-ukkp" style="border-radius:10px;">
-                    <i class="bi bi-book-half me-1"></i>
-                    Baca Khotbah
-                  </a>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    @endforeach
-  </div>
-  
-  <div class="d-flex justify-content-center">
-    {{ $refleksis->links() }}
-  </div>
 @endif
 @endsection
 
 @push('styles')
 <style>
-    .hover-card:hover { box-shadow: 0 10px 22px rgba(0,0,0,0.08) !important; transform: translateY(-2px); }
+/* ===== HERO ===== */
+.khotbah-hero{
+  padding:16px 18px;
+  border-radius:18px;
+  background:linear-gradient(135deg,#FFF8DB,#FFF);
+  border:1px solid rgba(255,217,61,.35);
+}
+
+/* ===== CARD ===== */
+.khotbah-card{
+  background:#fff;
+  border-radius:18px;
+  padding:18px;
+  box-shadow:0 10px 26px rgba(0,0,0,.08);
+  transition:.2s;
+}
+.khotbah-card:hover{
+  transform:translateY(-4px);
+  box-shadow:0 16px 36px rgba(0,0,0,.12);
+}
+
+/* ===== TAG ===== */
+.khotbah-topik{
+  display:flex;
+  gap:6px;
+  margin-bottom:6px;
+}
+.topic-pill{
+  background:rgba(108,92,231,.12);
+  color:#6C5CE7;
+  font-size:.65rem;
+  font-weight:600;
+  padding:3px 8px;
+  border-radius:999px;
+}
+
+/* ===== TITLE ===== */
+.khotbah-title{
+  font-weight:800;
+  font-size:1.05rem;
+  line-height:1.4;
+  color:#2D3436;
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+}
+
+/* ===== META ===== */
+.khotbah-meta{
+  display:flex;
+  gap:14px;
+  font-size:.8rem;
+  color:#6B7280;
+  margin:6px 0 10px;
+}
+
+/* ===== CONTENT ===== */
+.khotbah-summary{
+  font-size:.85rem;
+  color:#6B7280;
+  line-height:1.6;
+  white-space:pre-wrap;
+}
+
+
+/* ===== SMALL READ BUTTON ===== */
+.btn-read-sm{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  height:36px;
+  padding:0 14px;
+  border-radius:10px;
+  background:linear-gradient(135deg,#4ECDC4,#44A08D);
+  color:#fff;
+  font-weight:600;
+  font-size:.8rem;
+  text-decoration:none;
+  box-shadow:0 4px 12px rgba(78,205,196,.35);
+}
+
+.btn-read-sm i{
+  font-size:.9rem;
+}
+
+.btn-read-sm:hover{
+  opacity:.9;
+}
+
+/* ===== SMALL DELETE BUTTON ===== */
+.btn-delete-sm{
+  width:36px;
+  height:36px;
+  border-radius:10px;
+  border:1px solid #F3D2D2;
+  background:#FFF1F1;
+  color:#B23B3B;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+
+.btn-delete-sm i{
+  font-size:.85rem;
+}
+
+.btn-delete-sm:hover{
+  background:#FEE2E2;
+}
+
+/* EMPTY */
+.empty-card{
+  background:#fff;
+  padding:48px 24px;
+  border-radius:18px;
+}
+
+/* PAGINATION */
+.pagination .page-link{
+  border-radius:10px;
+  font-size:.85rem;
+}
 </style>
 @endpush

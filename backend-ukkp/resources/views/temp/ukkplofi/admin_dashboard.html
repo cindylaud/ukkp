@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Lo-Fi UI — Admin Dashboard (Light of Generation)</title>
+
+<style>
+:root{
+  --bg:#f5f5f5;
+  --panel:#ffffff;
+  --line:#d9d9d9;
+  --muted:#6b6b6b;
+  --text:#1f1f1f;
+  --shadow:0 10px 24px rgba(0,0,0,.06);
+  --radius:12px;
+  --font:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial;
+}
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  font-family:var(--font);
+  background:var(--bg);
+  color:var(--text);
+}
+
+/* ===== LAYOUT ===== */
+.app{
+  display:grid;
+  grid-template-columns:220px 1fr;
+  min-height:100vh;
+}
+
+/* ===== SIDEBAR ===== */
+.sidebar{
+  background:#fff;
+  border-right:1px solid var(--line);
+  padding:12px 10px;
+}
+.brand{
+  display:flex;
+  gap:8px;
+  align-items:center;
+  padding:8px;
+  border:1px dashed var(--line);
+  border-radius:12px;
+  margin-bottom:10px;
+}
+.mark{
+  width:30px;height:30px;
+  border:1px solid var(--line);
+  border-radius:8px;
+  display:grid;
+  place-items:center;
+  font-weight:800;
+}
+.brand .name{font-weight:800;font-size:13px}
+.brand .sub{font-size:11px;color:var(--muted)}
+
+.nav{
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+}
+.nav a{
+  text-decoration:none;
+  color:var(--text);
+  padding:7px 8px;
+  border-radius:8px;
+  font-size:13px;
+}
+.nav a.active,
+.nav a:hover{
+  background:#f3f3f3;
+  border:1px solid var(--line);
+}
+
+.logout{
+  margin-top:12px;
+  width:100%;
+  padding:7px 8px;
+  border-radius:8px;
+  border:1px solid var(--line);
+  background:#fff;
+  font-size:13px;
+}
+
+/* ===== CONTENT ===== */
+.content{
+  padding:18px;
+  overflow:auto;
+}
+
+/* ===== TITLE ===== */
+.page-title{
+  font-size:26px;
+  font-weight:800;
+  margin-bottom:12px;
+}
+
+/* ===== STAT CARDS ===== */
+.grid-4{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:12px;
+  margin-bottom:14px;
+}
+.card{
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:10px;
+  box-shadow:var(--shadow);
+}
+.card .label{
+  display:flex;
+  justify-content:space-between;
+  font-size:12px;
+  color:var(--muted);
+}
+.card .value{
+  font-size:22px;
+  font-weight:800;
+  margin-top:4px;
+}
+.card .hint{
+  font-size:12px;
+  color:var(--muted);
+  margin-top:2px;
+}
+.chip{
+  border:1px dashed var(--line);
+  border-radius:999px;
+  padding:4px 8px;
+  font-size:11px;
+  background:#fafafa;
+}
+
+/* ===== SECTION ===== */
+.section{
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:12px;
+  margin-top:12px;
+  box-shadow:var(--shadow);
+}
+.section-head{
+  padding:10px 12px;
+  border-bottom:1px solid var(--line);
+  font-weight:800;
+}
+.section-body{
+  padding:12px;
+}
+
+/* ===== MENU UTAMA (CENTER ICON + TEXT) ===== */
+.quick{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:12px;
+}
+.qa{
+  border:1px dashed var(--line);
+  border-radius:12px;
+  padding:14px 10px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+}
+.qa .icon{
+  width:34px;
+  height:34px;
+  border:1px solid var(--line);
+  border-radius:8px;
+  display:grid;
+  place-items:center;
+  margin-bottom:8px;
+}
+.qa .name{
+  font-weight:800;
+  font-size:13px;
+}
+.qa .desc{
+  font-size:12px;
+  color:var(--muted);
+  margin-top:2px;
+}
+
+/* ===== TABLE ===== */
+table{
+  width:100%;
+  border-collapse:collapse;
+  font-size:12px;
+}
+th,td{
+  padding:8px 10px;
+  border-bottom:1px solid #eee;
+}
+th{
+  background:#f2f2f2;
+  text-transform:uppercase;
+  font-size:11px;
+  text-align:center;
+}
+td{
+  text-align:center;
+}
+.link{
+  font-weight:700;
+  text-decoration:underline;
+}
+.truncate{
+  max-width:260px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  margin:auto;
+}
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:900px){
+  .app{grid-template-columns:1fr}
+  .grid-4{grid-template-columns:1fr}
+  .quick{grid-template-columns:1fr}
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="brand">
+    <div class="mark">✦</div>
+    <div>
+      <div class="name">UKKP Admin</div>
+      <div class="sub">Light of Generation</div>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <a class="active">Dashboard</a>
+    <a>Khotbah</a>
+    <a>Kesaksian</a>
+    <a>Pengguna</a>
+  </nav>
+
+  <button class="logout">Logout</button>
+</aside>
+
+<!-- CONTENT -->
+<main class="content">
+
+<h1 class="page-title">Dashboard</h1>
+
+<!-- STATISTIK -->
+<section class="grid-4">
+  <div class="card">
+    <div class="label"><span>Menunggu Persetujuan Gembala</span><span class="chip">Khotbah</span></div>
+    <div class="value">8</div>
+    <div class="hint">Khotbah sedang dalam proses peninjauan</div>
+  </div>
+  <div class="card">
+    <div class="label"><span>Siap Publikasi</span><span class="chip">Khotbah</span></div>
+    <div class="value">2</div>
+    <div class="hint">Khotbah telah diperiksa dan siap dipublikasikan</div>
+  </div>
+  <div class="card">
+    <div class="label"><span>Kesaksian Baru</span><span class="chip">Kesaksian</span></div>
+    <div class="value">0</div>
+    <div class="hint">Perlu moderasi lanjutan</div>
+  </div>
+  <div class="card">
+    <div class="label"><span>Jemaat Baru</span><span class="chip">Pengguna</span></div>
+    <div class="value">7</div>
+    <div class="hint">Akun baru perlu ditinjau</div>
+  </div>
+</section>
+
+<!-- MENU UTAMA -->
+<section class="section">
+  <div class="section-head">Menu Utama</div>
+  <div class="section-body">
+    <div class="quick">
+      <div class="qa">
+        <div class="icon">📄</div>
+        <div class="name">Kelola Khotbah</div>
+        <div class="desc">Validasi dan pengelolaan</div>
+      </div>
+      <div class="qa">
+        <div class="icon">＋</div>
+        <div class="name">Unggah Khotbah</div>
+        <div class="desc">Input dan proses khotbah</div>
+      </div>
+      <div class="qa">
+        <div class="icon">💬</div>
+        <div class="name">Kelola Kesaksian</div>
+        <div class="desc">Moderasi jemaat</div>
+      </div>
+      <div class="qa">
+        <div class="icon">👥</div>
+        <div class="name">Kelola Pengguna</div>
+        <div class="desc">Manajemen akun</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TABEL VALIDASI -->
+<section class="section">
+  <div class="section-head">Khotbah Menunggu Validasi Gembala</div>
+  <div class="section-body">
+    <table>
+      <thead>
+        <tr>
+          <th>Judul</th>
+          <th>Pengkhotbah</th>
+          <th>Tanggal</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="link">Tuhan Menguji Hati Kita Dari Hal Kecil</span></td>
+          <td>Ps. Henny Kristianus</td>
+          <td>28 Nov 2025</td>
+          <td>Edit Admin</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- RIWAYAT -->
+<section class="section">
+  <div class="section-head">Riwayat Validasi Gembala</div>
+  <div class="section-body">
+    <table>
+      <thead>
+        <tr>
+          <th>Khotbah</th>
+          <th>Validator</th>
+          <th>Tanggal</th>
+          <th>Catatan</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="link">Kisah Yang Mantap</span></td>
+          <td>Nathan Brooks</td>
+          <td>15 Des 2025</td>
+          <td class="truncate">Perlu penegasan di bagian kesimpulan…</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+</main>
+</div>
+</body>
+</html>

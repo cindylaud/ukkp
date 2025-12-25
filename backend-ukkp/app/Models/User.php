@@ -27,6 +27,7 @@ class User extends Authenticatable
         'password',
         'role',
         'no_telp',
+        'is_verified',
     ];
 
     protected $hidden = [
@@ -36,6 +37,7 @@ class User extends Authenticatable
     protected $casts = [
         'password' => 'hashed',
         'tanggal_join' => 'datetime',
+        'is_verified' => 'boolean',
     ];
 
     /**
@@ -81,14 +83,14 @@ class User extends Authenticatable
 
     public function kesaksians(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
-        // Foreign key pada tabel kesaksians sudah di-rename menjadi user_id_user
-        return $this->hasMany(Kesaksian::class, 'user_id_user', 'id_user');
+        // Foreign key pada tabel kesaksians adalah id_user
+        return $this->hasMany(Kesaksian::class, 'id_user', 'id_user');
     }
 
     public function doneKhotbahs(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
-        // Adjusted to new FK name on done_khotbahs
-        return $this->hasMany(DoneKhotbah::class, 'user_id_user', 'id_user');
+        // FK pada tabel selesai_khotbahs adalah id_user
+        return $this->hasMany(DoneKhotbah::class, 'id_user', 'id_user');
     }
 
     public function likes(): \Illuminate\Database\Eloquent\Relations\HasMany
@@ -128,13 +130,14 @@ class User extends Authenticatable
 
     public function reviewKesaksians(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
-        return $this->hasMany(ReviewKesaksian::class, 'id_user', 'id_user');
+        return $this->hasMany(ReviewKesaksian::class, 'id_user', 'id_user')
+            ->whereNotNull('laporan');
     }
 
     // Helper untuk laporan kesaksian
     public function laporanKesaksians(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(ReviewKesaksian::class, 'id_user', 'id_user')
-                    ->whereNotNull('report');
+                    ->whereNotNull('laporan');
     }
 }

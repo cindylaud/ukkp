@@ -7,18 +7,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class LikeKhotbah extends Model
 {
-    protected $table = 'like_khotbahs';
-    protected $primaryKey = 'id_like';
-    public $timestamps = true;
-    const UPDATED_AT = null; // Disable updated_at
+    protected $table = 'suka_khotbahs';
+    protected $primaryKey = 'id_suka_khotbah';
+    public $timestamps = false; // No timestamps in this table
 
     protected $fillable = [
         'id_user',
         'id_khotbah'
-    ];
-
-    protected $casts = [
-        'created_at' => 'datetime'
     ];
 
     // Relasi ke User

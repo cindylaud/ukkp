@@ -1,13 +1,13 @@
-  @extends('layouts.jemaat')
+@extends('layouts.jemaat')
 
-  @section('title', $khotbah->judul)
+@section('title', $khotbah->judul)
 
-  @section('content')
+@section('content')
   @auth
     @php
       $isLiked = auth()->user()->likeKhotbahs()->where('id_khotbah', $khotbah->id_khotbah)->exists();
       $isBookmarked = auth()->user()->bookmarkKhotbahs()->where('id_khotbah', $khotbah->id_khotbah)->exists();
-      $doneRecord = auth()->user()->doneKhotbahs()->where('id_khotbah', $khotbah->id_khotbah)->latest('selesai')->first();
+      $doneRecord = auth()->user()->doneKhotbahs()->where('id_khotbah', $khotbah->id_khotbah)->orderBy('mulai', 'desc')->first();
       $isDone = (bool) $doneRecord;
     @endphp
   @endauth
@@ -16,772 +16,905 @@
     @php
       $isLiked = false;
       $isBookmarked = false;
-      $doneRecord = null;
       $isDone = false;
     @endphp
   @endguest
 
-  <div class="card border-0 mb-3" style="border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06); background: #FFFFFF;">
-    <div class="card-body p-4">
-      @if($khotbah->topiks->count() > 0)
-      <div class="d-flex gap-2 flex-wrap mb-3">
+  <!-- ================= HERO ================= -->
+  <div class="khotbah-hero mb-4">
+
+    @if($khotbah->topiks->count())
+      <div class="khotbah-topik mb-2">
         @foreach($khotbah->topiks->take(3) as $t)
-          <span class="badge" style="background: #EAE6DF; color: #2D2D2D; border-radius: 6px; padding: 0.35rem 0.75rem; font-weight: 500; font-size: 0.8rem;">
-            {{ $t->nama_topik }}
-          </span>
+          <span class="topic-pill">{{ $t->nama_topik }}</span>
         @endforeach
         @if($khotbah->topiks->count() > 3)
-          <span class="badge" style="background: #EAE6DF; color: #6B7280; border-radius: 6px; padding: 0.35rem 0.75rem; font-weight: 500; font-size: 0.8rem;">
-            +{{ $khotbah->topiks->count() - 3 }}
-          </span>
+          <span class="topic-pill muted">+{{ $khotbah->topiks->count() - 3 }}</span>
         @endif
       </div>
-      @endif
-      
-      <h1 class="h4 mb-3 fw-bold" style="color: #2D2D2D; line-height: 1.4;">{{ $khotbah->judul }}</h1>
-      
-      <div class="d-flex flex-wrap gap-3 mb-3" style="color: #6B7280; font-size: 0.9rem;">
-        <div class="d-flex align-items-center gap-2">
-          <i class="bi bi-person" style="font-size: 1rem;"></i>
-          <span>{{ $khotbah->nama_pengkhotbah }}</span>
-        </div>
-        <div class="d-flex align-items-center gap-2">
-          <i class="bi bi-calendar3" style="font-size: 1rem;"></i>
-          <span>{{ optional($khotbah->tanggal_khotbah)->format('d M Y') }}</span>
-        </div>
-      </div>
-      
-      @auth
-        <div class="d-flex gap-2 flex-wrap">
-          <button type="button" class="btn btn-outline-secondary action-btn" 
-                  data-action="like" 
-                  data-khotbah-id="{{ $khotbah->id_khotbah }}" 
-                  data-active="{{ $isLiked ? 'true' : 'false' }}" 
-                  title="Suka" 
-                  style="border-radius: 8px; flex: 1 1 auto; padding: 0.5rem 0.8rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; {{ $isLiked ? 'background: #F5C542; border-color: #F5C542; color: #2D2D2D;' : '' }}">
-            <i class="bi bi-heart{{ $isLiked ? '-fill' : '' }}" style="font-size: 1.1rem;"></i>
-            <span>Suka</span>
-          </button>
+    @endif
 
-          <button type="button" class="btn btn-outline-secondary action-btn" 
-                  data-action="bookmark" 
-                  data-khotbah-id="{{ $khotbah->id_khotbah }}" 
-                  data-active="{{ $isBookmarked ? 'true' : 'false' }}" 
-                  title="Simpan" 
-                  style="border-radius: 8px; flex: 1 1 auto; padding: 0.5rem 0.8rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; {{ $isBookmarked ? 'background: #6B9080; border-color: #6B9080; color: #FFFFFF;' : '' }}">
-            <i class="bi bi-bookmark{{ $isBookmarked ? '-fill' : '' }}" style="font-size: 1.1rem;"></i>
-            <span>Simpan</span>
-          </button>
+    <h3 class="fw-bold mb-2">{{ $khotbah->judul }}</h3>
 
-          <button type="button" class="btn btn-outline-secondary action-btn" 
-                  data-action="done" 
-                  data-khotbah-id="{{ $khotbah->id_khotbah }}" 
-                  data-active="{{ $isDone ? 'true' : 'false' }}" 
-                  title="Tandai Selesai" 
-                  style="border-radius: 8px; flex: 1 1 auto; padding: 0.5rem 0.8rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; {{ $isDone ? 'background: #6B9080; border-color: #6B9080; color: #FFFFFF;' : '' }}">
-            <i class="bi bi-check{{ $isDone ? '-circle-fill' : '-circle' }}" style="font-size: 1.1rem;"></i>
-            <span>Selesai</span>
-          </button>
-
-          <button type="button" class="btn btn-outline-secondary action-btn" 
-                  id="shareBtn"
-                  title="Bagikan" 
-                  style="border-radius: 8px; flex: 1 1 auto; padding: 0.5rem 0.8rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem;">
-            <i class="bi bi-share" style="font-size: 1.1rem;"></i>
-            <span>Bagikan</span>
-          </button>
-        </div>
-      @endauth
-      
-      @guest
-        <div class="alert alert-info" role="alert" style="border-radius: 8px; background: #E7F3FF; border: 1px solid #B3E5FC; color: #01579B;">
-          <i class="bi bi-info-circle me-2"></i>
-          <strong>Login untuk interaksi</strong> — Suka, simpan, dan tandai selesai khotbah untuk melacak perjalanan imanmu.
-          <a href="{{ route('login') }}" class="btn btn-sm btn-primary" style="margin-top: 8px; display: inline-block;">Masuk Sekarang</a>
-        </div>
-      @endguest
+    <div class="khotbah-meta">
+      <span><i class="bi bi-person"></i> {{ $khotbah->nama_pengkhotbah }}</span>
+      <span><i class="bi bi-calendar3"></i> {{ optional($khotbah->tanggal_khotbah)->format('d M Y') }}</span>
     </div>
+
+    @auth
+      <div class="action-bar mt-3">
+        <button type="button" class="action-btn" data-action="like" data-khotbah-id="{{ $khotbah->id_khotbah }}"
+          data-active="{{ $isLiked ? 'true' : 'false' }}">
+          <i class="bi bi-heart{{ $isLiked ? '-fill' : '' }}"></i>
+          <span>Suka</span>
+        </button>
+
+        <button type="button" class="action-btn" data-action="bookmark" data-khotbah-id="{{ $khotbah->id_khotbah }}"
+          data-active="{{ $isBookmarked ? 'true' : 'false' }}">
+          <i class="bi bi-bookmark{{ $isBookmarked ? '-fill' : '' }}"></i>
+          <span>Simpan</span>
+        </button>
+
+        <button type="button" class="action-btn" data-action="done" data-khotbah-id="{{ $khotbah->id_khotbah }}"
+          data-active="{{ $isDone ? 'true' : 'false' }}">
+          <i class="bi bi-check-circle{{ $isDone ? '-fill' : '' }}"></i>
+          <span>Selesai</span>
+        </button>
+
+        <button type="button" class="action-btn" id="shareBtn">
+          <i class="bi bi-share"></i>
+          <span>Bagikan</span>
+        </button>
+      </div>
+    @endauth
+
   </div>
 
-  @php
-    $estimasiMenit = $khotbah->estimasi;
-    $durasiMenit = $doneRecord?->durasi;
-    $durasiLebihPendek = $doneRecord && $estimasiMenit && $durasiMenit && $durasiMenit < $estimasiMenit;
-  @endphp
-
-  @auth
-  @if($estimasiMenit)
-    <div class="card border-0 mb-3" style="border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06); background: #FFFFFF;">
-      <div class="card-body p-4">
-        <div class="d-flex align-items-start gap-3">
-          <!-- <div class="d-flex align-items-center justify-content-center flex-shrink-0" style="width: 48px; height: 48px; border-radius: 10px; background: #6B9080;">
-            <i class="bi bi-clock-history" style="font-size: 1.5rem; color: #fff;"></i>
-          </div> -->
-          <div class="flex-grow-1">
-            <div class="d-flex align-items-center gap-2 mb-2">
-              <h6 class="mb-0 fw-semibold" style="color: #2D2D2D; font-size: 0.95rem;">Estimasi Waktu</h6>
-              <span class="badge" style="background: #F5C542; color: #2D2D2D; border-radius: 6px; padding: 0.3rem 0.65rem; font-weight: 600; font-size: 0.85rem;">{{ $estimasiMenit }} menit</span>
-            </div>
-            
-            @if($doneRecord && $durasiMenit)
-              <div class="mt-2 p-3" style="background: #EAE6DF; border-radius: 8px; border-left: 3px solid #6B9080;">
-                <div class="d-flex align-items-center gap-2 mb-1">
-                  <i class="bi bi-check-circle-fill" style="color: #6B9080; font-size: 0.9rem;"></i>
-                  <strong style="color: #2D2D2D; font-size: 0.85rem;">Durasi kamu:</strong>
-                  <span class="badge" style="background: #6B9080; color: white; border-radius: 6px; padding: 0.25rem 0.6rem; font-size: 0.8rem;">{{ $durasiMenit }} menit</span>
-                </div>
-                @if($durasiLebihPendek)
-                  <div class="small" style="color: #6B7280; font-size: 0.8rem;">
-                    <i class="bi bi-lightbulb me-1" style="color: #F5C542;"></i>
-                    Kamu membaca <strong>{{ $estimasiMenit - $durasiMenit }} menit lebih cepat</strong>. Luangkan waktu untuk merenungkan lebih dalam.
-                  </div>
-                @endif
-              </div>
-            @elseif($doneRecord && !$durasiMenit)
-              <div class="mt-2 p-3" style="background: #EAE6DF; border-radius: 8px; border-left: 3px solid #F5C542;">
-                <div class="d-flex align-items-center gap-2 small">
-                  <i class="bi bi-info-circle-fill" style="color: #F5C542; font-size: 0.9rem;"></i>
-                  <span style="color: #2D2D2D; font-size: 0.85rem;">Waktu bacamu belum terekam. Klik <strong>'Tandai Selesai'</strong> untuk mencatat durasi.</span>
-                </div>
-              </div>
-            @else
-              <div class="mt-2 p-3" style="background: #EAE6DF; border-radius: 8px; border-left: 3px solid #6B9080;">
-                <div class="d-flex align-items-center gap-2 small">
-                  <i class="bi bi-play-circle-fill" style="color: #6B9080; font-size: 0.9rem;"></i>
-                  <span style="color: #2D2D2D; font-size: 0.85rem;">Mulai merenungkan Firman dan tandai selesai untuk mencatat perjalananmu.</span>
-                </div>
-              </div>
-            @endif
-          </div>
-        </div>
-      </div>
-    </div>
-  @endif
-  @endauth
-
-  @if(session('success'))
-    <div class="alert alert-success" style="border-radius: 8px;">{{ session('success') }}</div>
-  @endif
-  @if(session('error'))
-    <div class="alert alert-danger" style="border-radius: 8px;">{{ session('error') }}</div>
-  @endif
-
+  <!-- ================= CONTENT ================= -->
   <div class="row g-3">
     <div class="col-lg-8">
-      <div class="card border-0 mb-3" style="border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);">
-        <div class="card-header border-0" style="background: #FAFAFA; padding: 1rem 1.25rem;">
-          <div class="d-flex align-items-center gap-2">
-            <div class="d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 8px; background: #F5C542;">
-              <i class="bi bi-lightbulb" style="font-size: 1rem; color: #2D2D2D;"></i>
-            </div>
-            <h5 class="mb-0 fw-semibold" style="color: #2D2D2D; font-size: 1rem;">Pesan Utama</h5>
+
+      <!-- PESAN UTAMA -->
+      <div class="content-card">
+        <div class="section-header pesan">
+          <div class="icon">
+            <i class="bi bi-lightbulb"></i>
           </div>
+          <span>Pesan Utama</span>
         </div>
-        <div class="card-body p-4">
-          <div class="content-text text-justify">
-  {!! nl2br(e($khotbah->ringkasan_final ?? $khotbah->ringkasan_awal ?? 'Belum ada ringkasan.')) !!}</div>
+
+        <div class="content-text">
+          {!! nl2br(e($khotbah->ringkasan_final ?? $khotbah->ringkasan_awal ?? 'Belum ada ringkasan.')) !!}
         </div>
       </div>
 
-      <div class="card border-0 mb-3" style="border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);">
-        <div class="card-header border-0" style="background: #FAFAFA; padding: 1rem 1.25rem;">
-          <div class="d-flex align-items-center gap-2">
-            <div class="d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 8px; background: #6B9080;">
-              <i class="bi bi-book" style="font-size: 1rem; color: #fff;"></i>
-            </div>
-            <h5 class="mb-0 fw-semibold" style="color: #2D2D2D; font-size: 1rem;">Firman Tuhan</h5>
+      <!-- FIRMAN -->
+      <div class="content-card">
+        <div class="section-header firman">
+          <div class="icon">
+            <i class="bi bi-book"></i>
           </div>
+          <span>Firman Tuhan</span>
         </div>
-        <div class="card-body p-4">
-          <div class="content-text text-justify">{!! nl2br(e($khotbah->transkrip_final ?? $khotbah->transkrip_awal ?? 'Belum ada transkrip.')) !!}</div>
+
+        <div class="content-text">
+          {!! nl2br(e($khotbah->transkrip_final ?? $khotbah->transkrip_awal ?? 'Belum ada transkrip.')) !!}
         </div>
       </div>
 
-      <div class="d-block d-lg-none">
-        <div class="card border-0 mb-3" style="border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);">
-          <div class="card-header border-0" style="background: #FAFAFA; padding: 1rem 1.25rem;">
-            <div class="d-flex align-items-center gap-2">
-              <div class="d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 8px; background: #F5C542;">
-                <i class="bi bi-bookmark" style="font-size: 0.9rem; color: #2D2D2D;"></i>
-              </div>
-              <h5 class="mb-0 fw-semibold" style="color: #2D2D2D; font-size: 1rem;">Ayat Referensi</h5>
-            </div>
-          </div>
-          <div class="card-body p-4">
-            @forelse($khotbah->ayatReferensis as $ar)
-              <div class="mb-3 p-3" style="background: #FAFAFA; border-radius: 8px; border-left: 3px solid #F5C542; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);">
-                <div class="fw-semibold mb-2" style="color: #2D2D2D; font-size: 0.9rem;">
-                  <i class="bi bi-book-fill me-1" style="font-size: 0.85rem; color: #F5C542;"></i>
-                  {{ \App\Helpers\KitabHelper::getNamaLengkap($ar->kitab) }} {{ $ar->pasal }}:{{ $ar->ayat }}
-                </div>
-                <div class="small" style="color: #6B7280; line-height: 1.6; font-size: 0.85rem;">"{{ $ar->firman }}"</div>
-              </div>
-            @empty
-              <div class="text-center py-3">
-                <i class="bi bi-book" style="font-size: 2rem; color: #E5E7EB;"></i>
-                <p class="text-muted small mb-0 mt-2" style="font-size: 0.85rem;">Belum ada ayat referensi.</p>
-              </div>
-            @endforelse
-          </div>
-        </div>
-      </div>
+      <!-- AYAT REFERENSI (MOBILE) -->
+      @include('jemaat.khotbah.partials.ayat', [
+        'ayatReferensis' => $khotbah->ayatReferensis,
+        'extraClasses' => 'd-block d-lg-none mb-3'
+      ])
 
+      <!-- REFLEKSI -->
       @auth
-      <div class="card border-0 mb-3" style="border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);">
-        <div class="card-header border-0" style="background: #FAFAFA; padding: 1rem 1.25rem;">
-          <div class="d-flex align-items-center gap-2">
-            <div class="d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 8px; background: #F5C542;">
-              <i class="bi bi-pen" style="font-size: 0.9rem; color: #2D2D2D;"></i>
+        <div class="content-card">
+          <div class="section-header refleksi">
+            <div class="icon">
+              <i class="bi bi-pen"></i>
             </div>
-            <h5 class="mb-0 fw-semibold" style="color: #2D2D2D; font-size: 1rem;">Tulis Refleksi</h5>
+            <span>Tulis Refleksi</span>
           </div>
-        </div>
-        <div class="card-body p-4">
-          <form id="refleksiForm">
+
+          <form id="refleksiForm" method="POST" action="{{ route('khotbah.refleksi.store', $khotbah->id_khotbah) }}">
             @csrf
-            <textarea id="refleksiText" class="form-control mb-3" name="isi_refleksi" rows="4" placeholder="Bagaimana Firman ini menyentuh hatimu? Apa yang ingin kamu lakukan setelah ini?" required style="border-radius: 8px; border: 2px solid #E5E7EB; font-size: 0.95rem; line-height: 1.6;"></textarea>
-            <button type="submit" class="btn" id="submitRefleksi" style="background: #6B9080; color: #fff; border-radius: 8px; padding: 0.65rem 1.5rem; font-weight: 600; min-height: 44px;">
-              <span class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
-              <i class="bi bi-check-circle me-1"></i>
+            <textarea id="refleksiText" name="isi_refleksi" class="form-control mb-3" rows="4"
+              placeholder="Apa yang Tuhan ajarkan melalui Firman ini?" required></textarea>
+            <button class="btn btn-ukkp" id="submitRefleksi">
+              <span class="spinner-border spinner-border-sm d-none"></span>
               <span class="btn-text">Simpan Refleksi</span>
             </button>
           </form>
         </div>
-      </div>
       @endauth
 
-      @guest
-      <div class="card border-0 mb-3" style="border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06); background: #FEF3E2;">
-        <div class="card-header border-0" style="background: rgba(245, 197, 66, 0.2); padding: 1rem 1.25rem; border-bottom: 1px solid rgba(245, 197, 66, 0.3);">
-          <div class="d-flex align-items-center gap-2">
-            <div class="d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 8px; background: #F5C542;">
-              <i class="bi bi-lock" style="font-size: 0.9rem; color: #2D2D2D;"></i>
-            </div>
-            <h5 class="mb-0 fw-semibold" style="color: #2D2D2D; font-size: 1rem;">Tulis Refleksi</h5>
-          </div>
-        </div>
-        <div class="card-body p-4">
-          <div class="alert alert-warning mb-0" style="background: rgba(245, 197, 66, 0.15); border: 1px solid rgba(245, 197, 66, 0.4); border-radius: 8px; color: #8F6B00;">
-            <div class="d-flex align-items-start gap-3">
-              <i class="bi bi-exclamation-triangle-fill" style="font-size: 1.2rem; margin-top: 2px; flex-shrink: 0;"></i>
-              <div>
-                <h6 class="mb-2" style="color: #8F6B00; font-weight: 700;">Login untuk Menulis Refleksi</h6>
-                <p class="mb-3" style="color: #6B7280; font-size: 0.95rem;">Refleksi pribadi membantu kamu merenungkan Firman secara lebih dalam. Login untuk mulai menulis refleksimu dan melacak perjalanan imanmu.</p>
-                <a href="{{ route('login') }}" class="btn btn-warning" style="background: #F5C542; color: #2D2D2D; border: none; border-radius: 8px; padding: 0.5rem 1.25rem; font-weight: 600;">
-                  <i class="bi bi-box-arrow-in-right me-2"></i> Masuk Sekarang
-                </a>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-      @endguest
-
-      @php
-        $userRefleksis = auth()->check() ? $khotbah->refleksis()->where('id_user', auth()->id())->latest()->get() : collect([]);
-      @endphp
-      
-      @auth
-      @if($userRefleksis->count() > 0)
-      <div class="card border-0 mb-3" style="border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);">
-        <div class="card-header border-0" style="background: #FAFAFA; padding: 1rem 1.25rem;">
-          <div class="d-flex align-items-center gap-2">
-            <div class="d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 8px; background: #6B9080;">
-              <i class="bi bi-journal-text" style="font-size: 0.9rem; color: #fff;"></i>
-            </div>
-            <h5 class="mb-0 fw-semibold" style="color: #2D2D2D; font-size: 1rem;">Refleksi Saya</h5>
-            <span class="badge ms-auto" style="background: #EAE6DF; color: #2D2D2D; border-radius: 6px; padding: 0.3rem 0.7rem; font-size: 0.8rem;">{{ $userRefleksis->count() }}</span>
-          </div>
-        </div>
-        <div class="card-body p-4" id="refleksiList">
-          @foreach($userRefleksis as $ref)
-          <div class="mb-3 p-3" data-refleksi-id="{{ $ref->id_refleksi }}" style="background: #FAFAFA; border-radius: 8px; border-left: 3px solid #6B9080;">
-            <div class="d-flex justify-content-between align-items-start mb-2">
-              <div class="d-flex align-items-center gap-2">
-                <i class="bi bi-clock" style="color: #6B7280; font-size: 0.85rem;"></i>
-                <span class="small fw-medium" style="color: #6B7280; font-size: 0.8rem;">{{ $ref->created_at->format('d M Y, H:i') }}</span>
-              </div>
-              <button class="btn btn-sm delete-refleksi" data-refleksi-id="{{ $ref->id_refleksi }}" data-khotbah-id="{{ $khotbah->id_khotbah }}" style="background: #FEE2E2; color: #DC2626; border: none; border-radius: 6px; padding: 0.25rem 0.75rem; font-size: 0.8rem;">
-                <i class="bi bi-trash" style="font-size: 0.8rem;"></i>
-                Hapus
-              </button>
-            </div>
-            <div style="color: #2D2D2D; line-height: 1.6; font-size: 0.9rem;">{{ $ref->isi_refleksi }}</div>
-          </div>
-          @endforeach
-        </div>
-      </div>
-      @endif
-      @endauth
     </div>
 
-    <div class="col-lg-4">
-      <div class="d-none d-lg-block">
-        <div class="card border-0 mb-3" style="border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06); position: sticky; top: 20px;">
-          <div class="card-header border-0" style="background: #FAFAFA; padding: 1rem 1.25rem;">
-            <div class="d-flex align-items-center gap-2">
-              <div class="d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 8px; background: #F5C542;">
-                <i class="bi bi-bookmark" style="font-size: 0.9rem; color: #2D2D2D;"></i>
-              </div>
-              <h5 class="mb-0 fw-semibold" style="color: #2D2D2D; font-size: 1rem;">Ayat Referensi</h5>
-            </div>
-          </div>
-          <div class="card-body p-4">
-            @forelse($khotbah->ayatReferensis as $ar)
-              <div class="mb-3 p-3" style="background: #FFFFFF; border-radius: 8px; border-left: 3px solid #F5C542; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);">
-                <div class="fw-semibold mb-2" style="color: #2D2D2D; font-size: 0.9rem;">
-                  <i class="bi bi-book-fill me-1" style="font-size: 0.85rem; color: #F5C542;"></i>
-                  {{ \App\Helpers\KitabHelper::getNamaLengkap($ar->kitab) }} {{ $ar->pasal }}:{{ $ar->ayat }}
-                </div>
-                <div class="small" style="color: #6B7280; line-height: 1.6; font-size: 0.85rem;">"{{ $ar->firman }}"</div>
-              </div>
-            @empty
-              <div class="text-center py-3">
-                <i class="bi bi-book" style="font-size: 2rem; color: #E5E7EB;"></i>
-                <p class="text-muted small mb-0 mt-2" style="font-size: 0.85rem;">Belum ada ayat referensi.</p>
-              </div>
-            @endforelse
-          </div>
-        </div>
-      </div>
-
-      @if($khotbah->topiks->count() > 0)
-      <div class="card border-0 mb-3" style="border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06); position: sticky; top: 20px;">
-        <div class="card-header border-0" style="background: #FAFAFA; padding: 1rem 1.25rem;">
-          <div class="d-flex align-items-center gap-2">
-            <i class="bi bi-tags-fill" style="color: #6B9080; font-size: 0.9rem;"></i>
-            <h6 class="mb-0 fw-semibold" style="color: #2D2D2D; font-size: 0.9rem;">Topik Terkait</h6>
-          </div>
-        </div>
-        <div class="card-body p-4 pt-0">
-          <div class="d-flex flex-wrap gap-2 mt-3">
-            @foreach($khotbah->topiks as $t)
-              <span class="badge" style="background: #EAE6DF; color: #2D2D2D; border: 1px solid #D1CCC0; border-radius: 6px; padding: 0.35rem 0.75rem; font-weight: 500; font-size: 0.8rem;">
-                {{ $t->nama_topik }}
-              </span>
-            @endforeach
-          </div>
-        </div>
-      </div>
-      @endif
+    <!-- AYAT -->
+    <div class="col-lg-4 d-none d-lg-block">
+      @include('jemaat.khotbah.partials.ayat', [
+        'ayatReferensis' => $khotbah->ayatReferensis,
+        'extraClasses' => 'sticky-top',
+        'style' => 'top:20px'
+      ])
     </div>
   </div>
-  @endsection
+@endsection
 
-  @push('styles')
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
-
+@push('styles')
   <style>
-  /* Base Style Button */
-  .action-btn {
-    transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275); /* Efek membal (bouncy) */
-    border: 1px solid #e5e7eb;
-    color: #4b5563;
-    font-weight: 500;
-    white-space: nowrap; /* Mencegah teks turun baris di dalam tombol */
-  }
-  .text-justify {
-    text-align: justify;
-    text-justify: inter-word;
-    line-height: 1.8;
-  }
-
-  /* Hover Effect */
-  .action-btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-  }
-
-  /* Active/Press Effect */
-  .action-btn:active {
-    transform: translateY(1px);
-  }
-
-  /* Animation class when clicked (JavaScript triggers this) */
-  .action-btn.clicked {
-    animation: pop 0.4s ease;
-  }
-
-  @keyframes pop {
-    0% { transform: scale(1); }
-    50% { transform: scale(1.15); } /* Membesar sedikit */
-    100% { transform: scale(1); }
-  }
-
-  /* RESPONSIVE TEXT STYLING - Mobile First */
-  .content-text {
-    text-align: justify;
-    text-justify: inter-word; /* Lebih natural spacing */
-    line-height: 1.8;
-    word-break: break-word;
-    hyphens: auto;
-    -webkit-hyphens: auto;
-    -moz-hyphens: auto;
-  }
-
-  /* Desktop: justify dengan spacing yang lebih baik */
-  @media (min-width: 768px) {
-    .content-text {
-      text-align: justify;
-      max-width: 100%;
+    /* ================= SECTION HEADER ================= */
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: .9rem;
+      letter-spacing: .2px;
     }
-  }
 
-  .form-control:focus {
-    border-color: #6B9080;
-    box-shadow: 0 0 0 0.2rem rgba(107, 144, 128, 0.25);
-  }
+    /* ICON */
+    .section-header .icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+    }
 
-  /* Responsiveness adjustments for mobile text */
-  @media (max-width: 576px) {
+    /* PESAN UTAMA */
+    .section-header.pesan {
+      background: linear-gradient(135deg, #FFF4CC, #FFF);
+      color: #8F6B00;
+    }
+
+    .section-header.pesan .icon {
+      background: #FFD93D;
+      color: #2D2D2D;
+    }
+
+    /* FIRMAN TUHAN */
+    .section-header.firman {
+      background: linear-gradient(135deg, #E9F5F2, #FFF);
+      color: #2F6F62;
+    }
+
+    .section-header.firman .icon {
+      background: #4ECDC4;
+      color: #fff;
+    }
+
+    /* REFLEKSI */
+    .section-header.refleksi {
+      background: linear-gradient(135deg, #F3F0FF, #FFF);
+      color: #5B4B8A;
+    }
+
+    .section-header.refleksi .icon {
+      background: #6C5CE7;
+      color: #fff;
+    }
+
+    .khotbah-hero {
+      padding: 18px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #FFF8DB, #FFF);
+      border: 1px solid rgba(255, 217, 61, .35);
+    }
+
+    .khotbah-topik {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap
+    }
+
+    .topic-pill {
+      background: rgba(108, 92, 231, .12);
+      color: #6C5CE7;
+      font-size: .65rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .topic-pill.muted {
+      background: #ECECEC;
+      color: #6B7280
+    }
+
+    .khotbah-meta {
+      display: flex;
+      gap: 14px;
+      font-size: .85rem;
+      color: #6B7280;
+    }
+
+    .action-bar {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    @media(min-width:768px) {
+      .action-bar {
+        grid-template-columns: repeat(4, 1fr)
+      }
+    }
+
     .action-btn {
-      font-size: 0.85rem; /* Perkecil teks sedikit di HP */
-      padding: 0.5rem 0.6rem !important;
+      border: 1px solid #E5E7EB;
+      border-radius: 10px;
+      background: #fff;
+      color: #374151;
+      padding: .6rem;
+      font-size: .85rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all .3s ease;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
     }
-    .action-btn i {
-      font-size: 1rem !important;
+
+    .action-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0,0,0,.1);
     }
-  }
+
+    .action-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    /* ACTIVE STATE - LIKE (Teal) */
+    .action-btn[data-action="like"][data-active="true"] {
+      background: linear-gradient(135deg, #4ECDC4, #44A08D);
+      color: #fff;
+      border-color: #44A08D;
+    }
+
+    /* ACTIVE STATE - BOOKMARK (Blue) */
+    .action-btn[data-action="bookmark"][data-active="true"] {
+      background: linear-gradient(135deg, #5B8DEE, #4A7AD9);
+      color: #fff;
+      border-color: #4A7AD9;
+    }
+
+    /* ACTIVE STATE - DONE (Purple) */
+    .action-btn[data-action="done"][data-active="true"] {
+      background: linear-gradient(135deg, #6C5CE7, #5A46C0);
+      color: #fff;
+      border-color: #5A46C0;
+    }
+
+    .content-card {
+      background: #fff;
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, .08);
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      font-weight: 700;
+      font-size: .9rem;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .content-text {
+      line-height: 1.8;
+      font-size: .95rem;
+      color: #374151;
+      text-align: justify;
+    }
+
+    .ayat-box {
+      background: #FAFAFA;
+      border-left: 3px solid #F5C542;
+      padding: 10px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+
+    /* ================= TOAST NOTIFICATION ================= */
+    .toast-container {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 9999;
+      max-width: 400px;
+    }
+
+    @media (max-width: 768px) {
+      .toast-container {
+        top: 10px;
+        right: 10px;
+        left: 10px;
+        max-width: none;
+      }
+    }
+
+    .toast {
+      background: #fff;
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      animation: slideInRight 0.3s ease-out;
+      border-left: 4px solid #4ECDC4;
+    }
+
+    .toast.success {
+      border-left-color: #4ECDC4;
+    }
+
+    .toast.error {
+      border-left-color: #FF6B6B;
+    }
+
+    .toast.warning {
+      border-left-color: #FFD93D;
+    }
+
+    .toast-icon {
+      font-size: 1.5rem;
+      flex-shrink: 0;
+    }
+
+    .toast-content {
+      flex: 1;
+      font-size: 0.9rem;
+      color: #374151;
+      line-height: 1.4;
+    }
+
+    .toast-close {
+      background: none;
+      border: none;
+      color: #999;
+      cursor: pointer;
+      font-size: 1.2rem;
+      padding: 0;
+      flex-shrink: 0;
+    }
+
+    .toast-close:hover {
+      color: #374151;
+    }
+
+    @keyframes slideInRight {
+      from {
+        transform: translateX(400px);
+        opacity: 0;
+      }
+      to {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
+
+    @keyframes slideOutRight {
+      from {
+        transform: translateX(0);
+        opacity: 1;
+      }
+      to {
+        transform: translateX(400px);
+        opacity: 0;
+      }
+    }
+
+    .toast.hide {
+      animation: slideOutRight 0.3s ease-in;
+    }
+
+    /* ================= SHARE MODAL ================= */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 9998;
+      animation: fadeIn 0.2s ease-out;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal {
+      background: #fff;
+      border-radius: 16px;
+      padding: 24px;
+      max-width: 400px;
+      width: 90%;
+      box-shadow: 0 12px 48px rgba(0, 0, 0, 0.2);
+      animation: slideUp 0.3s ease-out;
+    }
+
+    .modal-header {
+      font-weight: 700;
+      font-size: 1.1rem;
+      margin-bottom: 16px;
+      color: #2D3436;
+    }
+
+    .modal-body {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .modal-input {
+      flex: 1;
+      border: 1px solid #E5E7EB;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.85rem;
+      background: #f9f9f9;
+      color: #374151;
+    }
+
+    .modal-input:focus {
+      outline: none;
+      border-color: #4ECDC4;
+      background: #fff;
+    }
+
+    .modal-button {
+      background: linear-gradient(135deg, #4ECDC4, #44A08D);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .modal-button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(78, 205, 196, 0.3);
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      color: #999;
+      font-size: 1.5rem;
+      cursor: pointer;
+      float: right;
+      padding: 0;
+      margin-top: -8px;
+    }
+
+    .modal-close:hover {
+      color: #374151;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+      }
+      to {
+        opacity: 1;
+      }
+    }
+
+    @keyframes slideUp {
+      from {
+        transform: translateY(20px);
+        opacity: 0;
+      }
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
   </style>
-  @endpush
+@endpush
 
-  @push('scripts')
+@push('scripts')
   <script>
-  document.addEventListener('DOMContentLoaded', function() {
-    // ============================================
-    // SAFE ELEMENT QUERY - Hindari null error
-    // ============================================
-    
-    // Action buttons (like, bookmark, done) - hanya untuk user login
-    const actionButtons = document.querySelectorAll('.action-btn');
-    
-    if (actionButtons.length > 0) {
-      actionButtons.forEach(btn => {
-        // Logic khusus tombol "Bagikan" (karena belum ada backend)
-        if (btn.id === 'shareBtn') {
-          btn.addEventListener('click', function() {
-            // Tambah efek animasi
-            this.classList.add('clicked');
-            
-            // Ganti icon sebentar jadi 'check' biar user tau sudah diklik
-            const icon = this.querySelector('i');
-            const originalClass = icon.className;
-            
-            icon.className = 'bi bi-clipboard-check'; // Ubah icon
-            this.style.background = '#EAE6DF'; // Ubah warna dikit
-            
-            // Kembalikan ke asal setelah animasi
-            setTimeout(() => {
-              this.classList.remove('clicked');
-              icon.className = originalClass;
-              this.style.background = '';
-            }, 1500);
-            
-            // (Optional) Toast dummy
-            if (typeof window.showToast === 'function') {
-              window.showToast('Fitur bagikan akan segera hadir!', 'info');
-            }
-          });
-          return; // Stop here, jangan jalankan fetch untuk tombol share
+    // ============================================================
+    // TOAST NOTIFICATION SYSTEM (PRODUCTION-READY)
+    // ============================================================
+    const Toast = {
+      show(message, type = 'success', duration = 4000) {
+        // Pastikan container ada di layout
+        let container = document.getElementById('toastContainer');
+        if (!container) {
+          container = document.createElement('div');
+          container.id = 'toastContainer';
+          container.className = 'toast-container';
+          document.body.appendChild(container);
         }
+        
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+        
+        const icons = {
+          success: '✓',
+          error: '✕',
+          warning: '⚠'
+        };
+        
+        toast.innerHTML = `
+          <span class="toast-icon">${icons[type] || '•'}</span>
+          <div class="toast-content">${String(message).substring(0, 200)}</div>
+          <button class="toast-close" type="button">×</button>
+        `;
+        
+        const closeBtn = toast.querySelector('.toast-close');
+        closeBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          this.remove(toast);
+        });
+        
+        container.appendChild(toast);
+        
+        // Auto-dismiss
+        const timeoutId = setTimeout(() => this.remove(toast), duration);
+        toast.dataset.timeoutId = timeoutId;
+      },
+      
+      remove(toast) {
+        if (!toast) return;
+        clearTimeout(parseInt(toast.dataset.timeoutId));
+        toast.classList.add('hide');
+        setTimeout(() => {
+          if (toast.parentNode) toast.remove();
+        }, 300);
+      }
+    };
 
-        // Logic untuk tombol lain (Like, Save, Done)
-        btn.addEventListener('click', async function() {
-        const action = this.dataset.action;
-        const khotbahId = this.dataset.khotbahId;
-        const isActive = this.dataset.active === 'true';
-        
-        // Add clicked animation
-        this.classList.add('clicked');
-        setTimeout(() => this.classList.remove('clicked'), 300);
-        
-        // Disable button during request
-        this.disabled = true;
-        
+    // ============================================================
+    // COPY TO CLIPBOARD (dengan fallback untuk mobile)
+    // ============================================================
+    const copyToClipboard = async (text) => {
+      // Coba modern API dulu
+      if (navigator.clipboard && window.isSecureContext) {
         try {
-          // Get CSRF token
-          const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
-          
-          if (!csrfToken) {
-            console.error('CSRF token not found');
-            showToast('CSRF token tidak ditemukan', 'danger');
-            this.disabled = false;
-            return;
-          }
-          
-          console.log('Sending request to:', `/khotbah/${khotbahId}/${action}`);
-          
-          const response = await fetch(`/khotbah/${khotbahId}/${action}`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'X-CSRF-TOKEN': csrfToken,
-              'Accept': 'application/json',
-              'X-Requested-With': 'XMLHttpRequest'
-            },
-            credentials: 'same-origin'
-          });
-          
-          console.log('Response status:', response.status);
-          
-          if (!response.ok) {
-            const errorText = await response.text();
-            console.error('Response error:', errorText);
-            throw new Error(`HTTP error! status: ${response.status}`);
-          }
-          
-          const data = await response.json();
-          console.log('Response data:', data);
-          
-          if (data.success) {
-            // Update button state
-            const newState = !isActive;
-            this.dataset.active = newState ? 'true' : 'false';
-            
-            // Update icon
-            const svg = this.querySelector('svg');
-            if (action === 'like') {
-              const icon = this.querySelector('i');
-              if (newState) {
-                icon.classList.remove('bi-heart');
-                icon.classList.add('bi-heart-fill');
-                this.style.background = '#F5C542';
-                this.style.borderColor = '#F5C542';
-                this.style.color = '#2D2D2D';
-              } else {
-                icon.classList.remove('bi-heart-fill');
-                icon.classList.add('bi-heart');
-                this.style.background = '';
-                this.style.borderColor = '';
-                this.style.color = '';
-              }
-            } else if (action === 'bookmark') {
-              const icon = this.querySelector('i');
-              if (newState) {
-                icon.classList.remove('bi-bookmark');
-                icon.classList.add('bi-bookmark-fill');
-                this.style.background = '#6B9080';
-                this.style.borderColor = '#6B9080';
-                this.style.color = '#FFFFFF';
-              } else {
-                icon.classList.remove('bi-bookmark-fill');
-                icon.classList.add('bi-bookmark');
-                this.style.background = '';
-                this.style.borderColor = '';
-                this.style.color = '';
-              }
-            } else if (action === 'done') {
-              const icon = this.querySelector('i');
-              if (newState) {
-                icon.classList.remove('bi-check-circle');
-                icon.classList.add('bi-check-circle-fill');
-                this.style.background = '#6B9080';
-                this.style.borderColor = '#6B9080';
-                this.style.color = '#FFFFFF';
-              } else {
-                icon.classList.remove('bi-check-circle-fill');
-                icon.classList.add('bi-check-circle');
-                this.style.background = '';
-                this.style.borderColor = '';
-                this.style.color = '';
-              }
-            }
-            
-            // Show elegant toast notification based on action
-            let toastMessage = data.message || 'Berhasil';
-            let toastType = 'success';
-            
-            // Customize message and type based on action and state
-            if (action === 'like') {
-              if (newState) {
-                toastMessage = '❤️ Khotbah ini ditambahkan ke favorit!';
-                toastType = 'success';
-              } else {
-                toastMessage = '💔 Khotbah dihapus dari favorit';
-                toastType = 'info';
-              }
-            } else if (action === 'bookmark') {
-              if (newState) {
-                toastMessage = '🔖 Khotbah berhasil disimpan!';
-                toastType = 'success';
-              } else {
-                toastMessage = '📑 Bookmark dihapus';
-                toastType = 'info';
-              }
-            } else if (action === 'done') {
-              if (newState) {
-                toastMessage = '✅ Ditandai selesai! Lanjutkan perjalanan imanmu';
-                toastType = 'success';
-              } else {
-                toastMessage = 'Tanda selesai dihapus';
-                toastType = 'info';
-              }
-            }
-            
-            // Use global showToast function from layout
-            if (typeof window.showToast === 'function') {
-              window.showToast(toastMessage, toastType);
-            }
-          } else {
-            console.error('Success false:', data);
-            if (typeof window.showToast === 'function') {
-              window.showToast(data.message || 'Terjadi kesalahan', 'error');
-            }
-          }
-        } catch (error) {
-          console.error('Catch error:', error);
-          if (typeof window.showToast === 'function') {
-            window.showToast('Terjadi kesalahan: ' + error.message, 'error');
-          }
-        } finally {
-          this.disabled = false;
-        }
-      });
-    });
-    } // End if (actionButtons.length > 0)
-
-    // ============================================
-    // REFLEKSI FORM - Hanya ada untuk user login
-    // Cek elemen sebelum akses untuk hindari error
-    // ============================================
-    const refleksiForm = document.getElementById('refleksiForm');
-    const refleksiText = document.getElementById('refleksiText');
-    const submitBtn = document.getElementById('submitRefleksi');
-
-    // PENTING: Cek semua elemen ada dulu sebelum querySelector child
-    if (refleksiForm && refleksiText && submitBtn) {
-      const spinner = submitBtn.querySelector('.spinner-border');
-      const btnText = submitBtn.querySelector('.btn-text');
-
-      refleksiForm.addEventListener('submit', async function(e) {
-        e.preventDefault();
-        
-        const isiRefleksi = refleksiText.value.trim();
-        if (!isiRefleksi) {
-          if (typeof window.showToast === 'function') {
-            window.showToast('⚠️ Refleksi tidak boleh kosong', 'warning');
-          }
-          return;
-        }
-
-        // Show loading
-        submitBtn.disabled = true;
-        spinner.classList.remove('d-none');
-        btnText.textContent = 'Menyimpan...';
-
-        try {
-          const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
-          const response = await fetch('{{ route("khotbah.refleksi.store", $khotbah->id_khotbah) }}', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'X-CSRF-TOKEN': csrfToken,
-              'Accept': 'application/json',
-              'X-Requested-With': 'XMLHttpRequest'
-            },
-            credentials: 'same-origin',
-            body: JSON.stringify({ isi_refleksi: isiRefleksi })
-          });
-
-          const data = await response.json();
-
-          if (data.status === 'success') {
-            // Custom friendly message after saving refleksi
-            if (typeof window.showToast === 'function') {
-              window.showToast('✍️ Refleksimu berhasil tersimpan! Terus renungkan Firman-Nya', 'success');
-            }
-            refleksiText.value = ''; // Clear form
-            
-            // Reload page to show new refleksi in list
-            setTimeout(() => location.reload(), 1500);
-          } else {
-            if (typeof window.showToast === 'function') {
-              window.showToast(data.message || 'Gagal menyimpan refleksi', 'error');
-            }
-          }
-        } catch (error) {
-          console.error('Error:', error);
-          if (typeof window.showToast === 'function') {
-            window.showToast('Terjadi kesalahan: ' + error.message, 'error');
-          }
-        } finally {
-          submitBtn.disabled = false;
-          spinner.classList.add('d-none');
-          btnText.textContent = 'Simpan Refleksi';
-        }
-      });
-    } // End if (refleksiForm && refleksiText && submitBtn)
-
-    // ============================================
-    // DELETE REFLEKSI - Event delegation aman
-    // ============================================
-    // Menggunakan event delegation sehingga tidak perlu cek elemen di awal
-    document.addEventListener('click', async function(e) {
-      if (e.target.closest('.delete-refleksi')) {
-        const btn = e.target.closest('.delete-refleksi');
-        const refleksiId = btn.dataset.refleksiId;
-        const khotbahId = btn.dataset.khotbahId;
-        
-        // Show custom confirmation toast
-        if (!confirm('🗑️ Yakin ingin menghapus refleksi ini? Tindakan ini tidak bisa dibatalkan.')) {
-          return;
-        }
-
-        btn.disabled = true;
-        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Menghapus...';
-
-        try {
-          const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
-          const response = await fetch(`/khotbah/${khotbahId}/refleksi/${refleksiId}`, {
-            method: 'DELETE',
-            headers: {
-              'Content-Type': 'application/json',
-              'X-CSRF-TOKEN': csrfToken,
-              'Accept': 'application/json',
-              'X-Requested-With': 'XMLHttpRequest'
-            },
-            credentials: 'same-origin'
-          });
-
-          const data = await response.json();
-
-          if (data.status === 'success') {
-            if (typeof window.showToast === 'function') {
-              window.showToast('🗑️ Refleksi berhasil dihapus', 'info');
-            }
-            
-            // Remove from DOM with animation
-            const refleksiItem = document.querySelector(`[data-refleksi-id="${refleksiId}"]`);
-            if (refleksiItem) {
-              refleksiItem.style.transition = 'opacity 0.3s, transform 0.3s';
-              refleksiItem.style.opacity = '0';
-              refleksiItem.style.transform = 'translateX(20px)';
-              setTimeout(() => refleksiItem.remove(), 300);
-            }
-            
-            // If no more refleksi, hide the card
-            setTimeout(() => {
-              const refleksiList = document.getElementById('refleksiList');
-              if (refleksiList && refleksiList.children.length === 0) {
-                refleksiList.closest('.card').remove();
-              }
-            }, 400);
-          } else {
-            if (typeof window.showToast === 'function') {
-              window.showToast(data.message || 'Gagal menghapus refleksi', 'error');
-            }
-          }
-        } catch (error) {
-          console.error('Error:', error);
-          if (typeof window.showToast === 'function') {
-            window.showToast('Terjadi kesalahan: ' + error.message, 'error');
-          }
-        } finally {
-          btn.disabled = false;
-          btn.innerHTML = '<i class="bi bi-trash" style="font-size: 0.875rem;"></i> Hapus';
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch (err) {
+          console.warn('Clipboard API gagal, gunakan fallback');
         }
       }
+      
+      // Fallback untuk iOS dan browser lama
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        const success = document.execCommand('copy');
+        document.body.removeChild(textarea);
+        return success;
+      } catch (err) {
+        console.error('Copy fallback gagal:', err);
+        return false;
+      }
+    };
+
+    // ============================================================
+    // MODAL HELPER
+    // ============================================================
+    const Modal = {
+      create(title, content) {
+        const overlay = document.createElement('div');
+        overlay.className = 'modal-overlay active';
+        overlay.innerHTML = `
+          <div class="modal">
+            <button class="modal-close" type="button">×</button>
+            <div class="modal-header">${title}</div>
+            <div class="modal-body">${content}</div>
+          </div>
+        `;
+        
+        const closeBtn = overlay.querySelector('.modal-close');
+        const closeModal = () => {
+          overlay.classList.remove('active');
+          setTimeout(() => {
+            if (overlay.parentNode) overlay.remove();
+          }, 200);
+        };
+        
+        closeBtn.addEventListener('click', closeModal);
+        overlay.addEventListener('click', (e) => {
+          if (e.target === overlay) closeModal();
+        });
+        
+        document.body.appendChild(overlay);
+        return overlay;
+      }
+    };
+
+    // ============================================================
+    // MAIN INITIALIZATION
+    // ============================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      const khotbahId = '{{ $khotbah->id_khotbah }}';
+      const khotbahTitle = '{{ str_replace("'", "\\'", $khotbah->judul) }}';
+      const baseUrl = window.location.origin;
+      
+      // Ambil CSRF token dari meta tag
+      const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+      
+      if (!csrfToken) {
+        console.error('CSRF token tidak ditemukan di meta[name="csrf-token"]');
+      }
+
+      // ========== LIKE BUTTON ==========
+      const likeBtn = document.querySelector('[data-action="like"]');
+      if (likeBtn) {
+        likeBtn.addEventListener('click', async (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          likeBtn.disabled = true;
+          
+          try {
+            const response = await fetch(`/khotbah/${khotbahId}/like`, {
+              method: 'POST',
+              headers: {
+                'X-CSRF-TOKEN': csrfToken,
+                'Accept': 'application/json'
+              }
+            });
+            
+            if (!response.ok) {
+              throw new Error(`HTTP ${response.status}`);
+            }
+            
+            const data = await response.json();
+            
+            if (data.success) {
+              const isActive = data.is_liked ? 'true' : 'false';
+              likeBtn.setAttribute('data-active', isActive);
+              
+              const icon = likeBtn.querySelector('i');
+              if (data.is_liked) {
+                icon.className = 'bi bi-heart-fill';
+              } else {
+                icon.className = 'bi bi-heart';
+              }
+              
+              Toast.show(data.message || (data.is_liked ? '❤️ Anda menyukai khotbah' : '💔 Anda membatalkan suka'), 'success');
+            } else {
+              Toast.show(data.message || 'Aksi gagal', 'error');
+            }
+          } catch (error) {
+            console.error('Like error:', error);
+            Toast.show('Terjadi kesalahan: ' + error.message, 'error');
+          } finally {
+            likeBtn.disabled = false;
+          }
+        });
+      }
+
+      // ========== BOOKMARK BUTTON ==========
+      const bookmarkBtn = document.querySelector('[data-action="bookmark"]');
+      if (bookmarkBtn) {
+        bookmarkBtn.addEventListener('click', async (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          bookmarkBtn.disabled = true;
+          
+          try {
+            const response = await fetch(`/khotbah/${khotbahId}/bookmark`, {
+              method: 'POST',
+              headers: {
+                'X-CSRF-TOKEN': csrfToken,
+                'Accept': 'application/json'
+              }
+            });
+            
+            if (!response.ok) {
+              throw new Error(`HTTP ${response.status}`);
+            }
+            
+            const data = await response.json();
+            
+            if (data.success) {
+              const isActive = data.is_bookmarked ? 'true' : 'false';
+              bookmarkBtn.setAttribute('data-active', isActive);
+              
+              const icon = bookmarkBtn.querySelector('i');
+              if (data.is_bookmarked) {
+                icon.className = 'bi bi-bookmark-fill';
+              } else {
+                icon.className = 'bi bi-bookmark';
+              }
+              
+              Toast.show(data.message || (data.is_bookmarked ? '🔖 Khotbah disimpan' : '📂 Dihapus dari simpanan'), 'success');
+            } else {
+              Toast.show(data.message || 'Aksi gagal', 'error');
+            }
+          } catch (error) {
+            console.error('Bookmark error:', error);
+            Toast.show('Terjadi kesalahan: ' + error.message, 'error');
+          } finally {
+            bookmarkBtn.disabled = false;
+          }
+        });
+      }
+
+      // ========== DONE BUTTON ==========
+      const doneBtn = document.querySelector('[data-action="done"]');
+      if (doneBtn) {
+        doneBtn.addEventListener('click', async (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          doneBtn.disabled = true;
+          
+          try {
+            const response = await fetch(`/khotbah/${khotbahId}/done`, {
+              method: 'POST',
+              headers: {
+                'X-CSRF-TOKEN': csrfToken,
+                'Accept': 'application/json'
+              }
+            });
+            
+            if (!response.ok) {
+              throw new Error(`HTTP ${response.status}`);
+            }
+            
+            const data = await response.json();
+            
+            if (data.success) {
+              const isActive = data.is_done ? 'true' : 'false';
+              doneBtn.setAttribute('data-active', isActive);
+              
+              const icon = doneBtn.querySelector('i');
+              if (data.is_done) {
+                icon.className = 'bi bi-check-circle-fill';
+              } else {
+                icon.className = 'bi bi-check-circle';
+              }
+              
+              Toast.show(data.message || (data.is_done ? '✅ Ditandai selesai' : '⭕ Ditandai belum selesai'), 'success', 5000);
+            } else {
+              Toast.show(data.message || 'Aksi gagal', 'error');
+            }
+          } catch (error) {
+            console.error('Done error:', error);
+            Toast.show('Terjadi kesalahan: ' + error.message, 'error');
+          } finally {
+            doneBtn.disabled = false;
+          }
+        });
+      }
+
+      // ========== SHARE BUTTON ==========
+      const shareBtn = document.getElementById('shareBtn');
+      if (shareBtn) {
+        shareBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          
+          const shareLink = `${baseUrl}/khotbah/${khotbahId}`;
+          
+          const modal = Modal.create(
+            '🔗 Bagikan Khotbah',
+            `
+            <div style="display:flex; gap:8px; margin-bottom:12px;">
+              <input type="text" class="modal-input" value="${shareLink}" readonly id="shareLink" />
+              <button type="button" class="modal-button" id="copyLinkBtn">Salin</button>
+            </div>
+            <small style="color:#999; display:block;">Tekan Salin untuk menyalin tautan ke clipboard</small>
+            `
+          );
+          
+          const copyBtn = modal.querySelector('#copyLinkBtn');
+          const input = modal.querySelector('#shareLink');
+          
+          copyBtn.addEventListener('click', async (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            
+            const success = await copyToClipboard(shareLink);
+            
+            if (success) {
+              Toast.show('📋 Link berhasil disalin ke clipboard!', 'success', 3000);
+              // Highlight input sebentar untuk feedback visual
+              input.style.background = '#E8F8F5';
+              setTimeout(() => {
+                input.style.background = '#f9f9f9';
+              }, 300);
+              // Tutup modal setelah 1 detik
+              setTimeout(() => {
+                modal.classList.remove('active');
+                setTimeout(() => modal.remove(), 200);
+              }, 1000);
+            } else {
+              Toast.show('Gagal menyalin. Coba pilih teks dan copy manual.', 'error');
+              input.select();
+            }
+          });
+        });
+      }
+
+      // ========== REFLEKSI FORM ==========
+      const form = document.getElementById('refleksiForm');
+      const textarea = document.getElementById('refleksiText');
+      const button = document.getElementById('submitRefleksi');
+
+      if (form && textarea && button) {
+        const spinner = button.querySelector('.spinner-border');
+        const btnText = button.querySelector('.btn-text');
+
+        form.addEventListener('submit', async (event) => {
+          event.preventDefault();
+
+          const content = textarea.value.trim();
+          if (!content) {
+            Toast.show('Refleksi tidak boleh kosong', 'warning');
+            return;
+          }
+
+          button.disabled = true;
+          spinner?.classList.remove('d-none');
+          if (btnText) btnText.textContent = 'Menyimpan...';
+
+          const formData = new FormData(form);
+          formData.set('isi_refleksi', content);
+
+          try {
+            const response = await fetch(form.getAttribute('action'), {
+              method: 'POST',
+              headers: {
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+              },
+              body: formData,
+            });
+
+            const data = await response.json().catch(() => null);
+
+            if (!response.ok) {
+              throw new Error(data?.message || 'Gagal menyimpan refleksi.');
+            }
+
+            textarea.value = '';
+            Toast.show('✨ Refleksi tersimpan! Membuka halaman Refleksi Saya...', 'success', 2000);
+            
+            setTimeout(() => {
+              window.location.href = '{{ route('jemaat.refleksi.index') }}';
+            }, 2000);
+          } catch (error) {
+            Toast.show(error?.message || 'Terjadi kesalahan. Coba lagi.', 'error');
+          } finally {
+            button.disabled = false;
+            spinner?.classList.add('d-none');
+            if (btnText) btnText.textContent = 'Simpan Refleksi';
+          }
+        });
+      }
     });
-  });
   </script>
-  @endpush
+@endpush

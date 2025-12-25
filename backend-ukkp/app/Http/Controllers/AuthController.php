@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Models\DirectMessage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -47,7 +48,23 @@ class AuthController extends Controller
             'password' => Hash::make($request->password),
             'role' => User::ROLE_JEMAAT,  // Default role for registration
             'no_telp' => $request->no_telp,
+            'is_verified' => false,
         ]);
+
+        // Notify all admins about the new registration (DM inbox)
+        try {
+            $admins = User::where('role', User::ROLE_ADMIN)->get();
+            foreach ($admins as $admin) {
+                DirectMessage::create([
+                    'sender_id' => $user->id_user, // from the new user
+                    'receiver_id' => $admin->id_user,
+                    'type' => 'notif',
+                    'body' => "Pengguna baru mendaftar: {$user->nama} ({$user->email})\nUsername: {$user->username}\nSilakan verifikasi di Kelola Pengguna.",
+                ]);
+            }
+        } catch (\Throwable $e) {
+            // Silent fail: registration must succeed even if DM fails
+        }
 
         return redirect()->route('login')->with('status', 'Registrasi berhasil! Silakan login untuk melanjutkan.');
     }

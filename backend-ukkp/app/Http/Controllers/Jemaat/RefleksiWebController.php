@@ -12,7 +12,7 @@ class RefleksiWebController extends Controller
     {
         $refleksis = Refleksi::with('khotbah')
             ->where('id_user', Auth::id())
-            ->orderBy('created_at', 'desc')
+            ->orderByRaw('CASE WHEN created_at IS NULL THEN 1 ELSE 0 END, created_at DESC')
             ->paginate(10);
 
         return view('jemaat.refleksi.index', compact('refleksis'));

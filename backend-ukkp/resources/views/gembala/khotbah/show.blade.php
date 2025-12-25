@@ -243,12 +243,24 @@
             </div>
         </div>
 
-        <!-- Action Buttons untuk SIMPAN PERUBAHAN -->
+        <!-- Action Buttons untuk SIMPAN PERUBAHAN & SETUJU -->
+        @php
+            // Enable "Setujui" if admin content exists
+            $canApprove = !empty($khotbah->transkrip_awal) || !empty($khotbah->ringkasan_awal);
+        @endphp
         <div class="d-flex justify-content-between align-items-center mt-4 gap-2 flex-wrap">
             <a href="{{ route('gembala.dashboard') }}" class="btn btn-outline-secondary">Batal</a>
-            <button type="submit" class="btn text-white px-4" style="background-color:#00B894;">
-                <i class="fas fa-save"></i> Simpan Perubahan
-            </button>
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn text-white px-4" style="background-color:#00B894;">
+                    <i class="fas fa-save"></i> Simpan Perubahan
+                </button>
+                <form action="{{ route('gembala.khotbah.approve', $khotbah) }}" method="POST" onsubmit="return confirm('Setujui tanpa perubahan tambahan? Versi final akan disalin dari versi awal.');">
+                    @csrf
+                    <button type="submit" class="btn px-4 {{ $canApprove ? 'btn-success' : 'btn-secondary disabled' }}">
+                        <i class="fas fa-thumbs-up"></i> Setuju
+                    </button>
+                </form>
+            </div>
         </div>
     </form>
 

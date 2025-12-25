@@ -7,8 +7,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ShareKesaksian extends Model
 {
-    protected $table = 'share_kesaksians';
-    protected $primaryKey = 'id_share';
+    protected $table = 'bagi_kesaksians';
+    protected $primaryKey = 'id_bagi_kesaksian';
 
     protected $fillable = [
         'id_user',
@@ -17,7 +17,7 @@ class ShareKesaksian extends Model
     ];
 
     protected $casts = [
-        'tanggal_share' => 'datetime'
+        'tanggal_bagi' => 'datetime'
     ];
 
     public $timestamps = false;

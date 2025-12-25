@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Baca Khotbah — Mobile Compact</title>
+
+<style>
+:root{
+  /* UKKP Global Palette */
+  --ukkp-primary: #FFD93D;
+  --ukkp-secondary: #FF6B9D;
+  --ukkp-accent: #4ECDC4;
+  --ukkp-highlight: #FFA07A;
+  --ukkp-dark: #2D3436;
+  --ukkp-light: #F8F9FA;
+  --primary-gradient: linear-gradient(135deg, #FFD93D 0%, #FFA07A 100%);
+  --secondary-gradient: linear-gradient(135deg, #FF6B9D 0%, #4ECDC4 100%);
+
+  /* Derived neutrals */
+  --bg: var(--ukkp-light);
+  --panel:#ffffff;
+  --line: color-mix(in oklab, var(--ukkp-dark), white 92%);
+  --muted:#6b6b6b;
+  --text: var(--ukkp-dark);
+  --radius:14px;
+  --shadow:0 8px 24px rgba(0,0,0,.06);
+  --font:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:var(--font);
+  background:var(--bg);
+  color:var(--text);
+  font-size:11px;
+}
+
+/* ===== HEADER ===== */
+.header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:10px 14px;
+  background:#fff;
+  border-bottom:1px solid var(--line);
+  box-shadow:0 10px 30px rgba(0,0,0,.04);
+}
+.header-left{
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+.menu-btn{
+  border:none;
+  background:none;
+  font-size:16px;
+}
+.header strong{font-size:12px}
+
+/* ===== CONTENT ===== */
+.content{
+  padding:10px;
+  max-width:420px;
+  margin:auto;
+}
+
+/* ===== CARD (ULTRA COMPACT) ===== */
+.card{
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:16px;
+  box-shadow:var(--shadow);
+  padding:12px;
+  margin-bottom:10px;
+}
+
+/* ===== TAG ===== */
+.tags{
+  display:flex;
+  gap:4px;
+  margin-bottom:4px;
+}
+.tag{
+  font-size:9.5px;
+  padding:4px 8px;
+  border-radius:999px;
+  border:1px solid color-mix(in oklab, var(--ukkp-highlight), white 75%);
+  background: color-mix(in oklab, var(--ukkp-highlight), white 85%);
+}
+
+/* ===== TITLE ===== */
+.title{
+  font-size:14px;
+  font-weight:800;
+  margin:4px 0;
+}
+
+/* ===== META ===== */
+.meta{
+  display:flex;
+  gap:8px;
+  font-size:9.5px;
+  color:var(--muted);
+  margin-bottom:6px;
+}
+
+/* ===== ACTIONS ===== */
+.actions{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:4px;
+  margin-bottom:4px;
+}
+.action-btn{
+  font-size:10.5px;
+  padding:6px;
+  border-radius:10px;
+  border:0;
+  background: var(--secondary-gradient);
+  color: #fff;
+  text-align:center;
+  box-shadow: 0 6px 16px rgba(255, 107, 157, 0.25);
+}
+
+/* ===== TIME ===== */
+.time-box{
+  font-size:10px;
+  padding:6px 8px;
+  border-radius:8px;
+  border:1px solid color-mix(in oklab, var(--ukkp-accent), white 75%);
+  background: color-mix(in oklab, var(--ukkp-accent), white 88%);
+}
+
+/* ===== SECTION TITLE ===== */
+.section-title{
+  display:flex;
+  align-items:center;
+  gap:5px;
+  font-weight:700;
+  font-size:11px;
+  margin-bottom:4px;
+}
+
+/* ===== TEXT ===== */
+.text{
+  font-size:11px;
+  line-height:1.4;
+}
+.text p{
+  margin:0 0 6px;
+}
+
+/* ===== VERSE ===== */
+.verse{
+  font-size:10.5px;
+  padding:8px;
+  border-left:3px solid var(--ukkp-accent);
+  background: color-mix(in oklab, var(--ukkp-accent), white 92%);
+  border-radius:8px;
+}
+
+/* ===== REFLEKSI ===== */
+textarea{
+  width:100%;
+  min-height:64px;
+  padding:6px;
+  font-size:10.5px;
+  border-radius:8px;
+  border:1px solid color-mix(in oklab, var(--ukkp-secondary), white 75%);
+  resize:none;
+}
+.save-btn{
+  margin-top:6px;
+  padding:6px;
+  font-size:10.5px;
+  border-radius:8px;
+  border:0;
+  background: var(--ukkp-accent);
+  color: #fff;
+  font-weight:700;
+}
+</style>
+</head>
+
+<body>
+
+<header class="header">
+  <div class="header-left">
+    <button class="menu-btn">☰</button>
+    <strong>Light of Generation</strong>
+  </div>
+</header>
+
+<main class="content">
+
+  <!-- INFO KHOTBAH -->
+  <section class="card">
+    <div class="tags">
+      <div class="tag">Harapan</div>
+      <div class="tag">Kegelisahan</div>
+    </div>
+
+    <div class="title">Hidup Mengandalkan Tuhan</div>
+
+    <div class="meta">
+      <span>👤 Ps. Henny Kristianus</span>
+      <span>📅 22 Desember 2025</span>
+    </div>
+
+    <div class="actions">
+      <div class="action-btn">♡ Suka</div>
+      <div class="action-btn">🔖 Simpan</div>
+      <div class="action-btn">✓ Selesai</div>
+    </div>
+
+    <div class="action-btn">🔗 Bagikan</div>
+  </section>
+
+  <!-- ESTIMASI -->
+  <section class="card time-box">
+    ⏱ Estimasi baca <strong>9 menit</strong>. Tekan <strong>Selesai</strong> untuk mencatat.
+  </section>
+
+  <!-- PESAN UTAMA -->
+  <section class="card">
+    <div class="section-title">💡 Pesan Utama</div>
+    <div class="text">
+      <p>Mengandalkan Tuhan berarti tidak bersandar pada kekuatan sendiri, melainkan percaya sepenuhnya pada kehendak-Nya.</p>
+    </div>
+  </section>
+
+  <!-- FIRMAN -->
+  <section class="card">
+    <div class="section-title">📖 Firman Tuhan</div>
+    <div class="text">
+      <p>Manusia sering mengandalkan kemampuan sendiri dalam merencanakan hidup.</p>
+      <p>Firman Tuhan mengingatkan bahwa Tuhanlah yang memegang kendali atas hidup manusia.</p>
+    </div>
+  </section>
+
+  <!-- AYAT -->
+  <section class="card">
+    <div class="section-title">🔖 Ayat Referensi</div>
+    <div class="verse">
+      <strong>Amsal 3:5</strong><br/>
+      Percayalah kepada Tuhan dengan segenap hatimu dan jangan bersandar pada pengertianmu sendiri.
+    </div>
+  </section>
+
+  <!-- REFLEKSI -->
+  <section class="card">
+    <div class="section-title">✍️ Refleksi Pribadi</div>
+    <textarea placeholder="Apa yang Tuhan sampaikan kepadamu hari ini?"></textarea>
+    <button class="save-btn">✓ Simpan Refleksi</button>
+  </section>
+
+</main>
+
+</body>
+</html>

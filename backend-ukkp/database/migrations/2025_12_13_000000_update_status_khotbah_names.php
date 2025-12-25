@@ -11,7 +11,7 @@ return new class extends Migration
     {
         // Update existing status names
         DB::table('status_khotbahs')->where('id_status_khotbah', 2)->update(['nama_status' => 'Edit Admin']);
-        DB::table('status_khotbahs')->where('id_status_khotbah', 3)->update(['nama_status' => 'Revisi Gembala']);
+        DB::table('status_khotbahs')->where('id_status_khotbah', 3)->update(['nama_status' => 'Validasi Gembala']);
         DB::table('status_khotbahs')->where('id_status_khotbah', 4)->update(['nama_status' => 'Siap Publish']);
         DB::table('status_khotbahs')->where('id_status_khotbah', 5)->update(['nama_status' => 'Dipublish']);
     }

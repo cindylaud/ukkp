@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Lo-Fi UI — Baca Kesaksian</title>
+
+<style>
+:root{
+  --bg:#f6f6f4;
+  --panel:#ffffff;
+  --line:#dddddd;
+  --muted:#6b6b6b;
+  --text:#1f1f1f;
+  --radius:14px;
+  --shadow:0 6px 16px rgba(0,0,0,.05);
+  --font:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:var(--font);
+  background:var(--bg);
+  color:var(--text);
+  font-size:12px;
+}
+
+/* ===== HEADER (HITAM PUTIH) ===== */
+.header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:10px 12px;
+  background:#ffffff;
+  border-bottom:1px solid var(--line);
+}
+.header-left{
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.logo{
+  width:32px;
+  height:32px;
+  border-radius:8px;
+  object-fit:contain;
+  display:block;
+}
+.header strong{
+  font-size:13px;
+  font-weight:800;
+}
+.menu-btn{
+  border:1px solid var(--line);
+  background:#fff;
+  padding:4px 10px;
+  border-radius:10px;
+  font-size:11px;
+}
+
+/* ===== CONTENT ===== */
+.content{
+  padding:12px;
+  max-width:420px;
+  margin:auto;
+}
+
+/* ===== BACK BUTTON ===== */
+.back-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  font-size:11px;
+  padding:4px 10px;
+  border-radius:999px;
+  border:1px solid var(--line);
+  background:#fff;
+  margin-bottom:8px;
+}
+
+/* ===== CARD ===== */
+.card{
+  background:var(--panel);
+  border-radius:16px;
+  box-shadow:var(--shadow);
+  padding:12px;
+}
+
+/* ===== BADGE ===== */
+.badge{
+  display:inline-block;
+  font-size:10px;
+  padding:3px 8px;
+  border-radius:999px;
+  background:#f2f2f2;
+  margin-bottom:6px;
+}
+
+/* ===== TITLE ===== */
+.title{
+  font-size:16px;
+  font-weight:800;
+  margin:4px 0;
+}
+
+/* ===== AUTHOR ===== */
+.author{
+  font-size:11px;
+  color:var(--muted);
+  margin-bottom:10px;
+}
+
+/* ===== TEXT ===== */
+.text{
+  font-size:12px;
+  line-height:1.5;
+}
+.text p{
+  margin:0 0 8px;
+}
+
+/* ===== ACTION ===== */
+.actions{
+  display:flex;
+  gap:6px;
+  margin-top:10px;
+}
+.action-btn{
+  flex:1;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  font-size:11px;
+  padding:6px;
+  border-radius:10px;
+  border:1px solid var(--line);
+  background:#fff;
+}
+</style>
+</head>
+
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-left">
+    <img class="logo" src="../Logo LG.png" alt="Light of Generation logo">
+    <strong>Light of Generation</strong>
+  </div>
+</header>
+
+<main class="content">
+
+  <!-- BACK -->
+  <button class="back-btn">← Kembali</button>
+
+  <!-- KESAKSIAN -->
+  <section class="card">
+
+    <span class="badge">Penyertaan Tuhan</span>
+
+    <div class="title">Disentuh Tuhan di Saat yang Tepat</div>
+
+    <div class="author">Oleh <strong>da****c</strong></div>
+
+    <div class="text">
+      <p>
+        Aku pernah melalui masa ketika semuanya terasa runtuh—pekerjaan bermasalah,
+        hati lelah, dan doa-doa seolah tidak menembus langit.
+      </p>
+      <p>
+        Aku sempat berpikir Tuhan menjauh, sampai suatu hari seorang teman yang tidak
+        tahu kondisiku tiba-tiba mengirimkan ayat Mazmur 34:19.
+      </p>
+      <p>
+        “Tuhan dekat kepada orang yang patah hati.” Saat membacanya, aku merasa Tuhan
+        menyapaku pelan, seakan berkata bahwa Dia tidak pernah pergi.
+      </p>
+      <p>
+        Sejak hari itu, lewat hal-hal kecil seperti perhatian keluarga dan kekuatan
+        untuk bangun pagi, aku belajar kembali mengandalkan Tuhan.
+      </p>
+    </div>
+
+    <!-- ACTION -->
+    <div class="actions">
+      <div class="action-btn">♡ 1</div>
+      <div class="action-btn">⚑ Laporkan</div>
+      <div class="action-btn">⤴ Bagikan</div>
+    </div>
+
+  </section>
+
+</main>
+
+</body>
+</html>

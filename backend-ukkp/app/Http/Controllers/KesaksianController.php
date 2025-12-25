@@ -23,7 +23,7 @@ class KesaksianController extends Controller
         // Mode tampilan jemaat (list baca) berbeda dengan API JSON
         $isJson = $request->wantsJson();
 
-        $query = Kesaksian::with(['user', 'statusKesaksian', 'panduan', 'likes', 'kategoriKesaksian'])
+        $query = Kesaksian::with(['user', 'statusKesaksian', 'panduan', 'likes', 'kategoris'])
             ->withCount('reports') // Add reports count
             ->when($request->filled('kategori'), function ($q) use ($request) {
                 $q->whereHas('kategoriKesaksian', function ($k) use ($request) {
@@ -44,7 +44,7 @@ class KesaksianController extends Controller
                         });
                 });
             })
-            ->latest();
+            ->orderByDesc('id_kesaksian');
 
         if ($isJson) {
             return response()->json([
@@ -108,7 +108,7 @@ class KesaksianController extends Controller
 
             // Create kesaksian with new structure
             $payload = [
-                'user_id_user' => Auth::id(),
+                'id_user' => Auth::id(),
                 'anonim' => $request->is_anonim ? 'yes' : 'no',
                 'kategori_kesaksian_id_kategori' => $request->kategori[0], // Keep first category for backward compatibility
                 'judul' => $request->judul,
@@ -219,7 +219,7 @@ class KesaksianController extends Controller
             $kesaksian = Kesaksian::findOrFail($id);
 
             // Cek apakah user adalah pemilik kesaksian
-            if ($kesaksian->user_id_user !== Auth::id()) {
+            if ($kesaksian->id_user !== Auth::id()) {
                 return response()->json([
                     'status' => 'error',
                     'message' => 'Anda tidak memiliki izin untuk mengubah kesaksian ini'
@@ -267,7 +267,7 @@ class KesaksianController extends Controller
             $kesaksian = Kesaksian::findOrFail($id);
 
             // Cek apakah user adalah pemilik kesaksian
-            if ($kesaksian->user_id_user !== Auth::id()) {
+            if ($kesaksian->id_user !== Auth::id()) {
                 return response()->json([
                     'status' => 'error',
                     'message' => 'Anda tidak memiliki izin untuk menghapus kesaksian ini'
@@ -365,32 +365,32 @@ class KesaksianController extends Controller
 
     public function report(Kesaksian $kesaksian, Request $request)
     {
-        $request->validate(['report' => 'required|string|max:255']);
+        $request->validate(['laporan' => 'required|string|max:255']);
         // Prevent duplicate report by same user
         $userId = Auth::id();
         $already = ReviewKesaksian::where('id_kesaksian', $kesaksian->id_kesaksian)
             ->where('id_user', $userId)
-            ->whereNotNull('report')
+            ->whereNotNull('laporan')
             ->first();
-        if ($already) {
-            return response()->json(['status' => 'error', 'message' => 'Anda sudah melaporkan kesaksian ini sebelumnya'], 409);
-        }
-        ReviewKesaksian::create([
-            'id_kesaksian' => $kesaksian->id_kesaksian,
-            'id_user' => $userId,
-            'report' => $request->report,
-            'komentar' => $request->komentar
-        ]);
-        $totalReports = ReviewKesaksian::where('id_kesaksian',$kesaksian->id_kesaksian)->whereNotNull('report')->count();
-        if($totalReports >= 3){
-            // escalate: set status to 'Dilaporkan' jika sudah ada 3 laporan
-            $dilaporkan = StatusKesaksian::where('nama_status','Dilaporkan')->first();
-            if($dilaporkan && \Schema::hasColumn('kesaksians', 'id_status_kesaksian')){
-                $kesaksian->id_status_kesaksian = $dilaporkan->id_status_kesaksian;
-                $kesaksian->save();
+            if ($already) {
+                return response()->json(['status' => 'error', 'message' => 'Anda sudah melaporkan kesaksian ini sebelumnya'], 409);
             }
-        }
-        return response()->json(['status' => 'success', 'message' => 'Laporan diterima', 'data' => ['total_reports' => $totalReports]]);
+            ReviewKesaksian::create([
+                'id_kesaksian' => $kesaksian->id_kesaksian,
+                'id_user' => $userId,
+                'laporan' => $request->laporan,
+                'komentar' => null,
+            ]);
+            $totalReports = ReviewKesaksian::where('id_kesaksian',$kesaksian->id_kesaksian)->whereNotNull('laporan')->count();
+            if($totalReports >= 3){
+                // Tandai status kesaksian sebagai Dilaporkan jika kolom status ada
+                $statusDilaporkan = StatusKesaksian::where('nama_status','Dilaporkan')->first();
+                if($statusDilaporkan && \Schema::hasColumn('kesaksians','id_status_kesaksian')){
+                    $kesaksian->id_status_kesaksian = $statusDilaporkan->id_status_kesaksian;
+                    $kesaksian->save();
+                }
+            }
+            return response()->json(['status' => 'success', 'message' => 'Laporan diterima', 'data' => ['total_reports' => $totalReports]]);
     }
 
     public function share(Kesaksian $kesaksian)

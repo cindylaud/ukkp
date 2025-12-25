@@ -6,6 +6,7 @@ use App\Models\Refleksi;
 use App\Models\Khotbah;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 
 class RefleksiController extends Controller
@@ -15,8 +16,12 @@ class RefleksiController extends Controller
      */
     public function store(Request $request, Khotbah $khotbah)
     {
-        $validator = Validator::make($request->all(), [
-            'isi_refleksi' => 'required|string|max:2000'
+        $payload = [
+            'isi_refleksi' => trim((string) $request->input('isi_refleksi')),
+        ];
+
+        $validator = Validator::make($payload, [
+            'isi_refleksi' => 'required|string|max:2000',
         ]);
 
         if ($validator->fails()) {
@@ -30,10 +35,23 @@ class RefleksiController extends Controller
             return back()->withErrors($validator)->withInput();
         }
 
+        Log::info('Refleksi store attempt', [
+            'id_user' => Auth::id(),
+            'id_khotbah' => $khotbah->id_khotbah,
+            'content_length' => strlen($payload['isi_refleksi']),
+            'ip' => $request->ip(),
+        ]);
+
         $refleksi = Refleksi::create([
             'id_khotbah' => $khotbah->id_khotbah,
             'id_user' => Auth::id(),
-            'isi_refleksi' => $request->isi_refleksi
+            'isi_refleksi' => $payload['isi_refleksi'],
+        ]);
+
+        Log::info('Refleksi stored', [
+            'id_refleksi' => $refleksi->id_refleksi,
+            'id_user' => $refleksi->id_user,
+            'id_khotbah' => $refleksi->id_khotbah,
         ]);
 
         if ($request->wantsJson()) {

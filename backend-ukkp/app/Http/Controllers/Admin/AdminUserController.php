@@ -21,6 +21,13 @@ class AdminUserController extends Controller
             $query->where('role', $request->role);
         }
 
+        // Filter by verification status
+        if ($request->boolean('unverified')) {
+            $query->where(function($q){
+                $q->whereNull('is_verified')->orWhere('is_verified', false);
+            });
+        }
+
         // Search by name or email
         if ($request->has('search') && $request->search) {
             $search = $request->search;
@@ -32,11 +39,12 @@ class AdminUserController extends Controller
         }
 
         $users = $query->orderBy('nama')->paginate(15);
+        $newUsersCount = User::where('role','jemaat')->where('is_verified', false)->count();
         
         // Append query params to pagination links
         $users->appends($request->all());
         
-        return view('admin.users.index', compact('users'));
+        return view('admin.users.index', compact('users','newUsersCount'));
     }
 
     /**
@@ -119,5 +127,18 @@ class AdminUserController extends Controller
         $user->delete();
         return redirect()->route('admin.users.index')
             ->with('success', 'User berhasil dihapus');
+    }
+
+    /**
+     * Mark user as verified
+     */
+    public function verify(User $user)
+    {
+        $user->is_verified = true;
+        $user->verified_at = now();
+        $user->save();
+
+        return redirect()->route('admin.users.show', $user->id_user)
+            ->with('success', 'Pengguna telah diverifikasi');
     }
 }

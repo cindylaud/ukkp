@@ -286,6 +286,41 @@ class KhotbahController extends Controller
             ->with('success', 'Khotbah sudah divalidasi dan dikirim ke admin.');
     }
 
+    /**
+     * Approve without further edits: copy initial texts to final where missing
+     * and mark as REVISI_GEMBALA (approved by gembala).
+     * If only one final field is edited, keep it and copy the other from initial.
+     */
+    public function approve(Request $request, Khotbah $khotbah)
+    {
+        // Only allow approving when in admin edit or gembala revisi states
+        if (!in_array($khotbah->id_status_khotbah, [StatusKhotbah::EDIT_ADMIN, StatusKhotbah::REVISI_GEMBALA])) {
+            return redirect()->route('gembala.khotbah.show', $khotbah)
+                ->with('error', 'Khotbah ini tidak berada pada status validasi gembala.');
+        }
+
+        // Determine final values: keep existing final if present; otherwise copy from initial
+        $finalTranskrip = !empty($khotbah->transkrip_final) ? $khotbah->transkrip_final : ($khotbah->transkrip_awal ?? '');
+        $finalRingkasan = !empty($khotbah->ringkasan_final) ? $khotbah->ringkasan_final : ($khotbah->ringkasan_awal ?? '');
+
+        $khotbah->update([
+            'transkrip_final' => $finalTranskrip,
+            'ringkasan_final' => $finalRingkasan,
+            'id_status_khotbah' => StatusKhotbah::REVISI_GEMBALA,
+        ]);
+
+        // Log a validation history entry with default note
+        RiwayatValidasi::create([
+            'id_khotbah' => $khotbah->id_khotbah,
+            'id_user' => Auth::id(),
+            'catatan' => $request->input('catatan', 'Disetujui oleh gembala tanpa perubahan tambahan.'),
+            'tanggal_validasi' => now(),
+        ]);
+
+        return redirect()->route('gembala.khotbah.show', $khotbah)
+            ->with('success', 'Khotbah disetujui. Versi final diisi dari versi awal.');
+    }
+
     // Backward compatibility for existing references
     public function validateByGembala(Request $request, Khotbah $khotbah)
     {

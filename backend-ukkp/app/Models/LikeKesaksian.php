@@ -7,8 +7,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class LikeKesaksian extends Model
 {
-    protected $table = 'like_kesaksians';
-    protected $primaryKey = 'id_like_kesaksian';
+    protected $table = 'suka_kesaksians';
+    protected $primaryKey = 'id_suka_kesaksian';
 
     // Disable updated_at
     const UPDATED_AT = null;

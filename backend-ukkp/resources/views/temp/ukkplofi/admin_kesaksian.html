@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Lo-Fi UI — Daftar Kesaksian (Admin)</title>
+
+<style>
+:root{
+  --bg:#f5f5f5;
+  --panel:#ffffff;
+  --line:#d9d9d9;
+  --muted:#6b6b6b;
+  --text:#1f1f1f;
+  --radius:12px;
+  --shadow:0 6px 18px rgba(0,0,0,.05);
+  --font:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:var(--font);
+  background:var(--bg);
+  color:var(--text);
+}
+
+/* ===== LAYOUT ===== */
+.app{
+  display:grid;
+  grid-template-columns:220px 1fr;
+  min-height:100vh;
+}
+.sidebar{
+  background:var(--panel);
+  border-right:1px solid var(--line);
+  padding:12px;
+}
+.content{padding:18px}
+.wrap{max-width:1200px}
+
+/* ===== SIDEBAR (SAMA DENGAN edit_khotbah) ===== */
+.brand{
+  display:flex;
+  gap:10px;
+  align-items:center;
+  border:1px dashed var(--line);
+  padding:10px;
+  border-radius:12px;
+  margin-bottom:12px;
+}
+.mark{
+  width:32px;height:32px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  display:grid;
+  place-items:center;
+  font-weight:900;
+}
+.nav a{
+  display:block;
+  padding:8px 10px;
+  border-radius:10px;
+  text-decoration:none;
+  color:var(--text);
+  font-size:14px;
+}
+.nav a.active{
+  background:#f2f2f2;
+  font-weight:800;
+}
+.logout{
+  margin-top:16px;
+  width:100%;
+  padding:8px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:#fff;
+  font-weight:700;
+  cursor:pointer;
+}
+
+/* ===== PAGE ===== */
+.page-title{
+  font-size:26px;
+  font-weight:900;
+  margin-bottom:12px;
+}
+
+/* ===== FILTER ===== */
+.filter-bar{
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:12px;
+  box-shadow:var(--shadow);
+  padding:10px;
+  display:grid;
+  grid-template-columns:1fr 200px 200px;
+  gap:10px;
+  margin-bottom:12px;
+}
+.filter-bar input,
+.filter-bar select{
+  padding:8px 10px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  font-size:13px;
+}
+
+/* ===== TABLE ===== */
+.table-wrap{
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:12px;
+  box-shadow:var(--shadow);
+}
+table{
+  width:100%;
+  border-collapse:collapse;
+  font-size:13px;
+}
+thead th{
+  text-align:left;
+  padding:10px;
+  font-size:12px;
+  color:#555;
+  border-bottom:1px solid var(--line);
+}
+tbody td{
+  padding:10px;
+  border-bottom:1px solid #eee;
+  vertical-align:top;
+}
+.user{font-weight:700}
+.email{
+  font-size:12px;
+  color:var(--muted);
+}
+
+/* ===== STATUS ===== */
+.status{
+  display:inline-block;
+  padding:4px 10px;
+  border-radius:999px;
+  font-size:12px;
+  font-weight:800;
+  border:1px solid var(--line);
+}
+.publish{background:#111;color:#fff}
+.report{background:#f2f2f2}
+.delete{background:#fff;color:#777}
+
+/* ===== BUTTON ===== */
+.btn{
+  padding:6px 12px;
+  border-radius:8px;
+  border:1px solid var(--line);
+  background:#fff;
+  font-size:12px;
+  font-weight:800;
+  cursor:pointer;
+}
+.btn.view{border-color:#111}
+.btn.delete{
+  background:#111;
+  color:#fff;
+  border-color:#111;
+}
+.btn-group{
+  display:flex;
+  gap:6px;
+}
+
+/* ===== FOOTER ===== */
+.table-footer{
+  padding:8px 10px;
+  font-size:12px;
+  color:var(--muted);
+}
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:1000px){
+  .app{grid-template-columns:1fr}
+  .filter-bar{grid-template-columns:1fr}
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="brand">
+    <div class="mark">✦</div>
+    <div>
+      <strong>UKKP Admin</strong><br/>
+      <small>Light of Generation</small>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <a href="#">Dashboard</a>
+    <a href="#">Khotbah</a>
+    <a class="active" href="#">Kesaksian</a>
+    <a href="#">Pengguna</a>
+  </nav>
+
+  <button class="logout">Logout</button>
+</aside>
+
+<!-- CONTENT -->
+<main class="content">
+<div class="wrap">
+
+<h1 class="page-title">Daftar Kesaksian</h1>
+
+<!-- FILTER -->
+<div class="filter-bar">
+  <input placeholder="Cari kesaksian..." />
+  <select>
+    <option>Semua Status</option>
+    <option>Dipublikasi</option>
+    <option>Dilaporkan</option>
+    <option>Dihapus</option>
+  </select>
+  <select>
+    <option>Urutkan: Terbaru</option>
+    <option>Terlama</option>
+  </select>
+</div>
+
+<!-- TABLE -->
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+  <th>Pengguna</th>
+  <th>Judul</th>
+  <th>Tanggal</th>
+  <th>Status</th>
+  <th>Aksi</th>
+</tr>
+</thead>
+<tbody>
+
+<tr>
+  <td><div class="user">Emma Johnson</div><div class="email">emma@mail.com</div></td>
+  <td><strong>Berjalan Bersama Bapa</strong></td>
+  <td>20 Des 2025</td>
+  <td><span class="status publish">Dipublikasi</span></td>
+  <td class="btn-group">
+    <button class="btn view">Lihat</button>
+    <button class="btn delete">Hapus</button>
+  </td>
+</tr>
+
+<tr>
+  <td><div class="user">Lucas Rivera</div><div class="email">lucas@mail.com</div></td>
+  <td><strong>Menikmati Berkat Tuhan</strong></td>
+  <td>19 Des 2025</td>
+  <td><span class="status report">Dilaporkan</span></td>
+  <td class="btn-group">
+    <button class="btn view">Lihat</button>
+    <button class="btn delete">Hapus</button>
+  </td>
+</tr>
+
+<tr>
+  <td><div class="user">Isabella Christy</div><div class="email">isabella@mail.com</div></td>
+  <td><strong>Tuhan Menjawab Tepat Waktu</strong></td>
+  <td>18 Des 2025</td>
+  <td><span class="status delete">Dihapus</span></td>
+  <td class="btn-group">
+    <button class="btn view">Lihat</button>
+  </td>
+</tr>
+
+<tr>
+  <td><div class="user">Noah Anderson</div><div class="email">noah@mail.com</div></td>
+  <td><strong>Doa di Tengah Macet</strong></td>
+  <td>17 Des 2025</td>
+  <td><span class="status report">Dilaporkan</span></td>
+  <td class="btn-group">
+    <button class="btn view">Lihat</button>
+    <button class="btn delete">Hapus</button>
+  </td>
+</tr>
+
+<tr>
+  <td><div class="user">David Chen</div><div class="email">david@mail.com</div></td>
+  <td><strong>Disentuh Tuhan di Saat yang Tepat</strong></td>
+  <td>16 Des 2025</td>
+  <td><span class="status publish">Dipublikasi</span></td>
+  <td class="btn-group">
+    <button class="btn view">Lihat</button>
+    <button class="btn delete">Hapus</button>
+  </td>
+</tr>
+
+<tr>
+  <td><div class="user">Sarah Miller</div><div class="email">sarah@mail.com</div></td>
+  <td><strong>Tidak Pernah Sendiri</strong></td>
+  <td>15 Des 2025</td>
+  <td><span class="status publish">Dipublikasi</span></td>
+  <td class="btn-group">
+    <button class="btn view">Lihat</button>
+    <button class="btn delete">Hapus</button>
+  </td>
+</tr>
+
+<tr>
+  <td><div class="user">Michael Tan</div><div class="email">michael@mail.com</div></td>
+  <td><strong>Kesetiaan Tuhan Nyata</strong></td>
+  <td>14 Des 2025</td>
+  <td><span class="status report">Dilaporkan</span></td>
+  <td class="btn-group">
+    <button class="btn view">Lihat</button>
+    <button class="btn delete">Hapus</button>
+  </td>
+</tr>
+
+<tr>
+  <td><div class="user">Rachel Lee</div><div class="email">rachel@mail.com</div></td>
+  <td><strong>Kasih yang Menguatkan</strong></td>
+  <td>13 Des 2025</td>
+  <td><span class="status delete">Dihapus</span></td>
+  <td class="btn-group">
+    <button class="btn view">Lihat</button>
+  </td>
+</tr>
+
+</tbody>
+</table>
+
+<div class="table-footer">
+  Menampilkan 1–8 dari 8 kesaksian
+</div>
+</div>
+
+</div>
+</main>
+</div>
+</body>
+</html>

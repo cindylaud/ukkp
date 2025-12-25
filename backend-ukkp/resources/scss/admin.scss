@@ -3,6 +3,18 @@
    Enhanced with Bootstrap + Custom Components
    =========================================== */
 
+:root {
+  --ukkp-primary: #FFD93D;
+  --ukkp-secondary: #FF6B9D;
+  --ukkp-accent: #4ECDC4;
+  --ukkp-highlight: #FFA07A;
+  --ukkp-dark: #2D3436;
+  --ukkp-light: #F8F9FA;
+  --border-soft: color-mix(in oklab, var(--ukkp-dark), white 92%);
+  --primary-gradient: linear-gradient(135deg, #FFD93D 0%, #FFA07A 100%);
+  --secondary-gradient: linear-gradient(135deg, #FF6B9D 0%, #4ECDC4 100%);
+}
+
 /* Sidebar Navigation */
 .sidebar {
   position: fixed;
@@ -11,7 +23,7 @@
   width: 260px;
   height: 100vh;
   background: #fff;
-  border-right: 1px solid #e8eaf0;
+  border-right: 1px solid var(--border-soft);
   padding: 20px 0;
   overflow-y: auto;
   z-index: 1000;
@@ -19,12 +31,12 @@
 
 .sidebar-header {
   padding: 0 24px 20px;
-  border-bottom: 1px solid #e8eaf0;
+  border-bottom: 1px solid var(--border-soft);
   
   h2 {
     font-size: 20px;
     font-weight: 700;
-    color: #1a202c;
+    color: var(--ukkp-dark);
   }
   
   p {
@@ -50,8 +62,13 @@
   
   &:hover,
   &.active {
-    background: #f1f5f9;
-    color: #1a202c;
+    background: color-mix(in oklab, var(--ukkp-highlight), white 85%);
+    color: var(--ukkp-dark);
+  }
+  
+  &.active {
+    border-left: 4px solid var(--ukkp-secondary);
+    padding-left: 20px;
   }
   
   svg {
@@ -75,7 +92,7 @@
   margin-left: 260px;
   padding: 32px;
   min-height: 100vh;
-  background: #f5f7fa;
+  background: var(--ukkp-light);
 }
 
 /* Page Header */
@@ -145,8 +162,9 @@
   background: white;
   padding: 24px;
   border-radius: 12px;
-  border: 1px solid #e8eaf0;
+  border: 1px solid var(--border-soft);
   transition: all 0.2s;
+  box-shadow: 0 6px 16px rgba(0,0,0,0.05);
 }
 
 .stat-card:hover {
@@ -173,23 +191,23 @@
 }
 
 .stat-icon.blue {
-  background: #dbeafe;
-  color: #3b82f6;
+  background: color-mix(in oklab, var(--ukkp-primary), white 78%);
+  color: var(--ukkp-primary);
 }
 
 .stat-icon.green {
-  background: #d1fae5;
-  color: #10b981;
+  background: color-mix(in oklab, var(--ukkp-accent), white 78%);
+  color: var(--ukkp-accent);
 }
 
 .stat-icon.orange {
-  background: #fed7aa;
-  color: #f59e0b;
+  background: color-mix(in oklab, var(--ukkp-highlight), white 78%);
+  color: var(--ukkp-highlight);
 }
 
 .stat-icon.purple {
-  background: #e9d5ff;
-  color: #a855f7;
+  background: color-mix(in oklab, var(--ukkp-secondary), white 78%);
+  color: var(--ukkp-secondary);
 }
 
 .stat-label {
@@ -262,9 +280,9 @@
 }
 
 .action-card:hover {
-  border-color: #3b82f6;
+  border-color: var(--ukkp-secondary);
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.1);
+  box-shadow: 0 4px 12px rgba(255, 107, 157, 0.18);
 }
 
 .action-icon {
@@ -304,7 +322,7 @@ table {
 }
 
 thead {
-  background: #f8fafc;
+  background: color-mix(in oklab, var(--ukkp-primary), white 90%);
 }
 
 th {

@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Lo-Fi UI — Validasi Khotbah</title>
+
+<style>
+:root{
+  --bg:#f5f5f5;
+  --panel:#ffffff;
+  --line:#d9d9d9;
+  --muted:#6b6b6b;
+  --text:#1f1f1f;
+  --radius:12px;
+  --shadow:0 6px 18px rgba(0,0,0,.05);
+  --font:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:var(--font);
+  background:var(--bg);
+  color:var(--text);
+}
+
+/* ===== GLOBAL WRAP ===== */
+.wrap{
+  max-width:1200px;
+  margin:auto;
+  padding:0 16px;
+}
+
+/* ===== HEADER ===== */
+.header{
+  background:#fff;
+  border-bottom:1px solid var(--line);
+}
+.header-inner{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:12px 0;
+}
+.brand{
+  display:flex;
+  gap:10px;
+  align-items:center;
+  border:1px dashed var(--line);
+  padding:8px 12px;
+  border-radius:12px;
+}
+.mark{
+  width:30px;height:30px;
+  border:1px solid var(--line);
+  border-radius:8px;
+  display:grid;place-items:center;
+  font-weight:900;
+}
+.btn{
+  padding:6px 12px;
+  border-radius:10px;
+  border:1px solid var(--line);
+  background:#fff;
+  font-weight:700;
+  font-size:13px;
+  cursor:pointer;
+}
+.btn:hover{background:#f2f2f2}
+
+/* ===== CONTENT ===== */
+.content{padding:16px 0}
+
+/* ===== TITLE ===== */
+.page-title{
+  font-size:24px;
+  font-weight:900;
+  margin:0;
+}
+.page-sub{
+  font-size:13px;
+  color:var(--muted);
+  margin-bottom:8px;
+}
+
+/* ===== SECTION ===== */
+.section{
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  margin-top:8px;
+}
+.section-head{
+  padding:8px 12px;
+  border-bottom:1px solid var(--line);
+  font-weight:800;
+  font-size:14px;
+}
+.section-body{padding:10px 12px}
+
+/* ===== INFORMASI (PADAT) ===== */
+.info-grid{
+  display:grid;
+  grid-template-columns:repeat(6,1fr);
+  gap:8px;
+  font-size:12px;
+}
+.info-item{
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:6px 8px;
+}
+.info-item span{
+  font-size:11px;
+  color:var(--muted);
+}
+.info-item strong{
+  display:block;
+  margin-top:2px;
+}
+
+/* ===== AUDIO ===== */
+.audio{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  background:#f1f1f1;
+  border-radius:999px;
+  padding:4px 8px;
+}
+.audio .bar{
+  flex:1;
+  height:4px;
+  background:#ccc;
+  border-radius:4px;
+}
+
+/* ===== GRID ===== */
+.grid-2{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+  margin-top:8px;
+}
+
+/* ===== PANEL ===== */
+.panel{
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:12px;
+  box-shadow:var(--shadow);
+}
+.panel-head{
+  padding:6px 10px;
+  background:#7a7f85;
+  color:#fff;
+  font-size:12px;
+  font-weight:900;
+}
+.panel-body{padding:8px 10px}
+.panel-body textarea{
+  width:100%;
+  min-height:80px;
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:8px;
+  font-size:12.5px;
+  line-height:1.35;
+  resize:vertical;
+}
+
+/* ===== AYAT & CATATAN ===== */
+.grid-ayat-note{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+  margin-top:8px;
+}
+.ayat-grid{
+  display:grid;
+  grid-template-columns:repeat(5,1fr);
+  gap:6px;
+}
+.ayat-grid select,
+.ayat-grid input{
+  padding:6px 8px;
+  font-size:12px;
+  border:1px solid var(--line);
+  border-radius:8px;
+}
+.ayat-tag{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:4px 10px;
+  border-radius:999px;
+  border:1px solid var(--line);
+  background:#fff;
+  margin-top:6px;
+  font-size:12px;
+}
+.note textarea{
+  width:100%;
+  min-height:90px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:8px;
+  font-size:12.5px;
+}
+
+/* ===== ACTION ===== */
+.actions{
+  display:flex;
+  justify-content:flex-end;
+  gap:8px;
+  margin:12px 0;
+}
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:1000px){
+  .info-grid{grid-template-columns:1fr 1fr}
+  .grid-2,
+  .grid-ayat-note{grid-template-columns:1fr}
+}
+</style>
+</head>
+
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="wrap header-inner">
+    <div class="brand">
+      <div class="mark">✦</div>
+      <strong>Halo, Grace Miller</strong>
+    </div>
+    <button class="btn">Kembali ke Dashboard</button>
+  </div>
+</header>
+
+<!-- CONTENT -->
+<main class="content">
+<div class="wrap">
+
+<h1 class="page-title">Validasi Khotbah</h1>
+<div class="page-sub">Hidup Mengandalkan Tuhan</div>
+
+<section class="section">
+  <div class="section-head">Informasi Khotbah</div>
+  <div class="section-body info-grid">
+    <div class="info-item"><span>Judul</span><strong>Hidup Mengandalkan Tuhan</strong></div>
+    <div class="info-item"><span>Pengkhotbah</span><strong>Ps. Henny Kristianus</strong></div>
+    <div class="info-item"><span>Tanggal</span><strong>22 Des 2025</strong></div>
+    <div class="info-item"><span>Durasi</span><strong>Belum dihitung</strong></div>
+    <div class="info-item"><span>Status</span><strong>Edit Admin</strong></div>
+    <div class="info-item">
+      <span>Audio</span>
+      <div class="audio"><span>▶</span><div class="bar"></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="grid-2">
+  <div class="panel">
+    <div class="panel-head">Transkrip Awal (Admin)</div>
+    <div class="panel-body">
+      <textarea readonly>Dalam menjalani kehidupan, manusia seringkali mencari pertolongan...</textarea>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-head">Transkrip Final (Edit di sini)</div>
+    <div class="panel-body">
+      <textarea>Dalam menjalani kehidupan, manusia seringkali mencari pertolongan...</textarea>
+    </div>
+  </div>
+</section>
+
+<section class="grid-2">
+  <div class="panel">
+    <div class="panel-head">Ringkasan Awal (Admin)</div>
+    <div class="panel-body">
+      <textarea readonly>Khotbah menekankan pentingnya bersandar pada Tuhan...</textarea>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-head">Ringkasan Final (Edit di sini)</div>
+    <div class="panel-body">
+      <textarea>Khotbah menekankan pentingnya bersandar pada Tuhan...</textarea>
+    </div>
+  </div>
+</section>
+
+<section class="grid-ayat-note">
+  <div class="section">
+    <div class="section-head">Ayat Referensi</div>
+    <div class="section-body">
+      <div class="ayat-grid">
+        <select><option>Kitab</option></select>
+        <select><option>Pasal</option></select>
+        <select><option>Ayat Mulai</option></select>
+        <select><option>Ayat Akhir</option></select>
+        <input placeholder="Preview">
+      </div>
+      <span class="ayat-tag">Amsal 3:5 ✕</span>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head">Catatan Validasi</div>
+    <div class="section-body note">
+      <textarea placeholder="Tuliskan catatan singkat untuk Admin..."></textarea>
+    </div>
+  </div>
+</section>
+
+<div class="actions">
+  <button class="btn">Batal</button>
+  <button class="btn">Validasi & Kirim ke Admin</button>
+</div>
+
+</div>
+</main>
+
+</body>
+</html>

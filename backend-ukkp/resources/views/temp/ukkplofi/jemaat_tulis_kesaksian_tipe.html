@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Lo-Fi UI — Tulis Kesaksian (Part 2)</title>
+
+<style>
+:root{
+  --bg:#f6f6f6;
+  --panel:#ffffff;
+  --line:#dddddd;
+  --text:#1f1f1f;
+  --muted:#6b6b6b;
+  --radius:14px;
+  --shadow:0 6px 16px rgba(0,0,0,.05);
+  --font:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial;
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:var(--font);
+  background:var(--bg);
+  color:var(--text);
+  font-size:12px;
+}
+
+/* ===== HEADER (BW) ===== */
+.header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:10px 12px;
+  background:#fff;
+  border-bottom:1px solid var(--line);
+}
+.header-left{
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.logo{
+  width:32px;
+  height:32px;
+  object-fit:contain;
+  border-radius:8px;
+  display:block;
+}
+.header button{
+  font-size:11px;
+  padding:4px 10px;
+  border:1px solid var(--line);
+  background:#fff;
+  border-radius:999px;
+}
+
+/* ===== CONTENT ===== */
+.content{
+  padding:12px;
+  max-width:420px;
+  margin:auto;
+}
+
+/* ===== CARD ===== */
+.card{
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  padding:12px;
+}
+
+/* ===== TITLE ===== */
+.page-title{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom:10px;
+}
+.page-title strong{
+  font-size:14px;
+}
+
+/* ===== PROGRESS ===== */
+.progress{
+  height:4px;
+  background:#eee;
+  border-radius:999px;
+  margin-bottom:12px;
+  overflow:hidden;
+}
+.progress span{
+  display:block;
+  width:65%;
+  height:100%;
+  background:#999;
+}
+
+/* ===== MODE ===== */
+.mode{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+  margin-bottom:16px; /* JARAK KE KONDISI SEBELUM */
+}
+
+.mode-item{
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:10px;
+  font-size:11px;
+}
+.mode-item span{
+  display:block;
+  font-size:10px;
+  color:var(--muted);
+  margin-top:2px;
+}
+.mode-item.active{
+  font-weight:700;
+}
+
+/* ===== SPACER ===== */
+.spacer{
+  height:14px;
+}
+
+/* ===== FIELD ===== */
+.field{
+  margin-bottom:12px;
+}
+.field-head{
+  display:flex;
+  justify-content:space-between;
+  font-size:11px;
+  font-weight:600;
+  margin-bottom:4px;
+}
+.field-head small{
+  font-size:10px;
+  color:var(--muted);
+}
+textarea{
+  width:100%;
+  min-height:90px;
+  padding:8px 10px;
+  border:1px solid var(--line);
+  border-radius:12px;
+  font-size:12px;
+  resize:none;
+}
+
+/* ===== ACTION ===== */
+.actions{
+  display:flex;
+  justify-content:flex-end;
+  margin-top:12px;
+}
+.btn{
+  font-size:11px;
+  padding:6px 14px;
+  border-radius:999px;
+  border:1px solid var(--line);
+  background:#fff;
+  font-weight:700;
+}
+</style>
+</head>
+
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-left">
+    <img class="logo" src="../Logo LG.png" alt="Light of Generation logo">
+    <strong>Light of Generation</strong>
+  </div>
+  <button>Menu</button>
+</header>
+
+<main class="content">
+
+  <section class="card">
+
+    <!-- TITLE -->
+    <div class="page-title">
+      <strong>✍️ Tulis Kesaksian</strong>
+    </div>
+
+    <!-- PROGRESS -->
+    <div class="progress"><span></span></div>
+
+    <!-- MODE -->
+    <div class="mode">
+      <div class="mode-item">
+        ✏️ Bebas
+        <span>Tulis dengan gayamu sendiri</span>
+      </div>
+      <div class="mode-item active">
+        📋 Panduan
+        <span>Ikuti struktur terorganisir</span>
+      </div>
+    </div>
+
+    <!-- SPACE ANTARA MODE & ISI -->
+    <div class="spacer"></div>
+
+    <!-- KONDISI SEBELUM -->
+    <div class="field">
+      <div class="field-head">
+        <span>📍 Kondisi Sebelum</span>
+        <small>0 / 500</small>
+      </div>
+      <textarea placeholder="Ceritakan keadaan hidupmu sebelum bertemu Tuhan..."></textarea>
+    </div>
+
+    <!-- PERJUMPAAN -->
+    <div class="field">
+      <div class="field-head">
+        <span>✝️ Perjumpaan</span>
+        <small>0 / 500</small>
+      </div>
+      <textarea placeholder="Bagaimana perjumpaanmu dengan Tuhan?"></textarea>
+    </div>
+
+    <!-- KEHIDUPAN SESUDAH -->
+    <div class="field">
+      <div class="field-head">
+        <span>🌱 Kehidupan Sesudah</span>
+        <small>0 / 500</small>
+      </div>
+      <textarea placeholder="Apa yang berubah dalam hidupmu sesudahnya?"></textarea>
+    </div>
+
+    <!-- ACTION -->
+    <div class="actions">
+      <button class="btn">Lanjut →</button>
+    </div>
+
+  </section>
+
+</main>
+
+</body>
+</html>

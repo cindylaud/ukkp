@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Lo-Fi UI — Tulis Kesaksian (Part 1)</title>
+
+<style>
+:root{
+  /* UKKP Global Palette */
+  --ukkp-primary: #FFD93D;
+  --ukkp-secondary: #FF6B9D;
+  --ukkp-accent: #4ECDC4;
+  --ukkp-highlight: #FFA07A;
+  --ukkp-dark: #2D3436;
+  --ukkp-light: #F8F9FA;
+  --primary-gradient: linear-gradient(135deg, #FFD93D 0%, #FFA07A 100%);
+  --secondary-gradient: linear-gradient(135deg, #FF6B9D 0%, #4ECDC4 100%);
+
+  /* Derived neutrals */
+  --bg: var(--ukkp-light);
+  --panel:#ffffff;
+  --line: color-mix(in oklab, var(--ukkp-dark), white 92%);
+  --text: var(--ukkp-dark);
+  --muted:#6b6b6b;
+  --radius:16px;
+  --shadow:0 8px 24px rgba(0,0,0,.06);
+  --font:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial;
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:var(--font);
+  background:var(--bg);
+  color:var(--text);
+  font-size:12px;
+}
+
+/* ===== HEADER ===== */
+.header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:12px 14px;
+  background:#fff;
+  border-bottom:1px solid var(--line);
+  box-shadow:0 10px 30px rgba(0,0,0,.04);
+}
+.header-left{
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.logo{
+  width:32px;
+  height:32px;
+  object-fit:contain;
+  border-radius:8px;
+  display:block;
+}
+.header button{
+  font-size:11px;
+  padding:6px 12px;
+  border:0;
+  background: var(--secondary-gradient);
+  color:#fff;
+  border-radius:999px;
+}
+
+/* ===== CONTENT ===== */
+.content{
+  padding:12px;
+  max-width:420px;
+  margin:auto;
+}
+
+/* ===== CARD ===== */
+.card{
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  padding:12px;
+}
+
+/* ===== TITLE ===== */
+.page-title{
+  margin-bottom:10px;
+}
+.page-title strong{
+  font-size:14px;
+}
+
+/* ===== PROGRESS ===== */
+.progress{
+  height:4px;
+  background: color-mix(in oklab, var(--ukkp-dark), white 90%);
+  border-radius:999px;
+  margin-bottom:12px;
+  overflow:hidden;
+}
+.progress span{
+  display:block;
+  width:40%;
+  height:100%;
+  background: var(--ukkp-accent);
+}
+
+/* ===== FIELD ===== */
+.field{
+  margin-bottom:12px;
+}
+.field label{
+  display:block;
+  font-size:11px;
+  font-weight:600;
+  margin-bottom:4px;
+}
+.field input{
+  width:100%;
+  height:34px;
+  padding:6px 10px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  font-size:12px;
+}
+
+/* ===== TAGS ===== */
+.tags{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+}
+.tag{
+  padding:6px 10px;
+  border:1px solid color-mix(in oklab, var(--ukkp-highlight), white 75%);
+  border-radius:999px;
+  font-size:11px;
+  background: color-mix(in oklab, var(--ukkp-highlight), white 88%);
+}
+
+/* ===== TOGGLE ===== */
+.toggle{
+  display:flex;
+  gap:10px;
+  align-items:flex-start;
+  border:1px solid color-mix(in oklab, var(--ukkp-secondary), white 75%);
+  border-radius:12px;
+  padding:10px;
+  margin-top:6px;
+  background: color-mix(in oklab, var(--ukkp-secondary), white 92%);
+}
+.switch{
+  width:34px;
+  height:18px;
+  border:1px solid color-mix(in oklab, var(--ukkp-secondary), white 75%);
+  border-radius:999px;
+  position:relative;
+}
+.switch span{
+  position:absolute;
+  width:14px;
+  height:14px;
+  border-radius:50%;
+  background: var(--ukkp-secondary);
+  top:1px;
+  left:1px;
+}
+.toggle-text strong{
+  font-size:11px;
+}
+.toggle-text p{
+  margin:2px 0 0;
+  font-size:10px;
+  color:var(--muted);
+}
+
+/* ===== ACTION (FIXED) ===== */
+.actions{
+  display:flex;
+  justify-content:flex-end;
+  align-items:center;
+  margin-top:12px;
+}
+
+.btn{
+  font-size:11px;
+  padding:8px 14px;
+  border-radius:999px;
+  border:0;
+  background: var(--ukkp-primary);
+  color: var(--ukkp-dark);
+  font-weight:700;
+  box-shadow: 0 6px 16px rgba(255, 217, 61, 0.35);
+}
+</style>
+</head>
+
+<body>
+
+<header class="header">
+  <div class="header-left">
+    <img class="logo" src="../Logo LG.png" alt="Light of Generation logo">
+    <strong>Light of Generation</strong>
+  </div>
+  <button>Menu</button>
+</header>
+
+<main class="content">
+  <section class="card">
+
+    <div class="page-title">
+      <strong>✍️ Tulis Kesaksian</strong>
+    </div>
+
+    <div class="progress">
+      <span></span>
+    </div>
+
+    <div class="field">
+      <label>Judul Kesaksian</label>
+      <input placeholder="Masukkan judul yang menarik...">
+    </div>
+
+    <div class="field">
+      <label>Kategori (pilih satu atau lebih)</label>
+      <div class="tags">
+        <div class="tag">Kekuatan Iman</div>
+        <div class="tag">Keluarga</div>
+        <div class="tag">Kesembuhan</div>
+        <div class="tag">Mujizat</div>
+        <div class="tag">Pekerjaan dan Berkat</div>
+        <div class="tag">Pemulihan</div>
+        <div class="tag">Pengampunan</div>
+        <div class="tag">Pengharapan</div>
+        <div class="tag">Penyertaan Tuhan</div>
+        <div class="tag">Pertobatan</div>
+      </div>
+    </div>
+
+    <div class="toggle">
+      <div class="switch"><span></span></div>
+      <div class="toggle-text">
+        <strong>Publikasikan sebagai anonim</strong>
+        <p>Nama kamu akan disembunyikan dari pembaca lain</p>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn">Lanjut →</button>
+    </div>
+
+  </section>
+</main>
+
+</body>
+</html>

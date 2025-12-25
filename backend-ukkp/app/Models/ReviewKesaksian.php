@@ -11,9 +11,9 @@ class ReviewKesaksian extends Model
     protected $primaryKey = 'id_review';
 
     protected $fillable = [
-        'id_kesaksian',
-        'id_user',
-        'report',
+           'id_kesaksian',
+           'id_user',
+           'laporan',
         'komentar'
     ];
 
@@ -37,6 +37,6 @@ class ReviewKesaksian extends Model
     // Helper method untuk cek apakah ini laporan
     public function isLaporan(): bool
     {
-        return !empty($this->report);
+           return !empty($this->laporan);
     }
 }

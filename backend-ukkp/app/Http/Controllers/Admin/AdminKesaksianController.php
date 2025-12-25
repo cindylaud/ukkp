@@ -44,11 +44,11 @@ class AdminKesaksianController extends Controller
      */
     public function reports()
     {
-        // Ambil kesaksian yang punya laporan (report string tidak null)
+        // Ambil kesaksian yang punya laporan (laporan string tidak null)
         $kesaksians = Kesaksian::whereHas('reviews', function($query) {
-            $query->whereNotNull('report');
+            $query->whereNotNull('laporan');
         })->with(['user', 'reviews' => function($query) {
-            $query->whereNotNull('report')->with('user');
+            $query->whereNotNull('laporan')->with('user');
         }, 'statusKesaksian'])->orderBy('created_at','desc')->paginate(10);
         return view('admin.kesaksian.reports', compact('kesaksians'));
     }
@@ -95,12 +95,12 @@ class AdminKesaksianController extends Controller
             ReviewKesaksian::create([
                 'id_kesaksian' => $kesaksian->id_kesaksian,
                 'id_user' => auth()->id(),
-                'report' => null,
+                'laporan' => null,
                 'komentar' => '[MODERASI ADMIN] ' . $validated['alasan_admin']
             ]);
         }
-        // Hapus hanya field report (bukan record) agar histori komentar tetap? Untuk kesederhanaan: delete semua laporan.
-        ReviewKesaksian::where('id_kesaksian',$kesaksian->id_kesaksian)->whereNotNull('report')->delete();
+        // Hapus hanya field laporan (bukan record) agar histori komentar tetap? Untuk kesederhanaan: delete semua laporan.
+        ReviewKesaksian::where('id_kesaksian',$kesaksian->id_kesaksian)->whereNotNull('laporan')->delete();
 
         $this->sendDecisionDM($author, $kesaksian, true, $validated['alasan_admin'] ?? null);
         return redirect()->route('admin.kesaksian.reports')->with('success','Kesaksian dipertahankan & laporan dibersihkan');
@@ -112,7 +112,7 @@ class AdminKesaksianController extends Controller
     public function show(Kesaksian $kesaksian)
     {
         $kesaksian->load(['user','reviews.user','statusKesaksian']);
-        $totalReports = $kesaksian->reviews()->whereNotNull('report')->count();
+        $totalReports = $kesaksian->reviews()->whereNotNull('laporan')->count();
         return view('admin.kesaksian.show', compact('kesaksian','totalReports'));
     }
 

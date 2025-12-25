@@ -12,14 +12,16 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
     <style>
         :root {
-            --primary: #FFD93D;
-            --secondary: #FF6B9D;
-            --accent: #4ECDC4;
-            --purple: #6C5CE7;
+            --primary: #FFD93D;   /* CTA utama */
+            --secondary: #FF6B9D; /* emosional/aksi */
+            --accent: #4ECDC4;    /* positif/simpan */
+            --highlight: #FFA07A; /* hover/badge */
             --dark: #2D3436;
             --light: #F8F9FA;
             --muted: #6B7280;
             --border: #e9ecef;
+            --primary-gradient: linear-gradient(135deg, #FFD93D 0%, #FFA07A 100%);
+            --secondary-gradient: linear-gradient(135deg, #FF6B9D 0%, #4ECDC4 100%);
         }
 
         * {
@@ -54,13 +56,14 @@
         .navbar-brand .brand-icon {
             width: 32px;
             height: 32px;
-            border-radius: 8px;
-            background: linear-gradient(135deg, var(--primary) 0%, var(--purple) 100%);
+            border-radius: 10px;
+            background: var(--primary-gradient);
             display: flex;
             align-items: center;
             justify-content: center;
-            color: #fff;
-            font-size: 0.9rem;
+            color: var(--dark);
+            font-size: 0.95rem;
+            box-shadow: 0 8px 18px rgba(255, 217, 61, 0.24);
         }
 
         .nav-link {
@@ -70,12 +73,12 @@
         }
 
         .nav-link:hover {
-            color: var(--primary) !important;
+            color: var(--secondary) !important;
         }
 
         /* HERO SECTION */
         .hero {
-            background: linear-gradient(135deg, rgba(255, 217, 61, 0.15) 0%, rgba(78, 205, 196, 0.1) 100%);
+            background: linear-gradient(135deg, rgba(255, 217, 61, 0.16) 0%, rgba(255, 160, 122, 0.16) 40%, rgba(78, 205, 196, 0.12) 100%);
             border-bottom: 1px solid var(--border);
             padding: 60px 0 80px;
             position: relative;
@@ -139,7 +142,7 @@
         }
 
         .btn-primary-solid {
-            background: linear-gradient(135deg, var(--primary) 0%, #F8C440 100%);
+            background: var(--primary-gradient);
             color: var(--dark);
             border: none;
             padding: 12px 28px;
@@ -164,7 +167,7 @@
         .btn-outline-dark {
             background: transparent;
             color: var(--dark);
-            border: 2px solid var(--border);
+            border: 2px solid var(--secondary);
             padding: 10px 24px;
             border-radius: 12px;
             font-weight: 700;
@@ -177,8 +180,8 @@
         }
 
         .btn-outline-dark:hover {
-            border-color: var(--dark);
-            background: var(--dark);
+            border-color: var(--secondary);
+            background: var(--secondary);
             color: #fff;
             text-decoration: none;
         }
@@ -221,7 +224,7 @@
         .stat-number {
             font-size: 2.5rem;
             font-weight: 800;
-            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            background: var(--secondary-gradient);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
             background-clip: text;
