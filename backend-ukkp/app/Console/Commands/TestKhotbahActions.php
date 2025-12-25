@@ -35,7 +35,7 @@ class TestKhotbahActions extends Command
         // Test Like
         try {
             $like = $user->likeKhotbahs()->create(['id_khotbah' => $khotbahId]);
-            $this->info("✓ Like created: ID {$like->id_like}");
+            $this->info("✓ Like created: ID {$like->id_suka_khotbah}");
         } catch (\Exception $e) {
             $this->error("✗ Like failed: " . $e->getMessage());
         }
@@ -43,7 +43,7 @@ class TestKhotbahActions extends Command
         // Test Bookmark
         try {
             $bookmark = $user->bookmarkKhotbahs()->create(['id_khotbah' => $khotbahId]);
-            $this->info("✓ Bookmark created: ID {$bookmark->id_bookmark}");
+            $this->info("✓ Bookmark created: ID {$bookmark->id_simpan}");
         } catch (\Exception $e) {
             $this->error("✗ Bookmark failed: " . $e->getMessage());
         }
@@ -51,7 +51,7 @@ class TestKhotbahActions extends Command
         // Test Done
         try {
             $done = $user->doneKhotbahs()->create(['id_khotbah' => $khotbahId]);
-            $this->info("✓ Done created: ID {$done->id_done}");
+            $this->info("✓ Done created: ID {$done->id_selesai}");
         } catch (\Exception $e) {
             $this->error("✗ Done failed: " . $e->getMessage());
         }

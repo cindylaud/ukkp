@@ -9,13 +9,13 @@
     
     <!-- Custom CSS -->
     <style>
+        /* Use global UKKP palette */
         :root {
-            --bg-page: #F8FAFC;
-            --text-primary: #2D3436;
+            --bg-page: var(--ukkp-light, #F8F9FA);
+            --text-primary: var(--ukkp-dark, #2D3436);
             --text-muted: #6B7280;
-            --brand-accent-start: #FFD93D;
-            --brand-accent-end: #F39C12;
-            --border-soft: #E9EEF5;
+            --border-soft: color-mix(in oklab, var(--ukkp-dark, #2D3436), white 92%);
+            --primary-gradient: var(--primary-gradient, linear-gradient(135deg, #FFD93D 0%, #FFA07A 100%));
         }
 
         body {
@@ -46,10 +46,10 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            background: linear-gradient(135deg, var(--brand-accent-start) 0%, var(--brand-accent-end) 100%);
-            color: #2D3436;
+            background: var(--primary-gradient);
+            color: var(--ukkp-dark, #2D3436);
             font-size: 18px;
-            box-shadow: 0 8px 20px rgba(243, 156, 18, 0.18);
+            box-shadow: 0 8px 20px rgba(255, 217, 61, 0.22);
         }
 
         .nav-link {
@@ -61,8 +61,8 @@
         }
 
         .nav-link:hover {
-            color: var(--brand-accent-end) !important;
-            background: rgba(255, 217, 61, 0.1);
+            color: var(--ukkp-secondary, #FF6B9D) !important;
+            background: rgba(255, 217, 61, 0.12);
         }
 
         .navbar-toggler {
@@ -75,9 +75,9 @@
         }
 
         .btn-primary {
-            background: linear-gradient(135deg, var(--brand-accent-start) 0%, var(--brand-accent-end) 100%);
+            background: var(--primary-gradient);
             border: none;
-            color: #2D3436;
+            color: var(--ukkp-dark, #2D3436);
             font-weight: 700;
         }
 

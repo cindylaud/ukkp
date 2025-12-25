@@ -12,7 +12,7 @@ class StatusKhotbahSeeder extends Seeder
         $statuses = [
             ['id_status_khotbah' => 1, 'nama_status' => 'Draft'],
             ['id_status_khotbah' => 2, 'nama_status' => 'Edit Admin'],
-            ['id_status_khotbah' => 3, 'nama_status' => 'Revisi Gembala'],
+            ['id_status_khotbah' => 3, 'nama_status' => 'Validasi Gembala'],
             ['id_status_khotbah' => 4, 'nama_status' => 'Siap Dipublikasi'],
             ['id_status_khotbah' => 5, 'nama_status' => 'Dipublikasi'],
         ];

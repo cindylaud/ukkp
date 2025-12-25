@@ -6,7 +6,7 @@
 |----|--------------------|---------------|-----------|------------|
 | 1  | Draft              | Abu muda      | #E5E7EB   | #374151    |
 | 2  | Edit Admin         | Biru muda     | #BFDBFE   | #1E3A8A    |
-| 3  | Revisi Gembala     | Ungu muda     | #E9D5FF   | #6B21A8    |
+| 3  | Validasi Gembala   | Ungu muda     | #E9D5FF   | #6B21A8    |
 | 4  | Siap Publish       | Kuning lembut | #FEF3C7   | #92400E    |
 | 5  | Dipublish          | Biru tua      | #1E3A8A   | #FFFFFF    |
 

@@ -44,9 +44,9 @@ class DeleteOldKhotbah extends Command
         
         // Delete related activities
         DB::table('refleksis')->whereIn('id_khotbah', $ids)->delete();
-        DB::table('like_khotbahs')->whereIn('id_khotbah', $ids)->delete();
-        DB::table('bookmark_khotbahs')->whereIn('id_khotbah', $ids)->delete();
-        DB::table('done_khotbahs')->whereIn('id_khotbah', $ids)->delete();
+        DB::table('suka_khotbahs')->whereIn('id_khotbah', $ids)->delete();
+        DB::table('simpan_khotbahs')->whereIn('id_khotbah', $ids)->delete();
+        DB::table('selesai_khotbahs')->whereIn('id_khotbah', $ids)->delete();
         
         // Finally delete khotbah
         $deleted = DB::table('khotbahs')->whereIn('id_khotbah', $ids)->delete();

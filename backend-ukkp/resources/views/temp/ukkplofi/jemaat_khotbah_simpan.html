@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Lo-Fi UI — Tersimpan</title>
+
+<style>
+:root{
+  --bg:#f6f6f6;
+  --panel:#ffffff;
+  --line:#dddddd;
+  --text:#1f1f1f;
+  --muted:#6b6b6b;
+  --radius:14px;
+  --shadow:0 6px 16px rgba(0,0,0,.05);
+  --font:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial;
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:var(--font);
+  background:var(--bg);
+  color:var(--text);
+  font-size:12px;
+}
+
+/* ===== HEADER BW ===== */
+.header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:10px 12px;
+  background:#fff;
+  border-bottom:1px solid var(--line);
+}
+.header-left{
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.logo{
+  width:32px;
+  height:32px;
+  object-fit:contain;
+  border-radius:8px;
+  display:block;
+}
+.header button{
+  font-size:11px;
+  padding:4px 10px;
+  border:1px solid var(--line);
+  background:#fff;
+  border-radius:999px;
+}
+
+/* ===== CONTENT ===== */
+.content{
+  padding:12px;
+  max-width:420px;
+  margin:auto;
+}
+
+/* ===== PAGE TITLE ===== */
+.page-title{
+  font-size:14px;
+  font-weight:700;
+  margin-bottom:8px;
+}
+
+/* ===== CARD ===== */
+.card{
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  padding:10px 12px;
+  margin-bottom:10px;
+}
+
+/* ===== ITEM KHOTBAH ===== */
+.sermon{
+  display:flex;
+  justify-content:space-between;
+  gap:8px;
+}
+.sermon-info{
+  flex:1;
+}
+.sermon-info strong{
+  display:block;
+  font-size:12px;
+  margin-bottom:2px;
+}
+.sermon-info span{
+  font-size:10px;
+  color:var(--muted);
+}
+
+/* ===== ACTION ===== */
+.sermon-action{
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+}
+.sermon-action button{
+  font-size:10px;
+  padding:4px 8px;
+  border-radius:999px;
+  border:1px solid var(--line);
+  background:#fff;
+  white-space:nowrap;
+}
+
+/* ===== EMPTY STATE (OPSIONAL) ===== */
+/*
+.empty{
+  text-align:center;
+  padding:20px 10px;
+  font-size:11px;
+  color:var(--muted);
+}
+.empty strong{
+  display:block;
+  margin-bottom:4px;
+  color:var(--text);
+}
+*/
+</style>
+</head>
+
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-left">
+    <img class="logo" src="../Logo LG.png" alt="Light of Generation logo">
+    <strong>Light of Generation</strong>
+  </div>
+  <button>Menu</button>
+</header>
+
+<main class="content">
+
+  <div class="page-title">Tersimpan</div>
+
+  <!-- KHOTBAH TERSIMPAN -->
+  <section class="card">
+    <div class="sermon">
+      <div class="sermon-info">
+        <strong>Hidup Mengandalkan Tuhan</strong>
+        <span>Ps. Henny Kristianus • 22 Desember 2025</span>
+      </div>
+      <div class="sermon-action">
+        <button>Baca</button>
+        <button>Hapus</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="sermon">
+      <div class="sermon-info">
+        <strong>Kisah Yang Mantap</strong>
+        <span>Intan Sri • 15 Desember 2025</span>
+      </div>
+      <div class="sermon-action">
+        <button>Baca</button>
+        <button>Hapus</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="sermon">
+      <div class="sermon-info">
+        <strong>Tuhan Menguji Hati Kita</strong>
+        <span>Ps. Samuel Hartono • 10 Desember 2025</span>
+      </div>
+      <div class="sermon-action">
+        <button>Baca</button>
+        <button>Hapus</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- EMPTY STATE (PAKAI JIKA BELUM ADA DATA) -->
+  <!--
+  <div class="card empty">
+    <strong>Belum ada khotbah tersimpan</strong>
+    Simpan khotbah favoritmu agar mudah dibaca kembali.
+  </div>
+  -->
+
+</main>
+
+</body>
+</html>

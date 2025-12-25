@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lo-Fi UI — Unggah Khotbah Baru</title>
+
+<style>
+:root{
+  --bg:#f5f5f5;
+  --panel:#ffffff;
+  --line:#d9d9d9;
+  --muted:#6b6b6b;
+  --text:#1f1f1f;
+  --radius:12px;
+  --font: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:var(--font);
+  background:var(--bg);
+  color:var(--text);
+}
+
+/* ===== LAYOUT ===== */
+.app{
+  display:grid;
+  grid-template-columns:220px 1fr;
+  min-height:100vh;
+}
+
+/* ===== SIDEBAR ===== */
+.sidebar{
+  background:var(--panel);
+  border-right:1px solid var(--line);
+  padding:12px 10px;
+  font-size:13px;
+}
+.brand{
+  display:flex;
+  gap:8px;
+  padding:8px;
+  border:1px dashed var(--line);
+  border-radius:10px;
+  margin-bottom:10px;
+}
+.brand .mark{
+  width:30px;height:30px;
+  border:1px solid var(--line);
+  border-radius:8px;
+  display:grid;place-items:center;
+  font-weight:800;
+}
+.brand .name{font-weight:800}
+.brand .sub{font-size:11px;color:var(--muted)}
+.nav{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.nav a{
+  text-decoration:none;
+  color:var(--text);
+  padding:7px 8px;
+  border-radius:8px;
+}
+.nav a.active{background:#f1f1f1;font-weight:700}
+.logout{
+  margin-top:12px;
+  width:100%;
+  padding:7px 8px;
+  border:1px solid var(--line);
+  border-radius:8px;
+  background:#fff;
+}
+
+/* ===== CONTENT ===== */
+.content{
+  padding:24px 32px;
+  max-width:none;     
+  margin:0;          
+  width:100%;
+}
+
+/* ===== HEADER ===== */
+.page-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  margin-bottom:14px;
+}
+.page-title{
+  font-size:24px;
+  font-weight:800;
+}
+.page-sub{
+  font-size:13px;
+  color:var(--muted);
+  margin-top:4px;
+}
+.btn{
+  border:1px solid var(--line);
+  background:#fff;
+  padding:7px 12px;
+  border-radius:8px;
+  font-size:13px;
+  font-weight:600;
+}
+.btn.primary{
+  background:#ececec;
+}
+.btn.danger{
+  background:#e0e0e0;
+}
+
+/* ===== SECTION ===== */
+.section{
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+}
+.section-body{
+  padding:16px;
+}
+
+/* ===== FORM ===== */
+.form-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:14px;
+}
+.field{
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+.field.full{grid-column:1 / -1}
+label{
+  font-size:13px;
+  font-weight:600;
+}
+label span{
+  color:#c0392b;
+}
+input{
+  padding:9px 10px;
+  border:1px solid var(--line);
+  border-radius:8px;
+  font-size:13px;
+}
+.help{
+  font-size:12px;
+  color:var(--muted);
+}
+
+/* ===== FOOTER ACTION ===== */
+.form-actions{
+  display:flex;
+  justify-content:flex-end;
+  gap:10px;
+  margin-top:18px;
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="brand">
+    <div class="mark">✦</div>
+    <div>
+      <div class="name">UKKP Pengurus</div>
+      <div class="sub">Light of Generation</div>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <a href="#">Dashboard</a>
+    <a class="active" href="#">Khotbah</a>
+    <a href="#">Kesaksian</a>
+    <a href="#">Pengguna</a>
+  </nav>
+
+  <button class="logout">Logout</button>
+</aside>
+
+<!-- MAIN -->
+<main class="content">
+
+  <!-- HEADER -->
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Unggah Khotbah Baru</h1>
+    </div>
+  </div>
+
+  <!-- FORM -->
+  <section class="section">
+    <div class="section-body">
+
+      <form id="form-khotbah" class="form" action="http://127.0.0.1:8000/admin/khotbah" method="post" enctype="multipart/form-data">
+        <div class="form-grid">
+
+          <div class="field full">
+            <label>File Audio Khotbah <span>*</span></label>
+            <input id="audio" name="audio" type="file" accept="audio/*" required>
+            <div class="help">Format: MP3, WAV, atau M4A. Maksimal 50MB.</div>
+          </div>
+
+          <div class="field">
+            <label>Judul Khotbah <span>*</span></label>
+            <input id="judul" name="judul" placeholder="Contoh: Tuhan Menguji Hati Kita Dari Hal Kecil" required>
+          </div>
+
+          <div class="field">
+            <label>Nama Pengkhotbah <span>*</span></label>
+            <input id="nama_pengkhotbah" name="nama_pengkhotbah" placeholder="Contoh: Ps. Henny Kristianus" required>
+          </div>
+
+          <div class="field">
+            <label>Tanggal Khotbah <span>*</span></label>
+            <input id="tanggal_khotbah" name="tanggal_khotbah" placeholder="dd/mm/yyyy" required>
+          </div>
+
+        </div>
+
+        <div id="upload-status" class="help" style="margin-top:8px"></div>
+        <div style="height:8px;background:#eee;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-top:6px">
+          <div id="upload-bar" style="height:100%;width:0;background:#bdbdbd"></div>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn danger" id="btn-batal">Batal</button>
+          <button type="submit" class="btn primary" id="btn-upload">Upload</button>
+        </div>
+      </form>
+
+      <script>
+      (function(){
+        const MAX_SIZE_BYTES = 50 * 1024 * 1024; // 50MB
+        const form = document.getElementById('form-khotbah');
+        const audioInput = document.getElementById('audio');
+        const statusEl = document.getElementById('upload-status');
+        const barEl = document.getElementById('upload-bar');
+        const btnUpload = document.getElementById('btn-upload');
+        const btnBatal = document.getElementById('btn-batal');
+        let xhr = null;
+
+        function getCookie(name){
+          const m = document.cookie.match(new RegExp('(^|; )' + name.replace(/([.$?*|{}()\[\]\\\/\+^])/g, '\\$1') + '=([^;]*)'));
+          return m ? decodeURIComponent(m[2]) : null;
+        }
+
+        function setStatus(text){ statusEl.textContent = text; }
+        function setProgress(pct){ barEl.style.width = Math.max(0, Math.min(100, pct)) + '%'; }
+
+        btnBatal.addEventListener('click', function(){
+          if (xhr && xhr.readyState !== 4) {
+            xhr.abort();
+            setStatus('Upload dibatalkan.');
+            setProgress(0);
+            btnUpload.disabled = false;
+          }
+          form.reset();
+        });
+
+        form.addEventListener('submit', function(e){
+          e.preventDefault();
+
+          const file = audioInput.files && audioInput.files[0];
+          if (!file){
+            setStatus('Silakan pilih file audio terlebih dahulu.');
+            return;
+          }
+          if (file.size > MAX_SIZE_BYTES){
+            setStatus('File melebihi 50MB. Kurangi ukuran terlebih dahulu.');
+            return;
+          }
+
+          const fd = new FormData();
+          fd.append('audio', file);
+          fd.append('judul', document.getElementById('judul').value || '');
+          fd.append('nama_pengkhotbah', document.getElementById('nama_pengkhotbah').value || '');
+          fd.append('tanggal_khotbah', document.getElementById('tanggal_khotbah').value || '');
+
+          const token = getCookie('XSRF-TOKEN');
+          xhr = new XMLHttpRequest();
+          xhr.open('POST', form.action, true);
+          xhr.setRequestHeader('Accept', 'application/json');
+          if (token) {
+            xhr.setRequestHeader('X-CSRF-TOKEN', token);
+          }
+
+          xhr.upload.onprogress = function(evt){
+            if (evt.lengthComputable){
+              const pct = (evt.loaded / evt.total) * 100;
+              setProgress(pct);
+              setStatus('Mengunggah… ' + pct.toFixed(0) + '%');
+            }
+          };
+
+          xhr.onreadystatechange = function(){
+            if (xhr.readyState === 4){
+              btnUpload.disabled = false;
+              if (xhr.status >= 200 && xhr.status < 300){
+                setProgress(100);
+                setStatus('Berhasil diunggah.');
+                form.reset();
+              } else if (xhr.status === 413) {
+                setStatus('Server menolak: ukuran terlalu besar.');
+              } else if (xhr.status === 419) {
+                setStatus('Sesi kadaluarsa / CSRF tidak valid. Coba login kembali.');
+              } else if (xhr.status === 504 || xhr.status === 503) {
+                setStatus('Server timeout. Coba lagi, atau unggah file lebih kecil.');
+              } else {
+                setStatus('Gagal mengunggah (' + xhr.status + ').');
+              }
+            }
+          };
+
+          xhr.onerror = function(){
+            btnUpload.disabled = false;
+            setStatus('Terjadi kesalahan jaringan saat mengunggah.');
+          };
+
+          btnUpload.disabled = true;
+          setProgress(0);
+          setStatus('Menyiapkan unggah…');
+          xhr.send(fd);
+        });
+      })();
+      </script>
+
+    </div>
+  </section>
+
+</main>
+</div>
+</body>
+</html>

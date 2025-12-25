@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Lo-Fi UI — Edit Khotbah</title>
+
+<style>
+:root{
+  --bg:#f5f5f5;
+  --panel:#ffffff;
+  --line:#d9d9d9;
+  --muted:#6b6b6b;
+  --text:#1f1f1f;
+  --radius:12px;
+  --shadow:0 8px 20px rgba(0,0,0,.06);
+  --font:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:var(--font);
+  background:var(--bg);
+  color:var(--text);
+}
+
+/* ===== LAYOUT ===== */
+.app{
+  display:grid;
+  grid-template-columns:220px 1fr;
+  min-height:100vh;
+}
+.sidebar{
+  background:var(--panel);
+  border-right:1px solid var(--line);
+  padding:12px;
+}
+.content{padding:14px}
+.wrap{max-width:1200px}
+
+/* ===== SIDEBAR ===== */
+.brand{
+  display:flex;gap:10px;align-items:center;
+  border:1px dashed var(--line);
+  padding:10px;border-radius:12px;margin-bottom:12px;
+}
+.mark{
+  width:32px;height:32px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  display:grid;place-items:center;
+  font-weight:900;
+}
+.nav a{
+  display:block;
+  padding:8px 10px;
+  border-radius:10px;
+  text-decoration:none;
+  color:var(--text);
+  font-size:14px;
+}
+.nav a.active{
+  background:#f2f2f2;
+  font-weight:800;
+}
+.logout{
+  margin-top:16px;
+  width:100%;
+  padding:8px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:#fff;
+  font-weight:700;
+}
+
+/* ===== HEADER ===== */
+.page-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  margin-bottom:8px;
+}
+.page-title{
+  margin:0;
+  font-size:28px;
+  font-weight:900;
+}
+.page-sub{
+  margin-top:4px;
+  font-size:13px;
+  color:var(--muted);
+}
+.btn{
+  padding:8px 14px;
+  font-size:13px;
+  font-weight:800;
+  border-radius:10px;
+  border:1px solid #cfcfcf;
+  background:#efefef;
+  cursor:pointer;
+}
+.btn:hover{background:#e6e6e6}
+
+/* ===== SECTION ===== */
+.section{
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  margin-top:8px;
+}
+.section-head{
+  padding:8px 12px;
+  border-bottom:1px solid var(--line);
+  font-weight:800;
+}
+.section-body{padding:10px 12px}
+
+/* ===== INFORMASI KHOTBAH (COMPACT) ===== */
+.info-compact{
+  display:grid;
+  grid-template-columns:1.4fr 1.2fr 1fr;
+  gap:10px 14px;
+}
+.field{
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+}
+.field label{
+  font-size:11px;
+  font-weight:600;
+}
+.field input{
+  height:34px;
+  padding:6px 10px;
+  font-size:13px;
+  border:1px solid var(--line);
+  border-radius:8px;
+}
+.audio-compact{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  height:34px;
+  padding:0 10px;
+  background:#f2f2f2;
+  border-radius:999px;
+  font-size:12px;
+}
+.audio-compact .bar{
+  flex:1;
+  height:3px;
+  background:#bbb;
+  border-radius:3px;
+}
+.status-pill{
+  display:inline-block;
+  padding:6px 12px;
+  font-size:12px;
+  font-weight:700;
+  border-radius:999px;
+  border:1px solid var(--line);
+  background:#fff;
+  width:max-content;
+}
+
+/* ===== GRID 2 ===== */
+.grid-2{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+  margin-top:8px;
+}
+
+/* ===== PANEL ===== */
+.panel{
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:#fff;
+  box-shadow:var(--shadow);
+  display:flex;
+  flex-direction:column;
+  height:150px;
+}
+.panel-head{
+  padding:6px 10px;
+  font-size:12px;
+  font-weight:900;
+  background:#7a7f85;
+  color:#fff;
+}
+.panel-body{
+  flex:1;
+  padding:8px 10px;
+  font-size:12.5px;
+  line-height:1.35;
+  overflow:auto;
+}
+.panel-body p{
+  margin:0 0 6px;
+}
+
+/* ===== TOPIK ===== */
+.topik-grid{
+  display:grid;
+  grid-template-columns:repeat(5,1fr);
+  gap:8px;
+}
+.topik-item{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  padding:8px 10px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  font-size:12.5px;
+}
+
+/* ===== AYAT ===== */
+.ayat-grid{
+  display:grid;
+  grid-template-columns:repeat(5,1fr);
+  gap:8px;
+}
+.ayat-grid select,
+.ayat-grid input{
+  height:34px;
+  padding:6px 8px;
+  font-size:12px;
+  border:1px solid var(--line);
+  border-radius:8px;
+}
+
+/* ===== ACTION ===== */
+.page-actions{
+  display:flex;
+  justify-content:flex-end;
+  gap:8px;
+  margin:10px 0;
+}
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:1000px){
+  .app{grid-template-columns:1fr}
+  .grid-2,
+  .info-compact,
+  .topik-grid,
+  .ayat-grid{
+    grid-template-columns:1fr;
+  }
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="brand">
+    <div class="mark">✦</div>
+    <div>
+      <strong>UKKP Admin</strong><br/>
+      <small>Light of Generation</small>
+    </div>
+  </div>
+  <nav class="nav">
+    <a href="#">Dashboard</a>
+    <a class="active" href="#">Khotbah</a>
+    <a href="#">Kesaksian</a>
+    <a href="#">Pengguna</a>
+  </nav>
+  <button class="logout">Logout</button>
+</aside>
+
+<!-- CONTENT -->
+<main class="content">
+<div class="wrap">
+
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Edit Khotbah</h1>
+    <div class="page-sub">Hidup Mengandalkan Tuhan</div>
+  </div>
+  <button class="btn">Kembali ke Detail</button>
+</div>
+
+<!-- INFORMASI KHOTBAH -->
+<section class="section">
+  <div class="section-head">Informasi Khotbah</div>
+  <div class="section-body info-compact">
+    <div class="field">
+      <label>Judul Khotbah *</label>
+      <input value="Hidup Mengandalkan Tuhan">
+    </div>
+    <div class="field">
+      <label>Nama Pengkhotbah *</label>
+      <input value="Ps. Henny Kristianus">
+    </div>
+    <div class="field">
+      <label>Audio</label>
+      <div class="audio-compact">▶ <span>0:00 / 25:33</span><div class="bar"></div>🔊</div>
+    </div>
+
+    <div class="field">
+      <label>Tanggal Khotbah *</label>
+      <input value="22/12/2025">
+    </div>
+    <div class="field">
+      <label>Durasi (menit)</label>
+      <input value="22">
+    </div>
+    <div class="field">
+      <label>Status</label>
+      <span class="status-pill">Draft</span>
+    </div>
+  </div>
+</section>
+
+<!-- TRANSKRIP & RINGKASAN -->
+<section class="grid-2">
+  <div class="panel">
+    <div class="panel-head">Transkrip Awal</div>
+    <div class="panel-body">
+      <p>Dalam menjalani kehidupan, manusia seringkali mencari pertolongan dan perlindungan...</p>
+      <p>Firman Tuhan mengingatkan untuk tidak mengandalkan kekuatan sendiri...</p>
+      <p>Amsal 3:5 menasihati: “Percayalah kepada Tuhan dengan segenap hatimu...”</p>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">Ringkasan Awal</div>
+    <div class="panel-body">
+      <p>Khotbah ini menekankan pentingnya tidak bersandar pada kekuatan sendiri...</p>
+    </div>
+  </div>
+</section>
+
+<!-- TOPIK & AYAT -->
+<section class="grid-2">
+  <div class="section">
+    <div class="section-head">Topik Khotbah</div>
+    <div class="section-body topik-grid">
+      <div class="topik-item"><input type="checkbox">Anugerah</div>
+      <div class="topik-item"><input type="checkbox">Kasih</div>
+      <div class="topik-item"><input type="checkbox">Pengharapan</div>
+      <div class="topik-item"><input type="checkbox">Iman</div>
+      <div class="topik-item"><input type="checkbox">Damai Sejahtera</div>
+      <div class="topik-item"><input type="checkbox">Kegelisahan</div>
+      <div class="topik-item"><input type="checkbox">Depresi</div>
+      <div class="topik-item"><input type="checkbox">Kehilangan</div>
+      <div class="topik-item"><input type="checkbox">Ketakutan</div>
+      <div class="topik-item"><input type="checkbox">Sukacita</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head">Ayat Referensi</div>
+    <div class="section-body ayat-grid">
+      <select><option>Kitab</option></select>
+      <select><option>Pasal</option></select>
+      <select><option>Ayat Mulai</option></select>
+      <select><option>Ayat Akhir</option></select>
+      <input placeholder="Preview">
+    </div>
+  </div>
+</section>
+
+<div class="page-actions">
+  <button class="btn">Simpan Perubahan</button>
+  <button class="btn">Kirim ke Gembala</button>
+</div>
+
+</div>
+</main>
+</div>
+</body>
+</html>

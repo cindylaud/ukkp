@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Khotbah;
 use App\Models\Kesaksian;
 use App\Models\StatusKhotbah;
+use App\Services\ActivityService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -112,148 +113,152 @@ class DashboardController extends Controller
             ->get();
 
         // Aktivitas terbaru pengguna (refleksi, like, bookmark, selesai)
-        $recentRefleksi = \App\Models\Refleksi::with('khotbah')
-            ->where('id_user', $user->id_user)
-            ->orderByDesc('id_refleksi')
-            ->limit(5)
-            ->get()
-            ->map(function ($r) {
-                return [
-                    'type' => 'refleksi',
-                    'title' => 'Menulis refleksi',
-                    'khotbah' => $r->khotbah,
-                    'created_at' => $r->created_at,
-                ];
-            });
+        $activityService = app(ActivityService::class);
+        $recentActivities = $activityService->aggregate([
+            // Provider 1: Refleksi khotbah
+            fn () => \App\Models\Refleksi::with('khotbah')
+                ->where('id_user', $user->id_user)
+                ->orderByDesc('created_at')
+                ->limit(50)
+                ->get()
+                ->map(function ($r) {
+                    return [
+                        'type' => 'refleksi',
+                        'title' => 'Menulis refleksi',
+                        'khotbah' => $r->khotbah,
+                        'created_at' => $r->created_at,
+                    ];
+                })
+                ->all(),
 
-        $recentLikes = \App\Models\LikeKhotbah::with('khotbah')
-            ->where('id_user', $user->id_user)
-            ->orderByDesc('created_at')
-            ->limit(5)
-            ->get()
-            ->filter(function($l){ return $l->khotbah; })
-            ->map(function ($l) {
-                return [
-                    'type' => 'like',
-                    'title' => 'Menyukai khotbah',
-                    'khotbah' => $l->khotbah,
-                    'created_at' => $l->created_at ?? now(),
-                ];
-            });
+            // Provider 2: Like khotbah
+            fn () => \App\Models\LikeKhotbah::with('khotbah')
+                ->where('id_user', $user->id_user)
+                ->orderByDesc('created_at')
+                ->limit(50)
+                ->get()
+                ->filter(fn ($l) => $l->khotbah)
+                ->map(function ($l) {
+                    return [
+                        'type' => 'like',
+                        'title' => 'Menyukai khotbah',
+                        'khotbah' => $l->khotbah,
+                        'created_at' => $l->created_at ?? now(),
+                    ];
+                })
+                ->all(),
 
-        // Aktivitas: like kesaksian
-        $recentLikeKesaksian = \App\Models\LikeKesaksian::with('kesaksian')
-            ->where('id_user', $user->id_user)
-            ->orderByDesc('created_at')
-            ->limit(5)
-            ->get()
-            ->filter(function($l){ return $l->kesaksian; })
-            ->map(function ($l) {
-                return [
-                    'type' => 'like_kesaksian',
-                    'title' => 'Menyukai kesaksian',
-                    'kesaksian' => $l->kesaksian,
-                    'created_at' => $l->created_at ?? now(),
-                ];
-            });
+            // Provider 3: Like kesaksian
+            fn () => \App\Models\LikeKesaksian::with('kesaksian')
+                ->where('id_user', $user->id_user)
+                ->orderByDesc('created_at')
+                ->limit(50)
+                ->get()
+                ->filter(fn ($l) => $l->kesaksian)
+                ->map(function ($l) {
+                    return [
+                        'type' => 'like_kesaksian',
+                        'title' => 'Menyukai kesaksian',
+                        'kesaksian' => $l->kesaksian,
+                        'created_at' => $l->created_at ?? now(),
+                    ];
+                })
+                ->all(),
 
-        $recentBookmarks = \App\Models\BookmarkKhotbah::with('khotbah')
-            ->where('id_user', $user->id_user)
-            ->orderByDesc('id_bookmark')
-            ->limit(5)
-            ->get()
-            ->map(function ($b) {
-                return [
-                    'type' => 'bookmark',
-                    'title' => 'Menyimpan khotbah',
-                    'khotbah' => $b->khotbah,
-                    'created_at' => $b->created_at,
-                ];
-            });
+            // Provider 4: Bookmark khotbah
+            fn () => \App\Models\BookmarkKhotbah::with('khotbah')
+                ->where('id_user', $user->id_user)
+                ->orderByDesc('created_at')
+                ->limit(50)
+                ->get()
+                ->filter(fn ($b) => $b->khotbah)
+                ->map(function ($b) {
+                    return [
+                        'type' => 'bookmark',
+                        'title' => 'Menyimpan khotbah',
+                        'khotbah' => $b->khotbah,
+                        'created_at' => $b->created_at ?? now(),
+                    ];
+                })
+                ->all(),
 
-        $recentDone = \App\Models\DoneKhotbah::with('khotbah')
-            ->where('user_id_user', $user->id_user)
-            ->whereNotNull('selesai')
-            ->orderByDesc('selesai')
-            ->limit(5)
-            ->get()
-            ->map(function ($d) {
-                return [
-                    'type' => 'done',
-                    'title' => 'Menyelesaikan khotbah',
-                    'khotbah' => $d->khotbah,
-                    // Gunakan waktu selesai sebagai created_at untuk konsistensi timeline
-                    'created_at' => $d->selesai ?? $d->mulai,
-                ];
-            });
+            // Provider 5: Selesai membaca khotbah
+            fn () => \App\Models\DoneKhotbah::with('khotbah')
+                ->where('id_user', $user->id_user)
+                ->whereNotNull('selesai')
+                ->orderByDesc('selesai')
+                ->limit(50)
+                ->get()
+                ->filter(fn ($d) => $d->khotbah)
+                ->map(function ($d) {
+                    return [
+                        'type' => 'done',
+                        'title' => 'Menyelesaikan khotbah',
+                        'khotbah' => $d->khotbah,
+                        'created_at' => $d->selesai,
+                    ];
+                })
+                ->all(),
 
-        // Tambahkan aktivitas "mulai membaca khotbah" dari sesi yang belum selesai
-        $recentStartRead = \App\Models\DoneKhotbah::with('khotbah')
-            ->where('user_id_user', $user->id_user)
-            ->whereNull('selesai')
-            ->orderByDesc('mulai')
-            ->limit(5)
-            ->get()
-            ->map(function ($d) {
-                return [
-                    'type' => 'start',
-                    'title' => 'Mulai membaca khotbah',
-                    'khotbah' => $d->khotbah,
-                    'created_at' => $d->mulai,
-                ];
-            });
+            // Provider 6: Mulai membaca khotbah (yang belum selesai)
+            fn () => \App\Models\DoneKhotbah::with('khotbah')
+                ->where('id_user', $user->id_user)
+                ->whereNull('selesai')
+                ->orderByDesc('mulai')
+                ->limit(50)
+                ->get()
+                ->filter(fn ($d) => $d->khotbah)
+                ->map(function ($d) {
+                    return [
+                        'type' => 'start',
+                        'title' => 'Mulai membaca khotbah',
+                        'khotbah' => $d->khotbah,
+                        'created_at' => $d->mulai,
+                    ];
+                })
+                ->all(),
 
-        // Aktivitas: melaporkan kesaksian (review_kesaksians.report not null)
-        $recentReportKesaksian = \App\Models\ReviewKesaksian::with('kesaksian')
-            ->where('id_user', $user->id_user)
-            ->whereNotNull('report')
-            ->orderByDesc('id_review')
-            ->limit(5)
-            ->get()
-            ->map(function ($r) {
-                return [
-                    'type' => 'report_kesaksian',
-                    'title' => 'Melaporkan kesaksian',
-                    'kesaksian' => $r->kesaksian,
-                    'created_at' => $r->created_at,
-                ];
-            });
+            // Provider 7: Report kesaksian
+            fn () => \App\Models\ReviewKesaksian::with('kesaksian')
+                ->where('id_user', $user->id_user)
+                ->whereNotNull('laporan')
+                ->orderByDesc('created_at')
+                ->limit(50)
+                ->get()
+                ->filter(fn ($r) => $r->kesaksian)
+                ->map(function ($r) {
+                    return [
+                        'type' => 'report_kesaksian',
+                        'title' => 'Melaporkan kesaksian',
+                        'kesaksian' => $r->kesaksian,
+                        'created_at' => $r->created_at ?? now(),
+                    ];
+                })
+                ->all(),
 
-        // Aktivitas: menyimpan kesaksian (anggap sebagai membuat kesaksian sendiri)
-        $recentCreateKesaksian = \App\Models\Kesaksian::where('user_id_user', $user->id_user)
-            ->orderByDesc('id_kesaksian')
-            ->limit(5)
-            ->get()
-            ->map(function ($k) {
-                return [
-                    'type' => 'save_kesaksian',
-                    'title' => 'Menyimpan kesaksian',
-                    'kesaksian' => $k,
-                    'created_at' => $k->created_at,
-                ];
-            });
-
-        // Gabungkan semua aktivitas
-        $recentActivities = collect()
-            ->merge($recentRefleksi)
-            ->merge($recentLikes)
-            ->merge($recentLikeKesaksian)
-            ->merge($recentBookmarks)
-            ->merge($recentStartRead)
-            ->merge($recentDone)
-            ->merge($recentReportKesaksian)
-            ->merge($recentCreateKesaksian)
-            ->sortByDesc('created_at')
-            ->take(10)
-            ->values();
+            // Provider 8: Buat kesaksian
+            fn () => \App\Models\Kesaksian::where('id_user', $user->id_user)
+                ->orderByDesc('created_at')
+                ->limit(50)
+                ->get()
+                ->map(function ($k) {
+                    return [
+                        'type' => 'save_kesaksian',
+                        'title' => 'Menyimpan kesaksian',
+                        'kesaksian' => $k,
+                        'created_at' => $k->created_at,
+                    ];
+                })
+                ->all(),
+        ], 10);
 
         // Statistik aktivitas
         $stats = [
             'total_khotbah_disukai' => \App\Models\LikeKhotbah::where('id_user', $user->id_user)->count(),
             'total_khotbah_bookmark' => \App\Models\BookmarkKhotbah::where('id_user', $user->id_user)->count(),
-            'total_khotbah_selesai' => \App\Models\DoneKhotbah::where('user_id_user', $user->id_user)->count(),
+            'total_khotbah_selesai' => \App\Models\DoneKhotbah::where('id_user', $user->id_user)->count(),
             'total_refleksi' => \App\Models\Refleksi::where('id_user', $user->id_user)->count(),
-            'total_kesaksian_ditulis' => \App\Models\Kesaksian::where('user_id_user', $user->id_user)->count(),
+            'total_kesaksian_ditulis' => \App\Models\Kesaksian::where('id_user', $user->id_user)->count(),
             'total_kesaksian_disukai' => \App\Models\LikeKesaksian::where('id_user', $user->id_user)->count(),
         ];
 

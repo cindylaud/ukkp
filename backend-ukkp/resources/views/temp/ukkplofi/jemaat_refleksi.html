@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Lo-Fi UI — Refleksi Jemaat</title>
+
+<style>
+:root{
+  --bg:#f6f6f6;
+  --panel:#ffffff;
+  --line:#dddddd;
+  --text:#1f1f1f;
+  --muted:#6b6b6b;
+  --radius:14px;
+  --shadow:0 6px 16px rgba(0,0,0,.05);
+  --font:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial;
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:var(--font);
+  background:var(--bg);
+  color:var(--text);
+  font-size:12px;
+}
+
+/* ===== HEADER (BW LO-FI) ===== */
+.header{
+  display:flex;
+  align-items:center;
+  padding:10px 12px;
+  background:#fff;
+  border-bottom:1px solid var(--line);
+}
+.header-left{
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.logo{
+  width:32px;
+  height:32px;
+  object-fit:contain;
+  border-radius:8px;
+  display:block;
+}
+.header strong{font-size:13px}
+
+/* ===== CONTENT ===== */
+.content{
+  padding:12px;
+  max-width:420px;
+  margin:auto;
+}
+
+/* ===== PAGE TITLE ===== */
+.page-title{
+  display:flex;
+  gap:10px;
+  align-items:center;
+  margin-bottom:12px;
+}
+.page-title h1{
+  margin:0;
+  font-size:16px;
+}
+.page-title p{
+  margin:2px 0 0;
+  font-size:11px;
+  color:var(--muted);
+}
+
+/* ===== CARD ===== */
+.card{
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  margin-bottom:12px;
+}
+.card-head{
+  padding:8px 12px;
+  border-bottom:1px solid var(--line);
+  font-weight:700;
+}
+.card-body{
+  padding:10px 12px;
+}
+
+/* ===== REFLECTION ITEM ===== */
+.refleksi-item{
+  border-bottom:1px solid #eeeeee;
+  padding:8px 0;
+}
+.refleksi-item:last-child{border-bottom:none}
+
+.refleksi-item strong{
+  display:block;
+  font-size:12px;
+}
+.refleksi-item span{
+  font-size:10px;
+  color:var(--muted);
+}
+.refleksi-item p{
+  margin:6px 0 0;
+  font-size:11px;
+  line-height:1.5;
+}
+
+/* ===== ACTION ===== */
+.action{
+  margin-top:8px;
+}
+.btn{
+  display:inline-block;
+  font-size:11px;
+  padding:6px 10px;
+  border:1px solid var(--line);
+  border-radius:999px;
+  background:#fff;
+}
+</style>
+</head>
+
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-left">
+    <img class="logo" src="../Logo LG.png" alt="Light of Generation logo">
+    <strong>Light of Generation</strong>
+  </div>
+</header>
+
+<main class="content">
+
+  <!-- TITLE -->
+  <section class="page-title">
+    <div>
+      <h1>Refleksi Saya</h1>
+      <p>Catatan pribadi dari khotbah yang telah kamu baca</p>
+    </div>
+  </section>
+
+  <!-- REFLEKSI LIST -->
+  <section class="card">
+    <div class="card-head">Daftar Refleksi</div>
+    <div class="card-body">
+
+      <div class="refleksi-item">
+        <strong>Hidup Mengandalkan Tuhan</strong>
+        <span>22 Desember 2025</span>
+        <p>
+          Firman ini mengingatkan saya bahwa selama ini saya terlalu
+          mengandalkan kemampuan sendiri. Saya belajar untuk lebih
+          percaya pada rencana Tuhan dalam setiap keputusan.
+        </p>
+      </div>
+
+      <div class="refleksi-item">
+        <strong>Kisah Yang Mantap</strong>
+        <span>15 Desember 2025</span>
+        <p>
+          Saya merasa dikuatkan untuk tidak menyerah saat keadaan terasa
+          berat. Tuhan bekerja lewat hal-hal kecil yang sering saya abaikan.
+        </p>
+      </div>
+
+      <div class="refleksi-item">
+        <strong>Tuhan Menguji Hati Kita</strong>
+        <span>14 Desember 2025</span>
+        <p>
+          Refleksi ini membuat saya sadar bahwa proses sulit sering kali
+          adalah cara Tuhan membentuk karakter dan iman saya.
+        </p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ACTION -->
+  <section class="card">
+    <div class="card-body action">
+      <span class="btn">Tulis Refleksi Baru</span>
+    </div>
+  </section>
+
+</main>
+
+</body>
+</html>

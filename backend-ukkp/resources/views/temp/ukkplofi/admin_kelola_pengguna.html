@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Lo-Fi UI — Kelola Pengguna (Admin)</title>
+
+<style>
+:root{
+  /* UKKP Global Palette */
+  --ukkp-primary: #FFD93D;
+  --ukkp-secondary: #FF6B9D;
+  --ukkp-accent: #4ECDC4;
+  --ukkp-highlight: #FFA07A;
+  --ukkp-dark: #2D3436;
+  --ukkp-light: #F8F9FA;
+  --primary-gradient: linear-gradient(135deg, #FFD93D 0%, #FFA07A 100%);
+  --secondary-gradient: linear-gradient(135deg, #FF6B9D 0%, #4ECDC4 100%);
+
+  /* Derived neutrals */
+  --bg: var(--ukkp-light);
+  --panel:#ffffff;
+  --line: color-mix(in oklab, var(--ukkp-dark), white 92%);
+  --muted:#6b6b6b;
+  --text: var(--ukkp-dark);
+  --radius:14px;
+  --shadow:0 8px 24px rgba(0,0,0,.06);
+  --font:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:var(--font);
+  background:var(--bg);
+  color:var(--text);
+}
+
+/* ===== LAYOUT ===== */
+.app{
+  display:grid;
+  grid-template-columns:220px 1fr;
+  min-height:100vh;
+}
+.sidebar{
+  background:var(--panel);
+  border-right:1px solid var(--line);
+  padding:12px;
+}
+.content{padding:18px}
+.wrap{max-width:1200px}
+
+/* ===== SIDEBAR ===== */
+.brand{
+  display:flex;
+  gap:10px;
+  align-items:center;
+  border:1px dashed var(--line);
+  padding:10px;
+  border-radius:12px;
+  margin-bottom:12px;
+  background: color-mix(in oklab, var(--ukkp-primary), white 92%);
+}
+.mark{
+  width:32px;height:32px;
+  border:1px solid color-mix(in oklab, var(--ukkp-primary), white 60%);
+  border-radius:10px;
+  display:grid;
+  place-items:center;
+  font-weight:900;
+  background: var(--primary-gradient);
+  color: var(--ukkp-dark);
+}
+.nav a{
+  display:block;
+  padding:8px 10px;
+  border-radius:10px;
+  text-decoration:none;
+  color:var(--text);
+  font-size:14px;
+}
+.nav a.active{
+  background: color-mix(in oklab, var(--ukkp-highlight), white 85%);
+  font-weight:800;
+}
+.logout{
+  margin-top:16px;
+  width:100%;
+  padding:8px;
+  border:0;
+  border-radius:10px;
+  background: var(--secondary-gradient);
+  color:#fff;
+  font-weight:700;
+  cursor:pointer;
+}
+
+/* ===== PAGE ===== */
+.page-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:12px;
+}
+.page-title{
+  font-size:26px;
+  font-weight:900;
+}
+
+/* ===== FILTER ===== */
+.filter{
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:12px;
+  box-shadow:var(--shadow);
+  padding:10px;
+  display:grid;
+  grid-template-columns:1fr 200px;
+  gap:10px;
+  margin-bottom:12px;
+}
+.filter input,
+.filter select{
+  padding:8px 10px;
+  border:1px solid color-mix(in oklab, var(--ukkp-accent), white 75%);
+  border-radius:10px;
+  font-size:13px;
+  background: color-mix(in oklab, var(--ukkp-accent), white 92%);
+}
+
+/* ===== TABLE ===== */
+.table-wrap{
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:12px;
+  box-shadow:var(--shadow);
+}
+table{
+  width:100%;
+  border-collapse:collapse;
+  font-size:13px;
+}
+thead th{
+  text-align:left;
+  padding:10px;
+  font-size:12px;
+  color:#555;
+  border-bottom:1px solid var(--line);
+}
+tbody td{
+  padding:10px;
+  border-bottom:1px solid #eee;
+}
+.name{font-weight:700}
+.email{font-size:12px;color:var(--muted)}
+
+/* ===== ROLE ===== */
+.role{
+  display:inline-block;
+  padding:4px 10px;
+  border-radius:999px;
+  font-size:12px;
+  font-weight:700;
+  border:1px solid color-mix(in oklab, var(--ukkp-highlight), white 75%);
+}
+.jemaat{background: color-mix(in oklab, var(--ukkp-highlight), white 88%)}
+.gembala{background: color-mix(in oklab, var(--ukkp-secondary), white 88%); font-weight:800}
+
+/* ===== ACTION ===== */
+.actions{
+  display:flex;
+  gap:6px;
+}
+.btn{
+  padding:6px 10px;
+  border-radius:8px;
+  border:0;
+  background: var(--ukkp-primary);
+  color: var(--ukkp-dark);
+  font-size:12px;
+  font-weight:800;
+  cursor:pointer;
+  box-shadow: 0 6px 16px rgba(255, 217, 61, 0.35);
+}
+.btn.danger{ background: var(--ukkp-secondary); color:#fff; }
+
+/* ===== FOOT ===== */
+.footer{
+  padding:8px 10px;
+  font-size:12px;
+  color: var(--ukkp-secondary);
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="brand">
+    <div class="mark">✦</div>
+    <div>
+      <strong>UKKP Admin</strong><br/>
+      <small>Light of Generation</small>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <a href="#">Dashboard</a>
+    <a href="#">Khotbah</a>
+    <a href="#">Kesaksian</a>
+    <a class="active" href="#">Pengguna</a>
+  </nav>
+
+  <button class="logout">Logout</button>
+</aside>
+
+<!-- CONTENT -->
+<main class="content">
+<div class="wrap">
+
+<div class="page-head">
+  <h1 class="page-title">Kelola Pengguna</h1>
+</div>
+
+<!-- FILTER -->
+<div class="filter">
+  <input placeholder="Cari nama atau email pengguna..." />
+  <select>
+    <option>Semua Role</option>
+    <option>Jemaat</option>
+    <option>Gembala</option>
+  </select>
+</div>
+
+<!-- TABLE -->
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+  <th>Pengguna</th>
+  <th>Username</th>
+  <th>Telepon</th>
+  <th>Role</th>
+  <th>Aksi</th>
+</tr>
+</thead>
+<tbody>
+
+<!-- ===== JEMAAT (7 DATA) ===== -->
+<tr>
+  <td><div class="name">Emma Johnson</div><div class="email">emma.j@mail.com</div></td>
+  <td>emmabeauty</td>
+  <td>083344455566</td>
+  <td><span class="role jemaat">Jemaat</span></td>
+  <td class="actions"><button class="btn">Detail</button></td>
+</tr>
+
+<tr>
+  <td><div class="name">David Chen</div><div class="email">david.chen@mail.com</div></td>
+  <td>davidfaith</td>
+  <td>083377788812</td>
+  <td><span class="role jemaat">Jemaat</span></td>
+  <td class="actions"><button class="btn">Detail</button></td>
+</tr>
+
+<tr>
+  <td><div class="name">Isabella Christy</div><div class="email">isabella@mail.com</div></td>
+  <td>bella.christy</td>
+  <td>081234567890</td>
+  <td><span class="role jemaat">Jemaat</span></td>
+  <td class="actions"><button class="btn">Detail</button></td>
+</tr>
+
+<tr>
+  <td><div class="name">Lucas Rivera</div><div class="email">lucas.r@mail.com</div></td>
+  <td>lucasjourney</td>
+  <td>083311122233</td>
+  <td><span class="role jemaat">Jemaat</span></td>
+  <td class="actions"><button class="btn">Detail</button></td>
+</tr>
+
+<tr>
+  <td><div class="name">Sarah Miller</div><div class="email">sarah.m@mail.com</div></td>
+  <td>sarahhope</td>
+  <td>082199988877</td>
+  <td><span class="role jemaat">Jemaat</span></td>
+  <td class="actions"><button class="btn">Detail</button></td>
+</tr>
+
+<!-- ===== GEMBALA ===== -->
+<tr>
+  <td><div class="name">Grace Miller</div><div class="email">grace@mail.com</div></td>
+  <td>gracemiller</td>
+  <td>082299900011</td>
+  <td><span class="role gembala">Gembala</span></td>
+</tr>
+
+<tr>
+  <td><div class="name">Nathan Brooks</div><div class="email">nathan@mail.com</div></td>
+  <td>nathan.brooks</td>
+  <td>082266677788</td>
+  <td><span class="role gembala">Gembala</span></td>
+</tr>
+
+</tbody>
+</table>
+
+<div class="footer">
+  Menampilkan 1–7 dari 7 pengguna
+</div>
+</div>
+
+</div>
+</main>
+</div>
+</body>
+</html>

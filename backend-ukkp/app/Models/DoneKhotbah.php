@@ -8,8 +8,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class DoneKhotbah extends Model
 {
-    protected $table = 'done_khotbahs';
-    protected $primaryKey = 'id_done';
+    protected $table = 'selesai_khotbahs';
+    protected $primaryKey = 'id_selesai';
     protected $guarded = [];
     public $timestamps = false; // Disable timestamps entirely for now
 
@@ -25,7 +25,7 @@ class DoneKhotbah extends Model
 
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'user_id_user', 'id_user');
+        return $this->belongsTo(User::class, 'id_user', 'id_user');
     }
 
     public function kesaksians(): HasMany

@@ -32,7 +32,9 @@ Route::prefix('khotbah')->name('khotbah.')->group(function () {
 Route::prefix('kesaksian')->name('kesaksian.')->group(function () {
     // Public views - bisa dibaca tanpa login
     Route::get('/', [KesaksianController::class, 'index'])->name('index');
-    Route::get('/{kesaksian}', [KesaksianController::class, 'show'])->name('show');
+    Route::get('/{kesaksian}', [KesaksianController::class, 'show'])
+        ->whereNumber('kesaksian')
+        ->name('show');
 });
 
 // Authentication Routes - UNIFIED (Semua role login disini)
@@ -74,8 +76,8 @@ Route::middleware('auth')->group(function () {
     Route::get('dm', [\App\Http\Controllers\DirectMessageController::class, 'index'])->name('dm.inbox');
     Route::post('dm/send', [\App\Http\Controllers\DirectMessageController::class, 'store'])->name('dm.send');
 
-    // Kesaksian Routes - Interactive Actions (Harus Login)
-    Route::prefix('kesaksian')->name('kesaksian.')->group(function () {
+    // Kesaksian Routes - Interactive Actions (Hanya Jemaat)
+    Route::middleware('roles:jemaat')->prefix('kesaksian')->name('kesaksian.')->group(function () {
         Route::get('/create', [KesaksianController::class, 'create'])->name('create');
         Route::post('/', [KesaksianController::class, 'store'])->name('store');
         Route::post('/{kesaksian}/like', [KesaksianController::class, 'toggleLike'])->name('like');
@@ -131,6 +133,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         
         // Admin User Management
         Route::resource('users', AdminUserController::class);
+        Route::post('users/{user}/verify', [AdminUserController::class, 'verify'])->name('users.verify');
     });
 });
 
@@ -142,6 +145,8 @@ Route::middleware(['auth', 'roles:gembala'])->prefix('gembala')->name('gembala.'
     Route::get('/khotbah/{khotbah}', [\App\Http\Controllers\Gembala\KhotbahController::class, 'show'])->name('khotbah.show');
     Route::post('/khotbah/{khotbah}/save', [\App\Http\Controllers\Gembala\KhotbahController::class, 'saveDraft'])->name('khotbah.save');
     Route::post('/khotbah/{khotbah}/validate', [\App\Http\Controllers\Gembala\KhotbahController::class, 'validateAndSend'])->name('khotbah.validate');
+    // Approve without edits: copy initial to final and mark as validated
+    Route::post('/khotbah/{khotbah}/approve', [\App\Http\Controllers\Gembala\KhotbahController::class, 'approve'])->name('khotbah.approve');
     
     // API untuk ayat referensi (used by both ValidationController and KhotbahController)
     Route::get('/api/ayat/pasal/{kitab}', [\App\Http\Controllers\Gembala\KhotbahController::class, 'getPasal'])->name('api.ayat.pasal');

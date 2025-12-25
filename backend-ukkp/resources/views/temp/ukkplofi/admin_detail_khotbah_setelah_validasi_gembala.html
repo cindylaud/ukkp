@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Lo-Fi UI — Detail Khotbah (Admin)</title>
+
+<style>
+:root{
+  --bg:#f5f5f5;
+  --panel:#ffffff;
+  --line:#d9d9d9;
+  --muted:#6b6b6b;
+  --text:#1f1f1f;
+  --radius:12px;
+  --shadow:0 6px 18px rgba(0,0,0,.05);
+  --font:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:var(--font);
+  background:var(--bg);
+  color:var(--text);
+}
+
+/* ===== LAYOUT ===== */
+.app{
+  display:grid;
+  grid-template-columns:220px 1fr;
+  min-height:100vh;
+}
+.sidebar{
+  background:#fff;
+  border-right:1px solid var(--line);
+  padding:14px 12px;
+}
+.content{
+  padding:18px;
+}
+.wrap{max-width:1200px}
+
+/* ===== SIDEBAR ===== */
+.brand{
+  display:flex;
+  gap:10px;
+  align-items:center;
+  padding:10px;
+  border:1px dashed var(--line);
+  border-radius:12px;
+  margin-bottom:14px;
+}
+.mark{
+  width:32px;height:32px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  display:grid;place-items:center;
+  font-weight:900;
+}
+.nav a{
+  display:block;
+  padding:8px 10px;
+  margin-bottom:4px;
+  border-radius:10px;
+  text-decoration:none;
+  color:var(--text);
+  font-size:14px;
+}
+.nav a.active{
+  background:#f2f2f2;
+  font-weight:800;
+}
+.nav a.logout{
+  color:#c62828;
+  margin-top:12px;
+}
+
+/* ===== HEADER ===== */
+.page-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  margin-bottom:10px;
+}
+.page-title{
+  margin:0;
+  font-size:26px;
+  font-weight:900;
+}
+.page-sub{
+  margin-top:4px;
+  font-size:13px;
+  color:var(--muted);
+}
+
+/* ===== BUTTON ===== */
+.btn{
+  padding:7px 14px;
+  border-radius:10px;
+  border:1px solid var(--line);
+  background:#fff;
+  font-size:13px;
+  font-weight:800;
+  cursor:pointer;
+}
+.btn.primary{
+  background:#111;
+  color:#fff;
+  border-color:#111;
+}
+.btn.outline:hover{background:#f2f2f2}
+
+/* ===== SECTION ===== */
+.section{
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  margin-top:10px;
+}
+.section-head{
+  padding:8px 12px;
+  border-bottom:1px solid var(--line);
+  font-weight:800;
+}
+.section-body{padding:10px 12px}
+
+/* ===== INFORMASI KHOTBAH (PADAT) ===== */
+.info-grid{
+  display:grid;
+  grid-template-columns:repeat(6,1fr);
+  gap:8px;
+  font-size:12.5px;
+}
+.info-item{
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:6px 8px;
+}
+.info-item span{
+  font-size:11px;
+  color:var(--muted);
+}
+.info-item strong{
+  display:block;
+  margin-top:2px;
+}
+.badge{
+  display:inline-block;
+  padding:4px 10px;
+  border-radius:999px;
+  font-size:12px;
+  font-weight:800;
+  border:1px solid var(--line);
+}
+
+/* ===== AUDIO ===== */
+.audio{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  background:#f1f1f1;
+  border-radius:999px;
+  padding:4px 8px;
+}
+.audio .bar{
+  flex:1;
+  height:4px;
+  background:#ccc;
+  border-radius:4px;
+}
+
+/* ===== GRID ===== */
+.grid-2{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+  margin-top:10px;
+}
+
+/* ===== PANEL ===== */
+.panel{
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:12px;
+  box-shadow:var(--shadow);
+}
+.panel-head{
+  padding:6px 10px;
+  background:#7a7f85;
+  color:#fff;
+  font-size:12px;
+  font-weight:900;
+}
+.panel-body{
+  padding:8px 10px;
+  font-size:13px;
+  line-height:1.35;
+}
+.panel-body p{
+  margin:0 0 6px 0;
+}
+.panel-body p:last-child{margin-bottom:0}
+
+/* ===== VALIDASI GEMBALA (COMPACT) ===== */
+.validation-compact{
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  font-size:13px;
+}
+.validation-meta{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+}
+.validation-note{
+  background:#f6f6f6;
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:6px 8px;
+}
+
+/* ===== ACTION ===== */
+.actions{
+  display:flex;
+  justify-content:flex-end;
+  gap:8px;
+  margin-top:12px;
+}
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:1000px){
+  .app{grid-template-columns:1fr}
+  .info-grid{grid-template-columns:1fr 1fr}
+  .grid-2{grid-template-columns:1fr}
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="brand">
+    <div class="mark">✦</div>
+    <div>
+      <strong>UKKP Admin</strong><br/>
+      <small>Light of Generation</small>
+    </div>
+  </div>
+  <nav class="nav">
+    <a href="#">Dashboard</a>
+    <a class="active" href="#">Khotbah</a>
+    <a href="#">Kesaksian</a>
+    <a href="#">Pengguna</a>
+    <a class="logout" href="#">Logout</a>
+  </nav>
+</aside>
+
+<!-- CONTENT -->
+<main class="content">
+<div class="wrap">
+
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Detail Khotbah</h1>
+    <div class="page-sub">Hidup Mengandalkan Tuhan</div>
+  </div>
+  <button class="btn outline">Kembali ke Daftar</button>
+</div>
+
+<!-- INFORMASI -->
+<section class="section">
+  <div class="section-head">Informasi Khotbah</div>
+  <div class="section-body info-grid">
+    <div class="info-item"><span>Judul</span><strong>Hidup Mengandalkan Tuhan</strong></div>
+    <div class="info-item"><span>Pengkhotbah</span><strong>Ps. Henny Kristianus</strong></div>
+    <div class="info-item"><span>Tanggal</span><strong>22 Des 2025</strong></div>
+    <div class="info-item"><span>Durasi</span><strong>8 menit</strong></div>
+    <div class="info-item"><span>Status</span><strong><span class="badge">Validasi Gembala</span></strong></div>
+    <div class="info-item">
+      <span>Audio</span>
+      <div class="audio"><span>▶</span><div class="bar"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- VALIDASI GEMBALA -->
+<section class="section">
+  <div class="section-head">Validasi Gembala Terbaru</div>
+  <div class="section-body validation-compact">
+    <div class="validation-meta">
+      <b>Grace Miller</b> • 22 Desember 2025 • 21:54
+    </div>
+    <div class="validation-note">
+      <b>Catatan:</b> overall sudah bagus, tadi saya menambahkan beberapa kalimat agar lebih mengena di hati jemaat.
+    </div>
+  </div>
+</section>
+
+<!-- TRANSKRIP -->
+<section class="grid-2">
+  <div class="panel">
+    <div class="panel-head">Transkrip Awal (Admin)</div>
+    <div class="panel-body">
+      <p>Dalam menjalani kehidupan, manusia seringkali mencari pertolongan dan perlindungan...</p>
+      <p>Firman Tuhan mengingatkan untuk tidak mengandalkan kekuatan sendiri...</p>
+      <p>Amsal 3:5 menasihati: “Percayalah kepada Tuhan dengan segenap hatimu...”</p>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">Transkrip Final (Gembala)</div>
+    <div class="panel-body">
+      <p>Dalam menjalani kehidupan, manusia diajak untuk sepenuhnya bersandar kepada Tuhan, bukan pada kekuatan atau pengertiannya sendiri...</p>
+    </div>
+  </div>
+</section>
+
+<!-- RINGKASAN -->
+<section class="grid-2">
+  <div class="panel">
+    <div class="panel-head">Ringkasan Awal (Admin)</div>
+    <div class="panel-body">
+      <p>Khotbah ini menekankan pentingnya tidak bersandar pada kekuatan sendiri, melainkan mempercayakan hidup sepenuhnya kepada Tuhan.</p>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">Ringkasan Final (Gembala)</div>
+    <div class="panel-body">
+      <p>Jemaat diajak hidup dalam iman dan pengharapan dengan mengandalkan Tuhan di setiap musim kehidupan.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ACTION -->
+<div class="actions">
+  <button class="btn outline">Edit</button>
+  <button class="btn primary">Siapkan Publikasi</button>
+</div>
+
+</div>
+</main>
+</div>
+</body>
+</html>

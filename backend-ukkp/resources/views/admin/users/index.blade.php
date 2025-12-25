@@ -12,6 +12,14 @@
   
 </div>
 
+@if(isset($newUsersCount) && $newUsersCount > 0)
+  <div class="alert alert-warning alert-dismissible fade show" role="alert">
+    <strong>Pengumuman:</strong> Ada <strong>{{ $newUsersCount }}</strong> pengguna baru belum diverifikasi.
+    <a href="{{ route('admin.users.index', array_merge(request()->all(), ['unverified' => 1])) }}" class="ms-2">Tampilkan hanya yang belum diverifikasi</a>
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  </div>
+@endif
+
 @if(session('success'))
   <div class="alert alert-success alert-dismissible fade show" role="alert">
     {{ session('success') }}
@@ -34,6 +42,14 @@
             <option value="gembala" {{ request('role') === 'gembala' ? 'selected' : '' }}>Gembala</option>
             <option value="jemaat" {{ request('role') === 'jemaat' ? 'selected' : '' }}>Jemaat</option>
           </select>
+        </div>
+        <div class="col-md-2 d-flex align-items-center">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" value="1" id="unverifiedCheck" name="unverified" {{ request('unverified') ? 'checked' : '' }}>
+            <label class="form-check-label" for="unverifiedCheck">
+              Belum diverifikasi
+            </label>
+          </div>
         </div>
         <div class="col-md-2">
           <button type="submit" class="btn btn-primary w-100">Filter</button>

@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Lo-Fi UI — Lihat Kesaksian (Admin)</title>
+
+<style>
+:root{
+  --bg:#f5f5f5;
+  --panel:#ffffff;
+  --line:#d9d9d9;
+  --muted:#6b6b6b;
+  --text:#1f1f1f;
+  --radius:12px;
+  --shadow:0 8px 20px rgba(0,0,0,.06);
+  --font:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:var(--font);
+  background:var(--bg);
+  color:var(--text);
+}
+
+/* ===== LAYOUT ===== */
+.app{
+  display:grid;
+  grid-template-columns:220px 1fr;
+  min-height:100vh;
+}
+.sidebar{
+  background:var(--panel);
+  border-right:1px solid var(--line);
+  padding:12px;
+}
+.content{padding:14px}
+.wrap{max-width:1000px}
+
+/* ===== SIDEBAR (SAMA PERSIS) ===== */
+.brand{
+  display:flex;gap:10px;align-items:center;
+  border:1px dashed var(--line);
+  padding:10px;border-radius:12px;margin-bottom:12px;
+}
+.mark{
+  width:32px;height:32px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  display:grid;place-items:center;
+  font-weight:900;
+}
+.nav a{
+  display:block;
+  padding:8px 10px;
+  border-radius:10px;
+  text-decoration:none;
+  color:var(--text);
+  font-size:14px;
+}
+.nav a.active{
+  background:#f2f2f2;
+  font-weight:800;
+}
+.logout{
+  margin-top:16px;
+  width:100%;
+  padding:8px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:#fff;
+  font-weight:700;
+}
+
+/* ===== HEADER ===== */
+.page-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  margin-bottom:10px;
+}
+.page-title{
+  margin:0;
+  font-size:26px;
+  font-weight:900;
+}
+.btn{
+  padding:8px 14px;
+  font-size:13px;
+  font-weight:800;
+  border-radius:10px;
+  border:1px solid #cfcfcf;
+  background:#efefef;
+  cursor:pointer;
+}
+.btn:hover{background:#e6e6e6}
+.btn.dark{
+  background:#111;
+  color:#fff;
+  border-color:#111;
+}
+
+/* ===== CARD ===== */
+.card{
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  padding:14px;
+}
+
+/* ===== META ===== */
+.badge{
+  display:inline-block;
+  padding:4px 10px;
+  font-size:12px;
+  border-radius:999px;
+  border:1px solid var(--line);
+  margin-bottom:6px;
+}
+.title{
+  font-size:22px;
+  font-weight:900;
+  margin:6px 0 4px;
+}
+.author{
+  font-size:13px;
+  color:var(--muted);
+  margin-bottom:10px;
+}
+
+/* ===== CONTENT ===== */
+.content-text{
+  font-size:13.5px;
+  line-height:1.45;
+}
+.content-text p{
+  margin:0 0 6px;
+}
+
+/* ===== META ROW ===== */
+.meta-row{
+  display:flex;
+  gap:8px;
+  margin-top:8px;
+}
+.meta-pill{
+  border:1px solid var(--line);
+  border-radius:999px;
+  padding:4px 10px;
+  font-size:12px;
+  font-weight:700;
+}
+
+/* ===== INFO GRID (COMPACT) ===== */
+.info-grid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:8px;
+  margin-top:10px;
+}
+.info-box{
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:6px 8px;
+  font-size:12px;
+}
+.info-box span{
+  font-size:11px;
+  color:var(--muted);
+  display:block;
+}
+
+/* ===== NOTICE (KECIL) ===== */
+.notice{
+  margin-top:10px;
+  padding:6px 8px;
+  border:1px dashed #aaa;
+  border-radius:10px;
+  font-size:12px;
+  background:#fafafa;
+}
+
+/* ===== REPORTS ===== */
+.reports{
+  margin-top:10px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:8px;
+}
+.reports h4{
+  margin:0 0 6px;
+  font-size:13px;
+}
+.report{
+  font-size:12px;
+  padding:6px 0;
+  border-top:1px solid #eee;
+}
+.report:first-child{border-top:none}
+.report span{
+  display:block;
+  font-size:11px;
+  color:var(--muted);
+}
+
+/* ===== ACTION ===== */
+.actions{
+  display:flex;
+  justify-content:flex-end;
+  gap:8px;
+  margin-top:12px;
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="brand">
+    <div class="mark">✦</div>
+    <div>
+      <strong>UKKP Admin</strong><br/>
+      <small>Light of Generation</small>
+    </div>
+  </div>
+  <nav class="nav">
+    <a href="#">Dashboard</a>
+    <a href="#">Khotbah</a>
+    <a class="active" href="#">Kesaksian</a>
+    <a href="#">Pengguna</a>
+  </nav>
+  <button class="logout">Logout</button>
+</aside>
+
+<!-- CONTENT -->
+<main class="content">
+<div class="wrap">
+
+  <div class="page-head">
+    <h1 class="page-title">Lihat Kesaksian</h1>
+    <button class="btn">Kembali ke Daftar</button>
+  </div>
+
+  <div class="card">
+
+    <span class="badge">Umum</span>
+    <h2 class="title">Mental lemah</h2>
+    <div class="author">Ditulis oleh <strong>David Chen</strong></div>
+
+    <div class="content-text">
+      <p>Orang yang benar-benar beriman tidak seharusnya mengalami penderitaan. Jika seseorang masih gagal, berarti imannya belum cukup kuat. Penderitaan adalah tanda kurangnya iman. Lemah banget sih mental anak jaman sekarang.</p>
+    </div>
+
+    <div class="meta-row">
+      <div class="meta-pill">❤️ 1 Suka</div>
+      <div class="meta-pill">🚩 4 Dilaporkan</div>
+    </div>
+
+    <div class="info-grid">
+      <div class="info-box"><span>Status</span><strong>Dilaporkan</strong></div>
+      <div class="info-box"><span>Tanggal</span><strong>18 Des 2025</strong></div>
+      <div class="info-box"><span>Kategori</span><strong>Kekuatan Iman</strong></div>
+    </div>
+
+    <div class="notice">
+      ⚠ Kesaksian ini telah dilaporkan oleh  <strong>4 jemaat</strong>.
+    </div>
+
+    <div class="reports">
+      <h4>Isi Laporan Jemaat</h4>
+      <div class="report">Konten menyesatkan secara rohani<span>Pelapor #1</span></div>
+      <div class="report">Menyudutkan jemaat lain<span>Pelapor #2</span></div>
+      <div class="report">Tidak sesuai ajaran Alkitab<span>Pelapor #3</span></div>
+      <div class="report">Berpotensi melukai iman jemaat<span>Pelapor #4</span></div>
+    </div>
+
+    <div class="actions">
+      <button class="btn">Pulihkan</button>
+      <button class="btn dark">Hapus</button>
+    </div>
+
+  </div>
+
+</div>
+</main>
+</div>
+</body>
+</html>

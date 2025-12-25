@@ -7,18 +7,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class BookmarkKhotbah extends Model
 {
-    protected $table = 'bookmark_khotbahs';
-    protected $primaryKey = 'id_bookmark';
-    public $timestamps = true;
-    const UPDATED_AT = null; // Disable updated_at
+    protected $table = 'simpan_khotbahs';
+    protected $primaryKey = 'id_simpan';
+    public $timestamps = false; // No timestamps in this table
 
     protected $fillable = [
         'id_user',
         'id_khotbah'
-    ];
-
-    protected $casts = [
-        'created_at' => 'datetime'
     ];
 
     // Relasi ke User

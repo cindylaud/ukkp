@@ -11,17 +11,12 @@ class Kesaksian extends Model
     protected $table = 'kesaksians';
     protected $primaryKey = 'id_kesaksian';
     protected $guarded = [];
-    public $timestamps = false; // only created_at exists, no updated_at
+    public $timestamps = false;
     protected $appends = ['display_nama'];
-    
-    protected $casts = [
-        'created_at' => 'datetime',
-        // no special casts now
-    ];
 
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'user_id_user', 'id_user');
+        return $this->belongsTo(User::class, 'id_user', 'id_user');
     }
 
     public function doneKhotbah(): BelongsTo
@@ -60,12 +55,12 @@ class Kesaksian extends Model
     {
         return $this->belongsToMany(
             KategoriKesaksian::class,
-            'kesaksian_kategori',
+            'kesaksian_kategoris',
             'id_kesaksian',
             'id_kategori_kesaksian',
             'id_kesaksian',
             'id_kategori_kesaksian'
-        )->withTimestamps();
+        );
     }
 
     public function panduan(): \Illuminate\Database\Eloquent\Relations\HasOne
@@ -78,11 +73,11 @@ class Kesaksian extends Model
         return $this->hasMany(LikeKesaksian::class, 'id_kesaksian', 'id_kesaksian');
     }
 
-    // Reports relationship (via ReviewKesaksian where report is not null)
+    // Reports relationship (via ReviewKesaksian where laporan is not null)
     public function reports(): HasMany
     {
         return $this->hasMany(ReviewKesaksian::class, 'id_kesaksian', 'id_kesaksian')
-                    ->whereNotNull('report');
+                    ->whereNotNull('laporan');
     }
 
     /**

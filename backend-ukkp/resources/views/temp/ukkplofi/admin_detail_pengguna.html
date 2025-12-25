@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Lo-Fi UI — Detail Pengguna (Admin)</title>
+
+<style>
+:root{
+  --bg:#f5f5f5;
+  --panel:#ffffff;
+  --line:#d9d9d9;
+  --muted:#6b6b6b;
+  --text:#1f1f1f;
+  --radius:12px;
+  --shadow:0 6px 18px rgba(0,0,0,.05);
+  --font:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:var(--font);
+  background:var(--bg);
+  color:var(--text);
+}
+
+/* ===== LAYOUT ===== */
+.app{
+  display:grid;
+  grid-template-columns:220px 1fr;
+  min-height:100vh;
+}
+.sidebar{
+  background:var(--panel);
+  border-right:1px solid var(--line);
+  padding:12px;
+}
+.content{padding:18px}
+.wrap{max-width:1200px}
+
+/* ===== SIDEBAR ===== */
+.brand{
+  display:flex;
+  gap:10px;
+  align-items:center;
+  border:1px dashed var(--line);
+  padding:10px;
+  border-radius:12px;
+  margin-bottom:12px;
+}
+.mark{
+  width:32px;height:32px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  display:grid;
+  place-items:center;
+  font-weight:900;
+}
+.nav a{
+  display:block;
+  padding:8px 10px;
+  border-radius:10px;
+  text-decoration:none;
+  color:var(--text);
+  font-size:14px;
+}
+.nav a.active{
+  background:#f2f2f2;
+  font-weight:800;
+}
+.logout{
+  margin-top:16px;
+  width:100%;
+  padding:8px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:#fff;
+  font-weight:700;
+}
+
+/* ===== PAGE ===== */
+.page-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:12px;
+}
+.page-title{
+  font-size:26px;
+  font-weight:900;
+}
+.btn{
+  padding:8px 14px;
+  border-radius:10px;
+  border:1px solid var(--line);
+  background:#fff;
+  font-size:13px;
+  font-weight:800;
+  cursor:pointer;
+}
+
+/* ===== SECTION ===== */
+.section{
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  margin-bottom:12px;
+}
+.section-head{
+  padding:8px 12px;
+  border-bottom:1px solid var(--line);
+  font-weight:800;
+}
+.section-body{padding:10px 12px}
+
+/* ===== USER INFO ===== */
+.user-grid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:10px;
+}
+.field{
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:8px;
+  font-size:13px;
+}
+.field span{
+  font-size:11px;
+  color:var(--muted);
+  display:block;
+}
+.role-pill{
+  display:inline-block;
+  margin-top:4px;
+  padding:4px 10px;
+  border-radius:999px;
+  font-size:12px;
+  font-weight:800;
+  border:1px solid var(--line);
+}
+
+/* ===== ACTIVITY ===== */
+.activity{
+  border-top:1px solid #eee;
+  padding:6px 0;
+  font-size:13px;
+}
+.activity:first-child{border-top:none}
+.activity span{
+  display:block;
+  font-size:11px;
+  color:var(--muted);
+}
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:1000px){
+  .app{grid-template-columns:1fr}
+  .user-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="brand">
+    <div class="mark">✦</div>
+    <div>
+      <strong>UKKP Admin</strong><br/>
+      <small>Light of Generation</small>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <a href="#">Dashboard</a>
+    <a href="#">Khotbah</a>
+    <a href="#">Kesaksian</a>
+    <a class="active" href="#">Pengguna</a>
+  </nav>
+
+  <button class="logout">Logout</button>
+</aside>
+
+<!-- CONTENT -->
+<main class="content">
+<div class="wrap">
+
+<div class="page-head">
+  <h1 class="page-title">Detail Pengguna</h1>
+  <button class="btn">Kembali</button>
+</div>
+
+<!-- INFO PENGGUNA -->
+<section class="section">
+  <div class="section-head">Informasi Pengguna</div>
+  <div class="section-body user-grid">
+
+    <div class="field">
+      <span>Nama Lengkap</span>
+      <strong>Emma Johnson</strong>
+    </div>
+
+    <div class="field">
+      <span>Username</span>
+      <strong>emmabeauty</strong>
+    </div>
+
+    <div class="field">
+      <span>Email</span>
+      <strong>emma.j@mail.com</strong>
+    </div>
+
+    <div class="field">
+      <span>No. Telepon</span>
+      <strong>083344455566</strong>
+    </div>
+
+    <div class="field">
+      <span>Tanggal Bergabung</span>
+      <strong>12 Desember 2025</strong>
+    </div>
+
+    <div class="field">
+      <span>Role</span>
+      <span class="role-pill">Jemaat</span>
+    </div>
+
+  </div>
+</section>
+
+<!-- AKTIVITAS KHOTBAH -->
+<section class="section">
+  <div class="section-head">Riwayat Membaca Khotbah</div>
+  <div class="section-body">
+    <div class="activity">
+      Hidup Mengandalkan Tuhan
+      <span>22 Desember 2025</span>
+    </div>
+    <div class="activity">
+      Jangan Takut Akan Hari Esok
+      <span>20 Desember 2025</span>
+    </div>
+    <div class="activity">
+      Tuhan Sumber Pengharapan
+      <span>18 Desember 2025</span>
+    </div>
+  </div>
+</section>
+
+<!-- AKTIVITAS KESAKSIAN -->
+<section class="section">
+  <div class="section-head">Aktivitas Kesaksian</div>
+  <div class="section-body">
+
+    <div class="activity">
+      Membaca kesaksian: “Disentuh Tuhan di Saat yang Tepat”
+      <span>21 Desember 2025</span>
+    </div>
+
+    <div class="activity">
+      Menulis kesaksian: “Doa di Tengah Ketakutan”
+      <span>Status: Dipublikasi • 19 Desember 2025</span>
+    </div>
+
+    <div class="activity">
+      Menulis kesaksian: “Iman Tanpa Pergumulan”
+      <span>Status: Dilaporkan • 17 Desember 2025</span>
+    </div>
+
+  </div>
+</section>
+
+</div>
+</main>
+</div>
+</body>
+</html>

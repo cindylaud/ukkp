@@ -1,81 +1,71 @@
 <div class="ukkp-sidebar">
 
   {{-- BRAND --}}
-  <div class="d-flex align-items-center gap-3 mb-4 px-3 pt-3">
-    <div class="logo-mark">✦</div>
-    <!-- <div class="fw-bold fs-5">Light of Generation</div> -->
+  <div class="sidebar-brand">
+    <img src="{{ asset('images/Logo_LG.png') }}" alt="Light of Generation" class="brand-logo-img" />
+    <div class="brand-text">Light of Generation</div>
   </div>
 
-  {{-- USER INFO --}}
-  @auth
-    <div class="d-flex align-items-center gap-3 mb-4 px-3">
-      <div class="rounded-circle d-flex align-items-center justify-content-center"
-           style="width:42px;height:42px;
-           background:linear-gradient(135deg,#FFD93D,#F39C12);
-           font-weight:700;">
-        {{ strtoupper(substr(auth()->user()->nama, 0, 1)) }}
-      </div>
-      <div class="lh-sm">
-        <div class="fw-semibold">{{ auth()->user()->nama }}</div>
-        <small class="text-muted text-capitalize">{{ auth()->user()->role }}</small>
-      </div>
-    </div>
-  @endauth
-
   {{-- NAVIGATION --}}
-  <ul class="list-unstyled d-flex flex-column gap-1 px-2">
+  <ul class="sidebar-menu">
 
     <li>
       <a href="{{ route('jemaat.dashboard') }}"
          class="sidebar-link {{ request()->routeIs('jemaat.dashboard') ? 'active' : '' }}">
-        Dashboard
+        <i class="bi bi-grid-fill"></i>
+        <span>Dashboard</span>
       </a>
     </li>
 
     <li>
       <a href="{{ route('khotbah.index') }}"
          class="sidebar-link {{ request()->routeIs('khotbah.*') ? 'active' : '' }}">
-        Khotbah
+        <i class="bi bi-journal-text"></i>
+        <span>Khotbah</span>
       </a>
     </li>
 
     <li>
       <a href="{{ route('kesaksian.index') }}"
          class="sidebar-link {{ request()->routeIs('kesaksian.*') ? 'active' : '' }}">
-        Kesaksian
+        <i class="bi bi-chat-heart-fill"></i>
+        <span>Kesaksian</span>
       </a>
     </li>
 
-    <li class="mt-3 px-3 text-uppercase small text-muted fw-semibold">
-      Aktivitas Saya
-    </li>
+    <li class="sidebar-divider"></li>
 
     <li>
       <a href="{{ route('jemaat.refleksi.index') }}"
          class="sidebar-link {{ request()->routeIs('jemaat.refleksi.*') ? 'active' : '' }}">
-        Refleksi
+        <i class="bi bi-pen"></i>
+        <span>Refleksi</span>
       </a>
     </li>
 
     <li>
       <a href="{{ route('jemaat.bookmarks.index') }}"
          class="sidebar-link {{ request()->routeIs('jemaat.bookmarks.*') ? 'active' : '' }}">
-        Tersimpan
+        <i class="bi bi-bookmark-fill"></i>
+        <span>Tersimpan</span>
       </a>
     </li>
 
     <li>
       <a href="{{ route('profile.show') }}"
          class="sidebar-link {{ request()->routeIs('profile.*') ? 'active' : '' }}">
-        Profil
+        <i class="bi bi-person-circle"></i>
+        <span>Profil</span>
       </a>
     </li>
 
-    <li class="mt-3">
+    {{-- LOGOUT --}}
+    <li class="sidebar-logout">
       <form action="{{ route('logout') }}" method="POST">
         @csrf
-        <button class="sidebar-link text-danger w-100 text-start">
-          Logout
+        <button class="sidebar-link logout-link w-100 text-start">
+          <i class="bi bi-box-arrow-right"></i>
+          <span>Logout</span>
         </button>
       </form>
     </li>
@@ -84,34 +74,118 @@
 </div>
 
 <style>
-  .sidebar-link {
-    display: block;
-    padding: 12px 14px;
-    border-radius: 12px;
-    text-decoration: none;
-    color: #2D3436;
-    font-weight: 600;
+  /* ===== SIDEBAR FIX – FEEL LAMA, TIDAK KE KANAN ===== */
+.ukkp-sidebar{
+  display:flex;
+  flex-direction:column;
+  height:100%;
+  overflow:hidden;
+}
+
+/* BRAND */
+.sidebar-brand{
+  text-align:center;
+  padding:22px 16px 18px; /* ⬅️ LEBIH RINGKAS */
+  border-bottom:1px solid #f0f0f0;
+  margin-bottom:12px;
+}
+
+.brand-logo-img{
+  width:64px; /* ⬅️ lebih kecil */
+  height:auto;
+  margin:0 auto 8px;
+  display:block;
+}
+
+.brand-text{
+  font-size:1rem;
+  font-weight:800;
+  color:#2D3436;
+}
+
+/* MENU */
+.sidebar-menu{
+  list-style:none;
+  margin:0;
+  padding:6px 8px;   /* ⬅️ INI KUNCI: JANGAN TERLALU BESAR */
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+  flex:1;
+}
+
+/* LINK */
+.sidebar-link{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:10px 12px; /* ⬅️ LEBIH NEMPEL */
+  border-radius:10px;
+  text-decoration:none;
+  font-weight:600;
+  font-size:.94rem;
+  color:#2D3436;
+  background:transparent;
+  border:none;
+  transition:.18s ease;
+}
+
+.sidebar-link i{
+  width:20px;
+  text-align:center;
+  font-size:1.1rem;
+  flex-shrink:0;
+}
+
+/* HOVER */
+.sidebar-link:hover{
+  background:rgba(255,217,61,.15);
+}
+
+/* ACTIVE */
+.sidebar-link.active{
+  background:linear-gradient(
+    135deg,
+    rgba(255,217,61,.28),
+    rgba(78,205,196,.18)
+  );
+  box-shadow:0 2px 6px rgba(255,217,61,.18);
+}
+
+/* DIVIDER */
+.sidebar-divider{
+  height:1px;
+  background:#f0f0f0;
+  margin:6px 10px;
+}
+
+/* LOGOUT */
+.sidebar-logout{
+  margin-top:auto;
+}
+
+.logout-link{
+  color:#DC2626;
+}
+
+.logout-link:hover{
+  background:rgba(220,38,38,.08);
+}
+
+/* MOBILE */
+@media (max-width:991px){
+  .sidebar-brand{
+    padding:20px 14px 16px;
   }
 
-  .sidebar-link:hover {
-    background: rgba(255,217,61,.18);
+  .brand-logo-img{
+    width:60px;
   }
 
-  .sidebar-link.active {
-    background: linear-gradient(
-      135deg,
-      rgba(255,217,61,.35),
-      rgba(78,205,196,.25)
-    );
+  .sidebar-link{
+    padding:11px 14px;
+    font-size:.96rem;
   }
+}
 
-  .logo-mark {
-    width: 42px;
-    height: 42px;
-    border-radius: 12px;
-    background: linear-gradient(135deg, #FFD93D, #F39C12);
-    display: grid;
-    place-items: center;
-    font-weight: 800;
-  }
 </style>

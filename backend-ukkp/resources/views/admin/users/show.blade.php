@@ -8,6 +8,12 @@
   <h1 class="h3 mb-0">Detail Pengguna</h1>
   <div>
     <a href="{{ route('admin.users.edit', $user->id_user) }}" class="btn btn-warning me-2">Edit</a>
+    @if(!$user->is_verified)
+      <form action="{{ route('admin.users.verify', $user->id_user) }}" method="POST" class="d-inline">
+        @csrf
+        <button type="submit" class="btn btn-success me-2">Verifikasi Pengguna</button>
+      </form>
+    @endif
     <a href="{{ route('admin.users.index') }}" class="btn btn-outline-secondary">Kembali</a>
   </div>
 </div>
@@ -51,9 +57,20 @@
             <strong>Telepon:</strong><br>
             <span class="text-muted">{{ $user->no_telp }}</span>
           </p>
+          <p class="mb-2">
+            <strong>Status Verifikasi:</strong><br>
+            @if($user->is_verified)
+              <span class="badge bg-success">Terverifikasi</span>
+              @if($user->verified_at)
+                <span class="text-muted small">({{ $user->verified_at->format('d M Y H:i') }})</span>
+              @endif
+            @else
+              <span class="badge bg-warning text-dark">Belum diverifikasi</span>
+            @endif
+          </p>
           <p class="mb-0">
             <strong>Bergabung:</strong><br>
-            <span class="text-muted">{{ $user->created_at->format('d M Y') }}</span>
+            <span class="text-muted">{{ $user->tanggal_join?->format('d M Y') }}</span>
           </p>
         </div>
       </div>

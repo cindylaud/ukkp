@@ -22,6 +22,10 @@
     /* Neutral colors for balance */
     --ukkp-dark: #2D3436;      /* text utama */
     --ukkp-light: #F8F9FA;     /* background section */
+
+    /* Gradients */
+    --primary-gradient: linear-gradient(135deg, #FFD93D 0%, #FFA07A 100%);
+    --secondary-gradient: linear-gradient(135deg, #FF6B9D 0%, #4ECDC4 100%);
 }
 
 /* Simple utility classes to apply palette without changing Bootstrap */
@@ -116,10 +120,47 @@
 
 /* Gradient backgrounds for hero sections */
 .ukkp-gradient-primary {
-    background: linear-gradient(135deg, var(--ukkp-primary) 0%, var(--ukkp-highlight) 100%);
+    background: var(--primary-gradient);
 }
 .ukkp-gradient-secondary {
-    background: linear-gradient(135deg, var(--ukkp-secondary) 0%, var(--ukkp-accent) 100%);
+    background: var(--secondary-gradient);
+}
+
+/* Card, Badge, Alert, Header base styles */
+.card-ukkp {
+    background-color: #fff;
+    border-radius: 14px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+    border: 1px solid color-mix(in oklab, var(--ukkp-dark), white 92%);
+}
+.badge-ukkp {
+    display: inline-block;
+    padding: .35rem .6rem;
+    border-radius: 8px;
+    background: color-mix(in oklab, var(--ukkp-highlight), white 78%);
+    color: var(--ukkp-dark);
+    font-weight: 600;
+}
+.alert-ukkp {
+    border-radius: 12px;
+    padding: .75rem 1rem;
+    background: color-mix(in oklab, var(--ukkp-accent), white 85%);
+    border: 1px solid color-mix(in oklab, var(--ukkp-accent), white 75%);
+    color: var(--ukkp-dark);
+}
+.alert-ukkp-warning {
+    background: color-mix(in oklab, var(--ukkp-highlight), white 85%);
+    border-color: color-mix(in oklab, var(--ukkp-highlight), white 75%);
+}
+.alert-ukkp-secondary {
+    background: color-mix(in oklab, var(--ukkp-secondary), white 88%);
+    border-color: color-mix(in oklab, var(--ukkp-secondary), white 75%);
+    color: #40202a;
+}
+.header-ukkp {
+    background: #fff;
+    border-bottom: 1px solid color-mix(in oklab, var(--ukkp-dark), white 92%);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.04);
 }
 
 /* Navbar link theming - colorful active states */

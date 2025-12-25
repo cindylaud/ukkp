@@ -278,7 +278,9 @@ class AdminKhotbahController extends Controller
 
     /**
      * Step 2: Process uploaded audio + metadata
-     * Store khotbah, trigger STT & TextRank processing
+     * Store khotbah, save audio locally, dispatch async GCS upload + STT job
+     * 
+     * REFACTORED: GCS upload moved to UploadAudioToGCSJob to avoid 60s timeout
      */
     public function store(Request $request)
     {
@@ -302,68 +304,47 @@ class AdminKhotbahController extends Controller
 
             // === 1. SIMPAN AUDIO LOKAL ===
             $localPath = $request->file('audio_file')->store('khotbah', 'public');
-            $localFullPath = storage_path('app/public/' . $localPath);
-
-            // === 2. SET PATH CREDENTIALS ===
-            $keyFilePath = base_path('storage/app/google/ukkp-gcs.json');
-
-            putenv("GOOGLE_APPLICATION_CREDENTIALS={$keyFilePath}");
-
-            if (!file_exists($keyFilePath)) {
-                throw new \Exception("GCS credentials not found at: {$keyFilePath}");
-            }
-
-            $projectId = env('GOOGLE_PROJECT_ID', 'peaceful-bruin-479114-h0');
-            $bucketName = env('GOOGLE_BUCKET', 'ukkp-audio');
-
-            // === 3. INISIALISASI GCS CLIENT ===
-            $gcs = new StorageClient([
-                'keyFilePath' => $keyFilePath,
-                'projectId' => $projectId,
-            ]);
-
-            $bucket = $gcs->bucket($bucketName);
-
-            // === 4. UPLOAD FILE WITH ORIGINAL NAME ===
             $originalName = $request->file('audio_file')->getClientOriginalName();
-            $gcsObjectName = 'audio/' . $originalName;
 
-            $bucket->upload(
-                fopen($localFullPath, 'r'),
-                [
-                    'name' => $gcsObjectName,
-                ]
-            );
-
-            // === 5. SIMPAN DATA KHOTBAH & TRIGGER JOB (NON-BLOCKING) ===
-            $gcsUri = 'gs://' . $bucketName . '/' . $gcsObjectName;
-
+            // === 2. CREATE KHOTBAH RECORD WITH TEMPORARY LOCAL PATH ===
             $khotbah = Khotbah::create([
                 'judul' => $validated['judul'],
                 'nama_pengkhotbah' => $validated['nama_pengkhotbah'],
                 'tanggal_khotbah' => $validated['tanggal_khotbah'],
-                'audio_file' => $gcsUri,
+                'audio_file' => $localPath,  // Temporary: will be updated by UploadAudioToGCSJob
                 'id_status_khotbah' => \App\Models\StatusKhotbah::DRAFT,
                 'transkrip_awal' => null,
                 'ringkasan_awal' => null,
+                'estimasi' => 0,  // Default to 0
             ]);
 
+            // === 3. SYNC TOPIKS ===
             if (!empty($validated['topik'])) {
                 $khotbah->topiks()->sync($validated['topik']);
             }
 
-            // Dispatch job background (tidak menunggu)
-            ProcessKhotbahJob::dispatch($khotbah->id_khotbah);
+            // === 4. DISPATCH ASYNC GCS UPLOAD JOB ===
+            // This job will:
+            //   - Upload to GCS
+            //   - Update audio_file URI
+            //   - Delete local copy
+            //   - Dispatch ProcessKhotbahJob for STT + summarization
+            \App\Jobs\UploadAudioToGCSJob::dispatch(
+                $khotbah->id_khotbah,
+                $localPath,
+                $originalName
+            );
 
-            // Redirect ke halaman detail agar UX langsung melihat status
+            // === 5. RETURN IMMEDIATELY ===
             return redirect()->route('admin.khotbah.show', $khotbah)
-                ->with('success', 'Audio diunggah. Pemrosesan dimulai di background.');
+                ->with('success', 'Audio diterima. Upload ke cloud dan pemrosesan dimulai di background.');
+
         } catch (\Throwable $e) {
-            \Log::error('STORE KHOTBAH ERROR: ' . $e->getMessage());
+            \Log::error('STORE KHOTBAH ERROR: ' . $e->getMessage(), ['exception' => $e]);
 
             return back()
                 ->withInput()
-                ->with('error', 'Terjadi kesalahan saat upload/proses audio: ' . $e->getMessage());
+                ->with('error', 'Terjadi kesalahan saat menyimpan khotbah: ' . $e->getMessage());
         }
     }
 
