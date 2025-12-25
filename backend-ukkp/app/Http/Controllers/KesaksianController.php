@@ -25,6 +25,8 @@ class KesaksianController extends Controller
 
         $query = Kesaksian::with(['user', 'statusKesaksian', 'panduan', 'likes', 'kategoris'])
             ->withCount('reports') // Add reports count
+            // Jemaat HANYA melihat status id 1 (Dipublikasikan)
+            ->where('id_status_kesaksian', 1)
             ->when($request->filled('kategori'), function ($q) use ($request) {
                 $q->whereHas('kategoriKesaksian', function ($k) use ($request) {
                     $k->where('nama_kategori', $request->kategori);
@@ -89,7 +91,6 @@ class KesaksianController extends Controller
             $rules['perjumpaan'] = 'required|string';
             $rules['kehidupan_sesudah'] = 'required|string';
         }
-
 
         $validator = Validator::make($request->all(), $rules);
 
@@ -165,6 +166,24 @@ class KesaksianController extends Controller
             $kesaksian = Kesaksian::with(['user', 'statusKesaksian', 'kategoriKesaksian', 'panduan'])
                 ->findOrFail($id);
 
+            // Jemaat hanya boleh membuka jika status id = 1 (Dipublikasikan)
+            if ((int)($kesaksian->id_status_kesaksian ?? 0) !== 1) {
+                if (request()->wantsJson()) {
+                    return response()->json([
+                        'status' => 'error',
+                        'message' => 'Kesaksian tidak tersedia'
+                    ], 404);
+                }
+                return abort(404);
+            }
+
+            // Load comments (bukan laporan) untuk ditampilkan
+            $comments = ReviewKesaksian::with('user')
+                ->where('id_kesaksian', $kesaksian->id_kesaksian)
+                ->whereNotNull('komentar')
+                ->latest('created_at')
+                ->get();
+
             // Increment view count (simple approach; can be improved to avoid multiple counts per session)
             // view_count dihapus sesuai permintaan; tidak lagi diincrement
 
@@ -175,7 +194,7 @@ class KesaksianController extends Controller
                 ]);
             }
 
-            return view('jemaat.kesaksian.show', compact('kesaksian'));
+            return view('jemaat.kesaksian.show', compact('kesaksian', 'comments'));
 
         } catch (\Exception $e) {
             if (request()->wantsJson()) {
@@ -344,67 +363,217 @@ class KesaksianController extends Controller
         }
     }
 
+    /**
+     * Store a comment on a testimony (bukan laporan)
+     */
+    public function storeComment(Kesaksian $kesaksian, Request $request)
+    {
+        try {
+            $user = Auth::user();
+            if (!$user) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Silakan login terlebih dahulu'
+                ], 401);
+            }
+
+            // Validasi
+            $validated = $request->validate([
+                'komentar' => 'required|string|max:500'
+            ]);
+
+            // Jemaat hanya bisa komentar pada kesaksian status = 1 (Dipublikasikan)
+            if ((int)($kesaksian->id_status_kesaksian ?? 0) !== 1) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Tidak dapat menambahkan komentar pada kesaksian ini'
+                ], 403);
+            }
+
+            // Simpan komentar
+            $comment = ReviewKesaksian::create([
+                'id_kesaksian' => $kesaksian->id_kesaksian,
+                'id_user' => $user->id_user,
+                'komentar' => $validated['komentar'],
+                'laporan' => null,
+            ]);
+
+            // Load user relation untuk response
+            $comment->load('user');
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Komentar berhasil ditambahkan',
+                'data' => [
+                    'id_review' => $comment->id_review,
+                    'user' => [
+                        'nama' => $comment->user->nama,
+                        'username' => $comment->user->username,
+                    ],
+                    'komentar' => $comment->komentar,
+                    'created_at' => $comment->created_at->diffForHumans(),
+                ]
+            ], 201);
+
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validasi gagal',
+                'errors' => $e->errors()
+            ], 422);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal menyimpan komentar: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
     // ===== Jemaat interaction endpoints =====
     public function toggleLike(Kesaksian $kesaksian)
     {
-        $userId = Auth::id();
-        $existing = LikeKesaksian::where('id_user',$userId)->where('id_kesaksian',$kesaksian->id_kesaksian)->first();
-        if($existing){
-            $existing->delete();
-        } else {
-            LikeKesaksian::create(['id_user'=>$userId,'id_kesaksian'=>$kesaksian->id_kesaksian]);
+        try {
+            $user = Auth::user();
+            if (!$user) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Silakan login terlebih dahulu'
+                ], 401);
+            }
+
+            // Cek status saat ini
+            $existingLike = $user->likeKesaksians()->where('id_kesaksian', $kesaksian->id_kesaksian)->first();
+
+            if ($existingLike) {
+                // AKSI: UNLIKE (Hapus dari suka)
+                $existingLike->delete();
+                $isLiked = false;
+                $message = 'Kamu membatalkan suka pada kesaksian ini';
+            } else {
+                // AKSI: LIKE (Tambah ke suka)
+                $user->likeKesaksians()->create([
+                    'id_kesaksian' => $kesaksian->id_kesaksian,
+                ]);
+                $isLiked = true;
+                $message = 'Kesaksian ditambahkan ke suka';
+            }
+
+            // Get updated state
+            $state = [
+                'liked' => $isLiked
+            ];
+
+            if (request()->wantsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'state' => $state,
+                    'message' => $message
+                ], 200);
+            }
+
+            return back()->with('success', $message);
+        } catch (\Exception $e) {
+            if (request()->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Gagal memproses aksi suka: ' . $e->getMessage()
+                ], 500);
+            }
+            return back()->withErrors(['error' => 'Gagal memproses aksi suka']);
         }
-        return response()->json([
-            'status' => 'success',
-            'data'=>[
-                'kesaksian' => $kesaksian->fresh(['user']),
-                'likes_count' => LikeKesaksian::where('id_kesaksian',$kesaksian->id_kesaksian)->count()
-            ]
-        ]);
     }
 
     public function report(Kesaksian $kesaksian, Request $request)
     {
-        $request->validate(['laporan' => 'required|string|max:255']);
-        // Prevent duplicate report by same user
-        $userId = Auth::id();
-        $already = ReviewKesaksian::where('id_kesaksian', $kesaksian->id_kesaksian)
-            ->where('id_user', $userId)
-            ->whereNotNull('laporan')
-            ->first();
-            if ($already) {
-                return response()->json(['status' => 'error', 'message' => 'Anda sudah melaporkan kesaksian ini sebelumnya'], 409);
+        try {
+            $request->validate(['laporan' => 'required|string|max:255']);
+            
+            $user = Auth::user();
+            if (!$user) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Silakan login terlebih dahulu'
+                ], 401);
             }
+
+            // Prevent duplicate report by same user
+            $already = ReviewKesaksian::where('id_kesaksian', $kesaksian->id_kesaksian)
+                ->where('id_user', $user->id_user)
+                ->whereNotNull('laporan')
+                ->first();
+                
+            if ($already) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Kamu sudah melaporkan kesaksian ini sebelumnya'
+                ], 409);
+            }
+            
             ReviewKesaksian::create([
                 'id_kesaksian' => $kesaksian->id_kesaksian,
-                'id_user' => $userId,
+                'id_user' => $user->id_user,
                 'laporan' => $request->laporan,
                 'komentar' => null,
             ]);
-            $totalReports = ReviewKesaksian::where('id_kesaksian',$kesaksian->id_kesaksian)->whereNotNull('laporan')->count();
-            if($totalReports >= 3){
-                // Tandai status kesaksian sebagai Dilaporkan jika kolom status ada
-                $statusDilaporkan = StatusKesaksian::where('nama_status','Dilaporkan')->first();
-                if($statusDilaporkan && \Schema::hasColumn('kesaksians','id_status_kesaksian')){
-                    $kesaksian->id_status_kesaksian = $statusDilaporkan->id_status_kesaksian;
-                    $kesaksian->save();
-                }
+            
+            $totalReports = ReviewKesaksian::where('id_kesaksian', $kesaksian->id_kesaksian)
+                ->whereNotNull('laporan')
+                ->count();
+
+            // Threshold terpenuhi: segera takedown dari Jemaat (status id = 2)
+            if ($totalReports >= 3 && \Schema::hasColumn('kesaksians', 'id_status_kesaksian')) {
+                $kesaksian->id_status_kesaksian = 2; // Dilaporkan
+                $kesaksian->save();
             }
-            return response()->json(['status' => 'success', 'message' => 'Laporan diterima', 'data' => ['total_reports' => $totalReports]]);
+            
+            return response()->json([
+                'success' => true,
+                'message' => 'Laporan kamu sudah diterima. Terima kasih atas kepedulianmu.'
+            ], 200);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal memproses laporan: ' . $e->getMessage()
+            ], 500);
+        }
     }
 
     public function share(Kesaksian $kesaksian)
     {
-        ShareKesaksian::create([
-            'id_kesaksian' => $kesaksian->id_kesaksian,
-            'id_user' => Auth::id(),
-            'platform' => 'internal'
-        ]);
-        $shares = ShareKesaksian::where('id_kesaksian',$kesaksian->id_kesaksian)->count();
-        return response()->json(['status'=>'success','message'=>'Berhasil dibagikan','data'=>[
-            'kesaksian'=>$kesaksian->fresh(),
-            'shares_count'=>$shares
-        ]]);
+        try {
+            // Generate URL publik (sudah public accessible di route)
+            $shareUrl = url('/kesaksian/' . $kesaksian->id_kesaksian);
+            
+            // Track share (optional)
+            if (Auth::check()) {
+                // Catat share minimal kolom yang tersedia (hindari kolom yang tidak ada)
+                ShareKesaksian::firstOrCreate([
+                    'id_kesaksian' => $kesaksian->id_kesaksian,
+                    'id_user' => Auth::id(),
+                ]);
+            }
+
+            // Generate share links untuk platform
+            $whatsappUrl = 'https://wa.me/?text=' . urlencode("Baca kesaksian: {$kesaksian->judul}\n{$shareUrl}");
+            $telegramUrl = 'https://t.me/share/url?url=' . urlencode($shareUrl) . '&text=' . urlencode($kesaksian->judul);
+
+            return response()->json([
+                'success' => true,
+                'data' => [
+                    'share_url' => $shareUrl,
+                    'whatsapp_url' => $whatsappUrl,
+                    'telegram_url' => $telegramUrl,
+                    'title' => $kesaksian->judul,
+                ],
+                'message' => 'Link berhasil dibuat'
+            ], 200);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal membuat link: ' . $e->getMessage()
+            ], 500);
+        }
     }
 
     /**

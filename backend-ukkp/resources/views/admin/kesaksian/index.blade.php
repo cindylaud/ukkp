@@ -14,27 +14,31 @@
 
 <div class="card">
   <div class="card-body">
-    <!-- Filters -->
-    <div class="row g-2 mb-3">
-      <div class="col-md-4">
-        <input type="text" class="form-control" placeholder="Cari kesaksian..." />
+    <!-- Filters - 3 kolom grid -->
+    <form method="GET" action="{{ route('admin.kesaksian.index') }}">
+      <div class="row g-2 mb-3">
+        <div class="col-md-4">
+          <input type="text" name="search" class="form-control" placeholder="Cari kesaksian..." value="{{ request('search') }}" />
+        </div>
+        <div class="col-md-3">
+          <select name="status" class="form-select">
+            <option value="">Semua Status</option>
+            <option value="Dipublikasikan" {{ request('status') === 'Dipublikasikan' ? 'selected' : '' }}>Dipublikasikan</option>
+            <option value="Dilaporkan" {{ request('status') === 'Dilaporkan' ? 'selected' : '' }}>Dilaporkan</option>
+            <option value="Dihapus" {{ request('status') === 'Dihapus' ? 'selected' : '' }}>Dihapus</option>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <select name="sort" class="form-select">
+            <option value="terbaru" {{ request('sort') === 'terbaru' || !request('sort') ? 'selected' : '' }}>Urutkan: Terbaru</option>
+            <option value="terlama" {{ request('sort') === 'terlama' ? 'selected' : '' }}>Terlama</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <button type="submit" class="btn btn-primary w-100">Filter</button>
+        </div>
       </div>
-      <div class="col-md-3">
-        <select class="form-select">
-          <option value="">Semua Status</option>
-          <option value="menunggu">Menunggu</option>
-          <option value="dipublikasikan">Dipublikasikan</option>
-          <option value="ditolak">Ditolak</option>
-        </select>
-      </div>
-      <div class="col-md-3">
-        <select class="form-select">
-          <option value="">Urutkan: Terbaru</option>
-          <option value="oldest">Terlama</option>
-          <option value="popular">Terpopuler</option>
-        </select>
-      </div>
-    </div>
+    </form>
 
     <!-- Table -->
     <div class="table-responsive">
@@ -60,15 +64,20 @@
               <div class="fw-medium">{{ Str::limit($kesaksian->judul, 50) }}</div>
               <small class="text-muted">{{ Str::limit($kesaksian->isi_kesaksian, 80) }}</small>
             </td>
-            <td>{{ $kesaksian->created_at ? $kesaksian->created_at->format('d M Y') : '-' }}</td>
+            <td>{{ $kesaksian->created_at ? $kesaksian->created_at->translatedFormat('d M Y') : '-' }}</td>
             <td>
               @if(isset($kesaksian->statusKesaksian))
-                @if($kesaksian->statusKesaksian->nama_status === 'Menunggu')
-                  <span class="badge bg-warning text-dark">Menunggu</span>
-                @elseif($kesaksian->statusKesaksian->nama_status === 'Dipublikasikan')
+                @php
+                  $statusName = $kesaksian->statusKesaksian->nama_status;
+                @endphp
+                @if($statusName === 'Dipublikasikan')
                   <span class="badge bg-success">Dipublikasikan</span>
+                @elseif($statusName === 'Dilaporkan')
+                  <span class="badge bg-warning text-dark">Dilaporkan</span>
+                @elseif($statusName === 'Dihapus')
+                  <span class="badge bg-secondary">Dihapus</span>
                 @else
-                  <span class="badge bg-danger">Ditolak</span>
+                  <span class="badge bg-info">{{ $statusName }}</span>
                 @endif
               @else
                 <span class="badge bg-secondary">Belum Diproses</span>
@@ -76,12 +85,14 @@
             </td>
             <td>
               <div class="btn-group btn-group-sm" role="group">
-                <a href="#" class="btn btn-outline-primary">Lihat</a>
-                <form action="#" method="POST" onsubmit="return confirm('Yakin hapus kesaksian ini?')">
+                <a href="{{ route('admin.kesaksian.show', $kesaksian->id_kesaksian) }}" class="btn btn-outline-primary">Lihat</a>
+                @if($kesaksian->statusKesaksian && $kesaksian->statusKesaksian->nama_status !== 'Dihapus')
+                <form action="{{ route('admin.kesaksian.destroy', $kesaksian->id_kesaksian) }}" method="POST" class="d-inline" onsubmit="return confirm('Yakin hapus kesaksian ini?')">
                   @csrf
                   @method('DELETE')
                   <button type="submit" class="btn btn-danger">Hapus</button>
                 </form>
+                @endif
               </div>
             </td>
           </tr>

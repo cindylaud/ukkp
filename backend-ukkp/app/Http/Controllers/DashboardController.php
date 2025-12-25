@@ -16,7 +16,7 @@ class DashboardController extends Controller
         // KPI untuk admin dashboard
         $menungguGembala = Khotbah::where('id_status_khotbah', StatusKhotbah::EDIT_ADMIN)->count();
 
-        $perluRevisi = Khotbah::where('id_status_khotbah', StatusKhotbah::REVISI_GEMBALA)->count();
+        $perluRevisi = Khotbah::where('id_status_khotbah', StatusKhotbah::VALIDASI_GEMBALA)->count();
 
         // Kesaksian yang berstatus 'baru'
         $kesaksianBaru = Kesaksian::whereHas('statusKesaksian', function($q) {
@@ -62,7 +62,7 @@ class DashboardController extends Controller
         // Riwayat validasi terbaru oleh semua gembala
         $riwayatValidasi = \App\Models\RiwayatValidasi::with(['khotbah', 'user'])
             ->whereHas('khotbah', function ($q) {
-                $q->where('id_status_khotbah', StatusKhotbah::REVISI_GEMBALA);
+                $q->where('id_status_khotbah', StatusKhotbah::VALIDASI_GEMBALA);
             })
             ->orderByDesc('tanggal_validasi')
             ->limit(10)

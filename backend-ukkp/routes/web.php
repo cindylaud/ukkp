@@ -59,10 +59,15 @@ Route::middleware('auth')->group(function () {
 
     // Khotbah Routes - Interactive Actions (Harus Login)
     Route::prefix('khotbah')->name('khotbah.')->group(function () {
+        // Get interaction state
+        Route::get('/{khotbah}/state', [KhotbahController::class, 'getInteractionState'])->name('state');
+        
         // Actions (like, bookmark, etc) - require auth
         Route::post('/{khotbah}/like', [KhotbahController::class, 'toggleLike'])->name('like');
         Route::post('/{khotbah}/bookmark', [KhotbahController::class, 'toggleBookmark'])->name('bookmark');
         Route::post('/{khotbah}/done', [KhotbahController::class, 'markAsDone'])->name('done');
+        Route::get('/{khotbah}/share', [KhotbahController::class, 'generateShareLink'])->name('share');
+        
         // Refleksi actions
         Route::post('/{khotbah}/refleksi', [RefleksiController::class, 'store'])->name('refleksi.store');
         Route::delete('/{khotbah}/refleksi/{refleksi}', [RefleksiController::class, 'destroy'])->name('refleksi.destroy');
@@ -127,9 +132,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('khotbah/{khotbah}/ayat-list', [AdminKhotbahController::class, 'getAyatList'])->name('khotbah.ayat-list');
         
         // Admin Kesaksian Management
-        Route::resource('kesaksian', AdminKesaksianController::class);
+        // NOTE: let the specific paths register BEFORE the resource to avoid /reports being captured by {kesaksian}
         Route::get('kesaksian/reports', [AdminKesaksianController::class, 'reports'])->name('kesaksian.reports');
         Route::post('kesaksian/{kesaksian}/moderate', [AdminKesaksianController::class, 'moderate'])->name('kesaksian.moderate');
+        Route::resource('kesaksian', AdminKesaksianController::class);
         
         // Admin User Management
         Route::resource('users', AdminUserController::class);

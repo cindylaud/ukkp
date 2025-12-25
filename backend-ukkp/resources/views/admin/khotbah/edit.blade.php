@@ -220,7 +220,7 @@
             <button type="submit" class="btn text-white px-4" style="background-color:#FF6B9D;">
                 <i class="fas fa-save"></i> Simpan Perubahan
             </button>
-            @if($khotbah->id_status_khotbah != \App\Models\StatusKhotbah::REVISI_GEMBALA)
+            @if($khotbah->id_status_khotbah != \App\Models\StatusKhotbah::VALIDASI_GEMBALA)
                 <button type="button" id="btnKirimGembala" class="btn btn-primary px-4">
                     <i class="fas fa-paper-plane"></i> Kirim ke Gembala
                 </button>

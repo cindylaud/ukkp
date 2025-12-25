@@ -17,7 +17,7 @@ class AdminKesaksianController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Kesaksian::with(['user', 'statusKesaksian']);
+        $query = Kesaksian::with(['user', 'statusKesaksian', 'kategoriKesaksian']);
 
         // Filter by status
         if ($request->has('status') && $request->status) {
@@ -35,7 +35,8 @@ class AdminKesaksianController extends Controller
             });
         }
 
-        $kesaksians = $query->orderBy('created_at', 'desc')->paginate(15);
+        // FIXED: Menggunakan orderByDesc untuk data terbaru di atas
+        $kesaksians = $query->orderByDesc('created_at')->paginate(15);
         return view('admin.kesaksian.index', compact('kesaksians'));
     }
 
@@ -64,29 +65,28 @@ class AdminKesaksianController extends Controller
         ]);
 
         $author = $kesaksian->user; // jemaat pemilik kesaksian
-        $statusDipublikasikan = StatusKesaksian::where('nama_status','Dipublikasikan')->first();
-        $statusDilaporkan = StatusKesaksian::where('nama_status','Dilaporkan')->first();
-        $statusDihapus = StatusKesaksian::where('nama_status','Dihapus')->first();
+        $statusDipublikasikan = StatusKesaksian::where('id_status_kesaksian',1)->first();
+        $statusDilaporkan   = StatusKesaksian::where('id_status_kesaksian',2)->first();
+        $statusDihapus      = StatusKesaksian::where('id_status_kesaksian',3)->first();
 
         // Pastikan status 'Dihapus' ada; jika belum buat cepat (fallback) - idealnya via seeder/migration
-        if(!$statusDihapus){
-            $statusDihapus = StatusKesaksian::create(['nama_status' => 'Dihapus']);
-        }
+        // Pastikan status Dihapus (id=3) tersedia; bila tidak ada, jangan membuat baru agar konsisten dengan seeder
 
         if($validated['action'] === 'hapus'){
-            // Tandai status sebagai Dihapus (soft-moderation) bukan hard delete agar masih bisa audit
+            // Soft-moderation: Set status id = 3 (Dihapus)
             if(\Schema::hasColumn('kesaksians','id_status_kesaksian')){
-                $kesaksian->id_status_kesaksian = $statusDihapus->id_status_kesaksian;
+                $kesaksian->id_status_kesaksian = 3;
                 $kesaksian->save();
             }
             // Kirim DM ke author
             $this->sendDecisionDM($author, $kesaksian, false, $validated['alasan_admin'] ?? null);
-            return redirect()->route('admin.kesaksian.reports')->with('success','Kesaksian ditandai sebagai DIHAPUS');
+            return redirect()->route('admin.kesaksian.index')->with('success','Kesaksian ditandai sebagai DIHAPUS');
         }
 
         // Pertahankan: kembalikan ke Dipublikasikan dan bersihkan laporan (hapus record laporan atau biarkan untuk arsip)
-        if(\Schema::hasColumn('kesaksians','id_status_kesaksian') && $statusDipublikasikan){
-            $kesaksian->id_status_kesaksian = $statusDipublikasikan->id_status_kesaksian;
+        if(\Schema::hasColumn('kesaksians','id_status_kesaksian')){
+            // Pulihkan: Set status id = 1 (Dipublikasikan)
+            $kesaksian->id_status_kesaksian = 1;
             $kesaksian->save();
         }
 
@@ -111,7 +111,7 @@ class AdminKesaksianController extends Controller
      */
     public function show(Kesaksian $kesaksian)
     {
-        $kesaksian->load(['user','reviews.user','statusKesaksian']);
+        $kesaksian->load(['user','reviews.user','statusKesaksian','kategoriKesaksian']);
         $totalReports = $kesaksian->reviews()->whereNotNull('laporan')->count();
         return view('admin.kesaksian.show', compact('kesaksian','totalReports'));
     }
@@ -121,9 +121,18 @@ class AdminKesaksianController extends Controller
      */
     public function destroy(Kesaksian $kesaksian)
     {
-        $kesaksian->delete();
+        // Soft-moderation: Ubah status menjadi Ditolak/Dihapus tanpa menghapus record
+        $targetStatus = StatusKesaksian::where('nama_status', 'Ditolak')->first()
+            ?: StatusKesaksian::where('nama_status', 'Dihapus')->first()
+            ?: StatusKesaksian::where('nama_status', 'rejected')->first();
+
+        if ($targetStatus && \Schema::hasColumn('kesaksians','id_status_kesaksian')) {
+            $kesaksian->id_status_kesaksian = $targetStatus->id_status_kesaksian;
+            $kesaksian->save();
+        }
+
         return redirect()->route('admin.kesaksian.index')
-            ->with('success', 'Kesaksian berhasil dihapus');
+            ->with('success', 'Kesaksian ditandai sebagai tidak tampil untuk jemaat');
     }
 
     private function sendDecisionDM(?User $author, Kesaksian $kesaksian, bool $kept, ?string $alasan = null): void

@@ -98,7 +98,7 @@ class KhotbahController extends Controller
     {
         try {
             $topic = TopikKhotbah::findOrFail($id);
-            
+
             // Cek apakah topik masih digunakan
             if ($topic->khotbahs()->count() > 0) {
                 return response()->json([
@@ -128,13 +128,13 @@ class KhotbahController extends Controller
     {
         // Query dasar - HANYA tampilkan khotbah yang sudah dipublikasi (status = 5)
         $query = Khotbah::with(['user', 'status', 'topiks', 'ayatReferensis'])
-            ->whereHas('statusKhotbah', function($q) {
+            ->whereHas('statusKhotbah', function ($q) {
                 $q->where('nama_status', 'Dipublikasi');
             });
 
         // Filter berdasarkan topik
         if ($request->filled('topik')) {
-            $query->whereHas('topiks', function($q) use ($request) {
+            $query->whereHas('topiks', function ($q) use ($request) {
                 $q->where('topik_khotbahs.id_topik_khotbah', $request->topik);
             });
         }
@@ -268,14 +268,14 @@ class KhotbahController extends Controller
     {
         try {
             $khotbah = Khotbah::findOrFail($id);
-            
+
             $summary = $khotbah->ringkasan_awal ?? '';
             $hasSummary = !empty($summary);
-            
+
             // Logika sederhana: jika ada ringkasan = done, jika tidak = processing
             $status = $hasSummary ? 'done' : 'processing';
             $message = $hasSummary ? 'Ringkasan selesai' : 'Sedang merangkum...';
-            
+
             return response()->json([
                 'status' => 'success',
                 'data' => [
@@ -285,7 +285,7 @@ class KhotbahController extends Controller
                     'has_summary' => $hasSummary
                 ]
             ]);
-            
+
         } catch (\Exception $e) {
             return response()->json([
                 'status' => 'error',
@@ -321,34 +321,99 @@ class KhotbahController extends Controller
     // Removed legacy processing status endpoint (no progress tracking)
 
     /**
+     * Get current interaction state for authenticated user
+     */
+    public function getInteractionState(Khotbah $khotbah)
+    {
+        try {
+            $user = Auth::user();
+            if (!$user) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Silakan login terlebih dahulu'
+                ], 401);
+            }
+
+            $state = [
+                'liked' => $user->likeKhotbahs()->where('id_khotbah', $khotbah->id_khotbah)->exists(),
+                'saved' => $user->bookmarkKhotbahs()->where('id_khotbah', $khotbah->id_khotbah)->exists(),
+                'finished' => $user->doneKhotbahs()
+                    ->where('id_khotbah', $khotbah->id_khotbah)
+                    ->whereNotNull('selesai')
+                    ->exists()
+            ];
+
+            return response()->json([
+                'success' => true,
+                'state' => $state
+            ], 200);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal mengambil status: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
      * Toggle like on khotbah
      */
     public function toggleLike(Khotbah $khotbah)
     {
-        $user = Auth::user();
-        $like = $user->likeKhotbahs()->where('id_khotbah', $khotbah->id_khotbah)->first();
+        try {
+            $user = Auth::user();
+            if (!$user) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Silakan login terlebih dahulu'
+                ], 401);
+            }
 
-        if ($like) {
-            $like->delete();
-            $isLiked = false;
-            $message = 'Khotbah dihapus dari suka';
-        } else {
-            $user->likeKhotbahs()->create([
-                'id_khotbah' => $khotbah->id_khotbah,
-            ]);
-            $isLiked = true;
-            $message = 'Khotbah ditambahkan ke suka';
+            // Cek status saat ini
+            $existingLike = $user->likeKhotbahs()->where('id_khotbah', $khotbah->id_khotbah)->first();
+
+            if ($existingLike) {
+                // AKSI: UNLIKE (Hapus dari suka)
+                $existingLike->delete();
+                $action = 'unliked';
+                $isLiked = false;
+                $message = 'Kamu batal menyukai khotbah ini';
+            } else {
+                // AKSI: LIKE (Tambah ke suka)
+                $user->likeKhotbahs()->create([
+                    'id_khotbah' => $khotbah->id_khotbah,
+                ]);
+                $action = 'liked';
+                $isLiked = true;
+                $message = 'Khotbah ditambahkan ke suka';
+            }
+
+            // Get updated state
+            $state = [
+                'liked' => $isLiked,
+                'saved' => $user->bookmarkKhotbahs()->where('id_khotbah', $khotbah->id_khotbah)->exists(),
+                'finished' => $user->doneKhotbahs()->where('id_khotbah', $khotbah->id_khotbah)->whereNotNull('selesai')->exists()
+            ];
+
+            if (request()->wantsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'state' => $state,
+                    'message' => $message
+                ], 200);
+            }
+
+            return back()->with('success', $message);
+        } catch (\Exception $e) {
+            if (request()->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Gagal memproses aksi suka: ' . $e->getMessage()
+                ], 500);
+            }
+            return back()->withErrors(['error' => 'Gagal memproses aksi suka']);
         }
-
-        if (request()->wantsJson()) {
-            return response()->json([
-                'success' => true,
-                'is_liked' => $isLiked,
-                'message' => $message
-            ]);
-        }
-
-        return back()->with('success', $message);
     }
 
     /**
@@ -356,30 +421,59 @@ class KhotbahController extends Controller
      */
     public function toggleBookmark(Khotbah $khotbah)
     {
-        $user = Auth::user();
-        $bookmark = $user->bookmarkKhotbahs()->where('id_khotbah', $khotbah->id_khotbah)->first();
+        try {
+            $user = Auth::user();
+            if (!$user) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Silakan login terlebih dahulu'
+                ], 401);
+            }
 
-        if ($bookmark) {
-            $bookmark->delete();
-            $isBookmarked = false;
-            $message = 'Khotbah dihapus dari simpanan';
-        } else {
-            $user->bookmarkKhotbahs()->create([
-                'id_khotbah' => $khotbah->id_khotbah,
-            ]);
-            $isBookmarked = true;
-            $message = 'Khotbah disimpan';
+            // Cek status saat ini
+            $existingBookmark = $user->bookmarkKhotbahs()->where('id_khotbah', $khotbah->id_khotbah)->first();
+
+            if ($existingBookmark) {
+                // AKSI: UNSAVE (Hapus dari simpanan)
+                $existingBookmark->delete();
+                $action = 'removed';
+                $isBookmarked = false;
+                $message = 'Khotbah dihapus dari simpanan';
+            } else {
+                // AKSI: SAVE (Tambah ke simpanan)
+                $user->bookmarkKhotbahs()->create([
+                    'id_khotbah' => $khotbah->id_khotbah,
+                ]);
+                $action = 'added';
+                $isBookmarked = true;
+                $message = 'Khotbah disimpan';
+            }
+
+            // Get updated state
+            $state = [
+                'liked' => $user->likeKhotbahs()->where('id_khotbah', $khotbah->id_khotbah)->exists(),
+                'saved' => $isBookmarked,
+                'finished' => $user->doneKhotbahs()->where('id_khotbah', $khotbah->id_khotbah)->whereNotNull('selesai')->exists()
+            ];
+
+            if (request()->wantsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'state' => $state,
+                    'message' => $message
+                ], 200);
+            }
+
+            return back()->with('success', $message);
+        } catch (\Exception $e) {
+            if (request()->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Gagal memproses aksi simpan: ' . $e->getMessage()
+                ], 500);
+            }
+            return back()->withErrors(['error' => 'Gagal memproses aksi simpan']);
         }
-
-        if (request()->wantsJson()) {
-            return response()->json([
-                'success' => true,
-                'is_bookmarked' => $isBookmarked,
-                'message' => $message
-            ]);
-        }
-
-        return back()->with('success', $message);
     }
 
     /**
@@ -387,80 +481,157 @@ class KhotbahController extends Controller
      */
     public function markAsDone(Khotbah $khotbah)
     {
-        $user = Auth::user();
-        // Ambil sesi membaca terbaru yang belum selesai
-        $openSession = $user->doneKhotbahs()
-            ->where('id_khotbah', $khotbah->id_khotbah)
-            ->whereNull('selesai')
-            ->latest('mulai')
-            ->first();
+        try {
+            $user = Auth::user();
+            if (!$user) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Silakan login terlebih dahulu'
+                ], 401);
+            }
 
-        if ($openSession) {
-            // Tutup sesi dengan waktu selesai & durasi
-            $openSession->selesai = now();
-            if ($openSession->mulai) {
-                $openSession->durasi = max(1, $openSession->mulai->diffInMinutes($openSession->selesai));
-            }
-            $openSession->save();
-            $isDone = true;
-            
-            // Format pesan dengan 3 kondisi: lebih cepat, pas, lebih lama
-            if (!empty($khotbah->estimasi)) {
-                $durasi = $openSession->durasi;
-                $estimasi = $khotbah->estimasi;
-                
-                if ($durasi < $estimasi) {
-                    // Lebih cepat
-                    $selisih = $estimasi - $durasi;
-                    $message = "Kamu menyelesaikan bacaan ini dalam {$durasi} menit ✨ Itu {$selisih} menit lebih cepat dari estimasi. Ambil waktu sejenak untuk merenungkan pesannya ya 💭";
-                } elseif ($durasi == $estimasi) {
-                    // Pas
-                    $message = "Kamu menyelesaikan bacaan ini dalam {$durasi} menit 🙌 Pas banget sama estimasi. Kiranya pesannya menguatkanmu 💛";
-                } else {
-                    // Lebih lama
-                    $selisih = $durasi - $estimasi;
-                    $message = "Kamu menyelesaikan bacaan ini dalam {$durasi} menit 🌿 Lebih lama {$selisih} menit dari estimasi. Terima kasih sudah meluangkan waktu untuk menyelami firman 💭";
-                }
-            } else {
-                $message = "Khotbah ditandai selesai. Durasi membaca: {$openSession->durasi} menit.";
-            }
-        } else {
-            // Jika sudah pernah selesai, toggle untuk menghapus session terakhir selesai
-            $lastFinished = $user->doneKhotbahs()
+            // Ambil sesi membaca terbaru yang belum selesai
+            $openSession = $user->doneKhotbahs()
                 ->where('id_khotbah', $khotbah->id_khotbah)
-                ->whereNotNull('selesai')
-                ->latest('selesai')
+                ->whereNull('selesai')
+                ->latest('mulai')
                 ->first();
 
-            if ($lastFinished) {
-                $lastFinished->delete();
-                $isDone = false;
-                $message = 'Status selesai dibatalkan';
-            } else {
-                // Tidak ada sesi terbuka maupun selesai -> buat sesi baru & langsung tutup (quick mark)
-                $new = $user->doneKhotbahs()->create([
-                    'id_khotbah' => $khotbah->id_khotbah,
-                    'mulai' => now(),
-                    'selesai' => now(),
-                    'durasi' => 1,
-                ]);
+            if ($openSession) {
+                // AKSI: MARK AS DONE (Tandai selesai)
+                $openSession->selesai = now();
+                if ($openSession->mulai) {
+                    $openSession->durasi = max(1, $openSession->mulai->diffInMinutes($openSession->selesai));
+                }
+                $openSession->save();
+                $action = 'marked_done';
                 $isDone = true;
-                $message = 'Khotbah ditandai selesai.';
+
+                // Format pesan dengan 3 kondisi: lebih cepat, pas, lebih lama
+                if (!empty($khotbah->estimasi)) {
+                    $durasi = $openSession->durasi;
+                    $estimasi = $khotbah->estimasi;
+
+                    if ($durasi < $estimasi) {
+                        // Lebih cepat
+                        $selisih = $estimasi - $durasi;
+                        $message = "Selesai dalam {$durasi} menit ✨ "
+                            . "{$selisih} menit lebih cepat dari estimasi. "
+                            . "Luangkan sejenak waktu untuk merenungkan pesannya 💭";
+                    } elseif ($durasi == $estimasi) {
+                        // Pas
+                        $message = "Selesai dalam {$durasi} menit 🙌 "
+                            . "Sesuai dengan estimasi. "
+                            . "Kiranya firman ini menguatkanmu 💛";
+                    } else {
+                        // Lebih lama
+                        $selisih = $durasi - $estimasi;
+                        $message = "Selesai dalam {$durasi} menit 🌿 "
+                            . "{$selisih} menit lebih lama dari estimasi. "
+                            . "Terima kasih telah meluangkan waktu untuk menyelami firman 💭";
+                    }
+
+                } else {
+                    $message = "Khotbah ditandai selesai. Durasi membaca: {$openSession->durasi} menit.";
+                }
+            } else {
+                // Jika sudah pernah selesai, toggle untuk menghapus session terakhir selesai
+                $lastFinished = $user->doneKhotbahs()
+                    ->where('id_khotbah', $khotbah->id_khotbah)
+                    ->whereNotNull('selesai')
+                    ->latest('selesai')
+                    ->first();
+
+                if ($lastFinished) {
+                    // AKSI: UNDONE (Batalkan status selesai)
+                    $lastFinished->delete();
+                    $action = 'undone';
+                    $isDone = false;
+                    $message = 'Status selesai dibatalkan';
+                } else {
+                    // AKSI: QUICK MARK (Tidak ada sesi -> langsung tandai selesai)
+                    $new = $user->doneKhotbahs()->create([
+                        'id_khotbah' => $khotbah->id_khotbah,
+                        'mulai' => now(),
+                        'selesai' => now(),
+                        'durasi' => 1,
+                    ]);
+                    $action = 'marked_done';
+                    $isDone = true;
+                    $message = 'Khotbah ditandai selesai.';
+                }
             }
-        }
 
-        if (request()->wantsJson()) {
-            return response()->json([
-                'success' => true,
-                'is_done' => $isDone,
-                'message' => $message
-            ]);
-        }
+            // Get updated state
+            $state = [
+                'liked' => $user->likeKhotbahs()->where('id_khotbah', $khotbah->id_khotbah)->exists(),
+                'saved' => $user->bookmarkKhotbahs()->where('id_khotbah', $khotbah->id_khotbah)->exists(),
+                'finished' => $isDone
+            ];
 
-        return back()->with('success', $message);
+            if (request()->wantsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'state' => $state,
+                    'message' => $message
+                ], 200);
+            }
+
+            return back()->with('success', $message);
+        } catch (\Exception $e) {
+            if (request()->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Gagal memproses aksi selesai: ' . $e->getMessage()
+                ], 500);
+            }
+            return back()->withErrors(['error' => 'Gagal memproses aksi selesai']);
+        }
     }
 
     // Removed staged processing starter; jobs are dispatched from upload flow
 
     // Removed staged summarization; summarization is chained in jobs
+
+    /**
+     * Generate shareable link for khotbah
+     */
+    public function generateShareLink(Khotbah $khotbah)
+    {
+        try {
+            // Generate URL publik (sudah public accessible di route)
+            $shareUrl = url('/khotbah/' . $khotbah->id_khotbah);
+
+            // Track share (optional)
+            if (Auth::check()) {
+                Auth::user()->bagiKhotbahs()->firstOrCreate([
+                    'id_khotbah' => $khotbah->id_khotbah,
+                ], [
+                    'tanggal_bagi' => now(),
+                    'url' => $shareUrl,
+                ]);
+            }
+
+            // Generate share links untuk platform
+            $whatsappUrl = 'https://wa.me/?text=' . urlencode("Baca khotbah: {$khotbah->judul}\n{$shareUrl}");
+            $telegramUrl = 'https://t.me/share/url?url=' . urlencode($shareUrl) . '&text=' . urlencode($khotbah->judul);
+
+            return response()->json([
+                'success' => true,
+                'data' => [
+                    'share_url' => $shareUrl,
+                    'whatsapp_url' => $whatsappUrl,
+                    'telegram_url' => $telegramUrl,
+                    'title' => $khotbah->judul,
+                ],
+                'message' => 'Link berhasil dibuat'
+            ], 200);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal membuat link: ' . $e->getMessage()
+            ], 500);
+        }
+    }
 }

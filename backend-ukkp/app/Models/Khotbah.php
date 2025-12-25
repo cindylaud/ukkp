@@ -110,7 +110,7 @@ class Khotbah extends Model
                 'bg' => '#BFDBFE',
                 'text' => '#1E3A8A'
             ],
-            StatusKhotbah::REVISI_GEMBALA => [
+            StatusKhotbah::VALIDASI_GEMBALA => [
                 'label' => $statusLabel,
                 'bg' => '#E9D5FF',
                 'text' => '#6B21A8'

@@ -539,7 +539,7 @@ class AdminKhotbahController extends Controller
      */
     public function acceptRevision(Request $request, Khotbah $khotbah)
     {
-        if ($khotbah->id_status_khotbah !== StatusKhotbah::REVISI_GEMBALA) {
+        if ($khotbah->id_status_khotbah !== StatusKhotbah::VALIDASI_GEMBALA) {
             return back()->with('error', 'Khotbah belum divalidasi gembala.');
         }
 

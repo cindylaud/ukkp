@@ -61,7 +61,7 @@
           <span>Selesai</span>
         </button>
 
-        <button type="button" class="action-btn" id="shareBtn">
+        <button type="button" class="action-btn" id="shareBtn" data-khotbah-id="{{ $khotbah->id_khotbah }}">
           <i class="bi bi-share"></i>
           <span>Bagikan</span>
         </button>
@@ -669,196 +669,6 @@
         console.error('CSRF token tidak ditemukan di meta[name="csrf-token"]');
       }
 
-      // ========== LIKE BUTTON ==========
-      const likeBtn = document.querySelector('[data-action="like"]');
-      if (likeBtn) {
-        likeBtn.addEventListener('click', async (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          likeBtn.disabled = true;
-          
-          try {
-            const response = await fetch(`/khotbah/${khotbahId}/like`, {
-              method: 'POST',
-              headers: {
-                'X-CSRF-TOKEN': csrfToken,
-                'Accept': 'application/json'
-              }
-            });
-            
-            if (!response.ok) {
-              throw new Error(`HTTP ${response.status}`);
-            }
-            
-            const data = await response.json();
-            
-            if (data.success) {
-              const isActive = data.is_liked ? 'true' : 'false';
-              likeBtn.setAttribute('data-active', isActive);
-              
-              const icon = likeBtn.querySelector('i');
-              if (data.is_liked) {
-                icon.className = 'bi bi-heart-fill';
-              } else {
-                icon.className = 'bi bi-heart';
-              }
-              
-              Toast.show(data.message || (data.is_liked ? '❤️ Anda menyukai khotbah' : '💔 Anda membatalkan suka'), 'success');
-            } else {
-              Toast.show(data.message || 'Aksi gagal', 'error');
-            }
-          } catch (error) {
-            console.error('Like error:', error);
-            Toast.show('Terjadi kesalahan: ' + error.message, 'error');
-          } finally {
-            likeBtn.disabled = false;
-          }
-        });
-      }
-
-      // ========== BOOKMARK BUTTON ==========
-      const bookmarkBtn = document.querySelector('[data-action="bookmark"]');
-      if (bookmarkBtn) {
-        bookmarkBtn.addEventListener('click', async (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          bookmarkBtn.disabled = true;
-          
-          try {
-            const response = await fetch(`/khotbah/${khotbahId}/bookmark`, {
-              method: 'POST',
-              headers: {
-                'X-CSRF-TOKEN': csrfToken,
-                'Accept': 'application/json'
-              }
-            });
-            
-            if (!response.ok) {
-              throw new Error(`HTTP ${response.status}`);
-            }
-            
-            const data = await response.json();
-            
-            if (data.success) {
-              const isActive = data.is_bookmarked ? 'true' : 'false';
-              bookmarkBtn.setAttribute('data-active', isActive);
-              
-              const icon = bookmarkBtn.querySelector('i');
-              if (data.is_bookmarked) {
-                icon.className = 'bi bi-bookmark-fill';
-              } else {
-                icon.className = 'bi bi-bookmark';
-              }
-              
-              Toast.show(data.message || (data.is_bookmarked ? '🔖 Khotbah disimpan' : '📂 Dihapus dari simpanan'), 'success');
-            } else {
-              Toast.show(data.message || 'Aksi gagal', 'error');
-            }
-          } catch (error) {
-            console.error('Bookmark error:', error);
-            Toast.show('Terjadi kesalahan: ' + error.message, 'error');
-          } finally {
-            bookmarkBtn.disabled = false;
-          }
-        });
-      }
-
-      // ========== DONE BUTTON ==========
-      const doneBtn = document.querySelector('[data-action="done"]');
-      if (doneBtn) {
-        doneBtn.addEventListener('click', async (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          doneBtn.disabled = true;
-          
-          try {
-            const response = await fetch(`/khotbah/${khotbahId}/done`, {
-              method: 'POST',
-              headers: {
-                'X-CSRF-TOKEN': csrfToken,
-                'Accept': 'application/json'
-              }
-            });
-            
-            if (!response.ok) {
-              throw new Error(`HTTP ${response.status}`);
-            }
-            
-            const data = await response.json();
-            
-            if (data.success) {
-              const isActive = data.is_done ? 'true' : 'false';
-              doneBtn.setAttribute('data-active', isActive);
-              
-              const icon = doneBtn.querySelector('i');
-              if (data.is_done) {
-                icon.className = 'bi bi-check-circle-fill';
-              } else {
-                icon.className = 'bi bi-check-circle';
-              }
-              
-              Toast.show(data.message || (data.is_done ? '✅ Ditandai selesai' : '⭕ Ditandai belum selesai'), 'success', 5000);
-            } else {
-              Toast.show(data.message || 'Aksi gagal', 'error');
-            }
-          } catch (error) {
-            console.error('Done error:', error);
-            Toast.show('Terjadi kesalahan: ' + error.message, 'error');
-          } finally {
-            doneBtn.disabled = false;
-          }
-        });
-      }
-
-      // ========== SHARE BUTTON ==========
-      const shareBtn = document.getElementById('shareBtn');
-      if (shareBtn) {
-        shareBtn.addEventListener('click', (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          
-          const shareLink = `${baseUrl}/khotbah/${khotbahId}`;
-          
-          const modal = Modal.create(
-            '🔗 Bagikan Khotbah',
-            `
-            <div style="display:flex; gap:8px; margin-bottom:12px;">
-              <input type="text" class="modal-input" value="${shareLink}" readonly id="shareLink" />
-              <button type="button" class="modal-button" id="copyLinkBtn">Salin</button>
-            </div>
-            <small style="color:#999; display:block;">Tekan Salin untuk menyalin tautan ke clipboard</small>
-            `
-          );
-          
-          const copyBtn = modal.querySelector('#copyLinkBtn');
-          const input = modal.querySelector('#shareLink');
-          
-          copyBtn.addEventListener('click', async (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            
-            const success = await copyToClipboard(shareLink);
-            
-            if (success) {
-              Toast.show('📋 Link berhasil disalin ke clipboard!', 'success', 3000);
-              // Highlight input sebentar untuk feedback visual
-              input.style.background = '#E8F8F5';
-              setTimeout(() => {
-                input.style.background = '#f9f9f9';
-              }, 300);
-              // Tutup modal setelah 1 detik
-              setTimeout(() => {
-                modal.classList.remove('active');
-                setTimeout(() => modal.remove(), 200);
-              }, 1000);
-            } else {
-              Toast.show('Gagal menyalin. Coba pilih teks dan copy manual.', 'error');
-              input.select();
-            }
-          });
-        });
-      }
-
       // ========== REFLEKSI FORM ==========
       const form = document.getElementById('refleksiForm');
       const textarea = document.getElementById('refleksiText');
@@ -912,6 +722,598 @@
             button.disabled = false;
             spinner?.classList.add('d-none');
             if (btnText) btnText.textContent = 'Simpan Refleksi';
+          }
+        });
+      }
+    });
+  </script>
+
+  <!-- ================= INTERACTION BUTTONS WITH STATE MANAGEMENT ================= -->
+  <script>
+    document.addEventListener('DOMContentLoaded', async function() {
+      const actionButtons = document.querySelectorAll('.action-btn[data-action]');
+      const khotbahId = document.querySelector('[data-khotbah-id]')?.getAttribute('data-khotbah-id');
+
+      if (!khotbahId) return;
+
+      // ========== MODERN TOAST NOTIFICATION SYSTEM ==========
+      function showActionToast(message, type = 'success', action = null) {
+        // Remove existing toasts
+        document.querySelectorAll('.action-toast').forEach(t => t.remove());
+
+        // Action color schemes
+        const colorSchemes = {
+          like: {
+            gradient: 'linear-gradient(135deg, #14B8A6 0%, #0D9488 100%)',
+            shadow: 'rgba(20, 184, 166, 0.4)',
+            icon: 'bi-heart-fill',
+            color: '#ffffff'
+          },
+          bookmark: {
+            gradient: 'linear-gradient(135deg, #3B82F6 0%, #2563EB 100%)',
+            shadow: 'rgba(59, 130, 246, 0.4)',
+            icon: 'bi-bookmark-fill',
+            color: '#ffffff'
+          },
+          done: {
+            gradient: 'linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%)',
+            shadow: 'rgba(139, 92, 246, 0.4)',
+            icon: 'bi-check-circle-fill',
+            color: '#ffffff'
+          },
+          success: {
+            gradient: 'linear-gradient(135deg, #10B981 0%, #059669 100%)',
+            shadow: 'rgba(16, 185, 129, 0.4)',
+            icon: 'bi-check-circle-fill',
+            color: '#ffffff'
+          },
+          error: {
+            gradient: 'linear-gradient(135deg, #EF4444 0%, #DC2626 100%)',
+            shadow: 'rgba(239, 68, 68, 0.4)',
+            icon: 'bi-x-circle-fill',
+            color: '#ffffff'
+          }
+        };
+
+        const scheme = colorSchemes[action] || colorSchemes[type];
+
+        // Create toast element
+        const toast = document.createElement('div');
+        toast.className = 'action-toast';
+        toast.style.cssText = `
+          position: fixed;
+          top: 24px;
+          right: 24px;
+          min-width: 320px;
+          max-width: 420px;
+          padding: 16px 20px;
+          background: ${scheme.gradient};
+          color: ${scheme.color};
+          border-radius: 12px;
+          box-shadow: 0 8px 24px ${scheme.shadow}, 0 2px 8px rgba(0, 0, 0, 0.1);
+          font-weight: 600;
+          font-size: 14px;
+          z-index: 99999;
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          animation: slideInRight 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+          cursor: pointer;
+          user-select: none;
+        `;
+
+        toast.innerHTML = `
+          <i class="bi ${scheme.icon}" style="font-size: 20px; flex-shrink: 0;"></i>
+          <span style="flex: 1; line-height: 1.4;">${message}</span>
+          <button 
+            onclick="this.parentElement.remove()" 
+            style="
+              background: rgba(255, 255, 255, 0.2);
+              border: none;
+              width: 24px;
+              height: 24px;
+              border-radius: 6px;
+              cursor: pointer;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              color: white;
+              font-size: 16px;
+              font-weight: bold;
+              flex-shrink: 0;
+              transition: all 0.2s ease;
+            "
+            onmouseover="this.style.background='rgba(255, 255, 255, 0.3)'"
+            onmouseout="this.style.background='rgba(255, 255, 255, 0.2)'"
+          >×</button>
+        `;
+
+        document.body.appendChild(toast);
+
+        // Auto remove after 3 seconds
+        setTimeout(() => {
+          if (toast.parentElement) {
+            toast.style.animation = 'slideOutRight 0.3s ease';
+            setTimeout(() => toast.remove(), 300);
+          }
+        }, 3000);
+
+        // Click to dismiss
+        toast.addEventListener('click', (e) => {
+          if (e.target.tagName !== 'BUTTON') {
+            toast.style.animation = 'slideOutRight 0.3s ease';
+            setTimeout(() => toast.remove(), 300);
+          }
+        });
+      }
+
+      // Add animations CSS
+      const toastStyle = document.createElement('style');
+      toastStyle.textContent = `
+        @keyframes slideInRight {
+          from {
+            transform: translateX(100%);
+            opacity: 0;
+          }
+          to {
+            transform: translateX(0);
+            opacity: 1;
+          }
+        }
+        @keyframes slideOutRight {
+          from {
+            transform: translateX(0);
+            opacity: 1;
+          }
+          to {
+            transform: translateX(100%);
+            opacity: 0;
+          }
+        }
+        .action-toast:hover {
+          transform: translateX(-4px);
+          box-shadow: 0 12px 32px rgba(0, 0, 0, 0.15);
+        }
+      `;
+      document.head.appendChild(toastStyle);
+
+      // Function to update button UI based on state
+      function updateButtonUI(action, isActive) {
+        const button = document.querySelector(`.action-btn[data-action="${action}"]`);
+        if (!button) return;
+
+        button.setAttribute('data-active', isActive.toString());
+        const icon = button.querySelector('i');
+
+        if (action === 'like') {
+          icon.className = isActive ? 'bi bi-heart-fill' : 'bi bi-heart';
+        } else if (action === 'bookmark') {
+          icon.className = isActive ? 'bi bi-bookmark-fill' : 'bi bi-bookmark';
+        } else if (action === 'done') {
+          icon.className = isActive ? 'bi bi-check-circle-fill' : 'bi bi-check-circle';
+        }
+      }
+
+      // Fetch initial state on page load
+      try {
+        const stateResponse = await fetch(`/khotbah/${khotbahId}/state`, {
+          headers: {
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest'
+          }
+        });
+
+        if (stateResponse.ok) {
+          const stateData = await stateResponse.json();
+          if (stateData.success && stateData.state) {
+            updateButtonUI('like', stateData.state.liked);
+            updateButtonUI('bookmark', stateData.state.saved);
+            updateButtonUI('done', stateData.state.finished);
+          }
+        }
+      } catch (error) {
+        console.error('Failed to fetch initial state:', error);
+      }
+
+      // Handle button clicks
+      actionButtons.forEach(button => {
+        button.addEventListener('click', async function(e) {
+          e.preventDefault();
+          
+          const action = this.getAttribute('data-action');
+          let endpoint = '';
+
+          if (action === 'like') {
+            endpoint = `/khotbah/${khotbahId}/like`;
+          } else if (action === 'bookmark') {
+            endpoint = `/khotbah/${khotbahId}/bookmark`;
+          } else if (action === 'done') {
+            endpoint = `/khotbah/${khotbahId}/done`;
+          }
+
+          try {
+            this.disabled = true;
+
+            const response = await fetch(endpoint, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+              }
+            });
+
+            const data = await response.json();
+
+            if (response.ok && data.success) {
+              // Update UI dari state yang dikembalikan backend
+              if (data.state) {
+                updateButtonUI('like', data.state.liked);
+                updateButtonUI('bookmark', data.state.saved);
+                updateButtonUI('done', data.state.finished);
+              }
+
+              // Tampilkan toast notification modern dengan warna sesuai aksi
+              showActionToast(data.message, 'success', action);
+            } else {
+              // Tampilkan error toast
+              showActionToast(data.message || 'Terjadi kesalahan.', 'error');
+            }
+          } catch (error) {
+            let errorMsg = 'Gagal menghubungi server.';
+            
+            if (error instanceof SyntaxError) {
+              errorMsg = 'Response tidak valid. Periksa console.';
+              console.error('JSON Parse Error:', error);
+            } else {
+              errorMsg = error.message || 'Terjadi kesalahan network';
+              console.error('Fetch Error:', error);
+            }
+
+            showActionToast(errorMsg, 'error');
+          } finally {
+            this.disabled = false;
+          }
+        });
+      });
+    });
+  </script>
+
+  <!-- ================= SHARE BUTTON HANDLER ================= -->
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      const shareBtn = document.getElementById('shareBtn');
+      
+      if (shareBtn) {
+        shareBtn.addEventListener('click', async function(e) {
+          e.preventDefault();
+          
+          const khotbahId = this.getAttribute('data-khotbah-id');
+          
+          try {
+            this.disabled = true;
+
+            const response = await fetch(`/khotbah/${khotbahId}/share`, {
+              method: 'GET',
+              headers: {
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+              }
+            });
+
+            const data = await response.json();
+
+            if (response.ok && data.success) {
+              const shareData = data.data;
+
+              // Tampilkan modal share dengan desain modern & elegan
+              Swal.fire({
+                title: '🔗 Bagikan Khotbah',
+                html: `
+                  <div style="padding: 4px 8px;">
+                    <!-- Link Section -->
+                    <div style="margin-bottom: 24px;">
+                      <label style="display: block; font-size: 12px; color: #6B7280; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; font-weight: 600;">
+                        Link Khotbah
+                      </label>
+                      <div style="display: flex; gap: 8px; align-items: stretch;">
+                        <input 
+                          type="text" 
+                          id="shareUrl" 
+                          value="${shareData.share_url}" 
+                          readonly 
+                          style="
+                            flex: 1; 
+                            padding: 12px 14px; 
+                            border: 1.5px solid #E5E7EB; 
+                            border-radius: 10px; 
+                            font-size: 13px; 
+                            color: #374151;
+                            background: #F9FAFB;
+                            font-family: 'Segoe UI', system-ui, sans-serif;
+                            transition: all 0.2s ease;
+                          "
+                          onfocus="this.style.borderColor='#FFD93D'; this.style.background='#FFFBF0';"
+                          onblur="this.style.borderColor='#E5E7EB'; this.style.background='#F9FAFB';"
+                        >
+                        <button 
+                          id="copyBtn" 
+                          style="
+                            padding: 0 18px; 
+                            background: linear-gradient(135deg, #FFD93D 0%, #FFC700 100%); 
+                            border: none; 
+                            border-radius: 10px; 
+                            cursor: pointer; 
+                            font-weight: 600; 
+                            color: #2D3436;
+                            font-size: 13px;
+                            transition: all 0.2s ease;
+                            box-shadow: 0 2px 6px rgba(255, 217, 61, 0.25);
+                            display: flex;
+                            align-items: center;
+                            gap: 6px;
+                            white-space: nowrap;
+                          "
+                          onmouseover="this.style.transform='translateY(-1px)'; this.style.boxShadow='0 4px 12px rgba(255, 217, 61, 0.35)';"
+                          onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 6px rgba(255, 217, 61, 0.25)';"
+                        >
+                          <i class="bi bi-clipboard" style="font-size: 14px;"></i>
+                          <span>Salin</span>
+                        </button>
+                      </div>
+                    </div>
+                    
+                    <!-- Share Options -->
+                    <div style="margin-bottom: 16px;">
+                      <label style="display: block; font-size: 12px; color: #6B7280; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; font-weight: 600;">
+                        Bagikan Ke
+                      </label>
+                      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                        <a 
+                          href="${shareData.whatsapp_url}" 
+                          target="_blank" 
+                          style="
+                            padding: 14px 16px; 
+                            background: linear-gradient(135deg, #25D366 0%, #20BA5A 100%); 
+                            color: white; 
+                            text-decoration: none; 
+                            border-radius: 10px; 
+                            text-align: center; 
+                            font-weight: 600;
+                            font-size: 14px;
+                            transition: all 0.2s ease;
+                            box-shadow: 0 2px 8px rgba(37, 211, 102, 0.25);
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            gap: 8px;
+                          "
+                          onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 14px rgba(37, 211, 102, 0.4)';"
+                          onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 8px rgba(37, 211, 102, 0.25)';"
+                        >
+                          <i class="bi bi-whatsapp" style="font-size: 18px;"></i>
+                          <span>WhatsApp</span>
+                        </a>
+                        <a 
+                          href="${shareData.telegram_url}" 
+                          target="_blank" 
+                          style="
+                            padding: 14px 16px; 
+                            background: linear-gradient(135deg, #0088cc 0%, #0077b5 100%); 
+                            color: white; 
+                            text-decoration: none; 
+                            border-radius: 10px; 
+                            text-align: center; 
+                            font-weight: 600;
+                            font-size: 14px;
+                            transition: all 0.2s ease;
+                            box-shadow: 0 2px 8px rgba(0, 136, 204, 0.25);
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            gap: 8px;
+                          "
+                          onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 14px rgba(0, 136, 204, 0.4)';"
+                          onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 8px rgba(0, 136, 204, 0.25)';"
+                        >
+                          <i class="bi bi-telegram" style="font-size: 18px;"></i>
+                          <span>Telegram</span>
+                        </a>
+                      </div>
+                    </div>
+
+                    <!-- Info Footer -->
+                    <div style="
+                      padding: 12px; 
+                      background: linear-gradient(135deg, #EFF6FF 0%, #F0F9FF 100%); 
+                      border-radius: 8px; 
+                      border-left: 3px solid #60A5FA;
+                      margin-top: 20px;
+                    ">
+                      <p style="
+                        margin: 0; 
+                        font-size: 12px; 
+                        color: #1E40AF; 
+                        display: flex; 
+                        align-items: center; 
+                        gap: 8px;
+                        line-height: 1.5;
+                      ">
+                        <i class="bi bi-info-circle" style="font-size: 14px; flex-shrink: 0;"></i>
+                        <span>Tautan dapat dibuka oleh siapa pun untuk membaca khotbah ini</span>
+                      </p>
+                    </div>
+                  </div>
+                `,
+                showConfirmButton: false,
+                showCloseButton: true,
+                background: '#FFFFFF',
+                width: '480px',
+                padding: '24px 20px 20px',
+                customClass: {
+                  popup: 'share-modal-popup',
+                  title: 'share-modal-title',
+                  closeButton: 'share-modal-close',
+                  htmlContainer: 'share-modal-content'
+                },
+                didOpen: () => {
+                  // Add custom styles
+                  const style = document.createElement('style');
+                  style.textContent = `
+                    .share-modal-popup {
+                      border-radius: 16px !important;
+                      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15) !important;
+                    }
+                    .share-modal-title {
+                      font-size: 20px !important;
+                      font-weight: 700 !important;
+                      color: #1F2937 !important;
+                      padding: 0 0 16px 0 !important;
+                      margin: 0 !important;
+                      border-bottom: 2px solid #F3F4F6 !important;
+                    }
+                    .share-modal-close {
+                      width: 32px !important;
+                      height: 32px !important;
+                      border-radius: 8px !important;
+                      background: #F3F4F6 !important;
+                      color: #6B7280 !important;
+                      font-size: 22px !important;
+                      transition: all 0.2s ease !important;
+                      top: 16px !important;
+                      right: 16px !important;
+                    }
+                    .share-modal-close:hover {
+                      background: #E5E7EB !important;
+                      color: #374151 !important;
+                      transform: rotate(90deg) !important;
+                    }
+                    .share-modal-content {
+                      margin: 0 !important;
+                      padding: 16px 0 0 0 !important;
+                    }
+                  `;
+                  document.head.appendChild(style);
+
+                  // Handle copy button with better feedback
+                  const copyBtn = document.getElementById('copyBtn');
+                  const urlInput = document.getElementById('shareUrl');
+                  
+                  copyBtn.addEventListener('click', function() {
+                    urlInput.select();
+                    navigator.clipboard.writeText(urlInput.value).then(() => {
+                      // Visual feedback
+                      const originalHTML = this.innerHTML;
+                      this.innerHTML = '<i class="bi bi-check-circle-fill" style="font-size: 14px;"></i><span>Tersalin!</span>';
+                      this.style.background = 'linear-gradient(135deg, #10B981 0%, #059669 100%)';
+                      this.style.color = 'white';
+                      
+                      // Show success toast
+                      const toast = document.createElement('div');
+                      toast.style.cssText = `
+                        position: fixed;
+                        bottom: 24px;
+                        right: 24px;
+                        padding: 12px 20px;
+                        background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+                        color: white;
+                        border-radius: 10px;
+                        box-shadow: 0 4px 16px rgba(16, 185, 129, 0.3);
+                        font-weight: 600;
+                        font-size: 14px;
+                        z-index: 99999;
+                        animation: slideInUp 0.3s ease;
+                        display: flex;
+                        align-items: center;
+                        gap: 8px;
+                      `;
+                      toast.innerHTML = '<i class="bi bi-check-circle-fill"></i><span>Link berhasil disalin!</span>';
+                      document.body.appendChild(toast);
+                      
+                      setTimeout(() => {
+                        toast.style.animation = 'slideOutDown 0.3s ease';
+                        setTimeout(() => toast.remove(), 300);
+                      }, 2000);
+                      
+                      // Reset button after 2.5s
+                      setTimeout(() => {
+                        this.innerHTML = originalHTML;
+                        this.style.background = 'linear-gradient(135deg, #FFD93D 0%, #FFC700 100%)';
+                        this.style.color = '#2D3436';
+                      }, 2500);
+                    }).catch(err => {
+                      console.error('Failed to copy:', err);
+                      const errorToast = document.createElement('div');
+                      errorToast.style.cssText = `
+                        position: fixed;
+                        bottom: 24px;
+                        right: 24px;
+                        padding: 12px 20px;
+                        background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%);
+                        color: white;
+                        border-radius: 10px;
+                        box-shadow: 0 4px 16px rgba(239, 68, 68, 0.3);
+                        font-weight: 600;
+                        font-size: 14px;
+                        z-index: 99999;
+                      `;
+                      errorToast.innerHTML = '<i class="bi bi-x-circle-fill"></i> Gagal menyalin link';
+                      document.body.appendChild(errorToast);
+                      setTimeout(() => errorToast.remove(), 2500);
+                    });
+                  });
+                  
+                  // Add animations
+                  const animStyle = document.createElement('style');
+                  animStyle.textContent = `
+                    @keyframes slideInUp {
+                      from {
+                        transform: translateY(100%);
+                        opacity: 0;
+                      }
+                      to {
+                        transform: translateY(0);
+                        opacity: 1;
+                      }
+                    }
+                    @keyframes slideOutDown {
+                      from {
+                        transform: translateY(0);
+                        opacity: 1;
+                      }
+                      to {
+                        transform: translateY(100%);
+                        opacity: 0;
+                      }
+                    }
+                  `;
+                  document.head.appendChild(animStyle);
+                }
+              });
+            } else {
+              Swal.fire({
+                title: 'Gagal',
+                text: data.message || 'Gagal membuat link',
+                icon: 'error',
+                confirmButtonText: 'OK',
+                confirmButtonColor: '#FF6B9D',
+                background: '#FDFCF6'
+              });
+            }
+          } catch (error) {
+            console.error('Share error:', error);
+            Swal.fire({
+              title: 'Error',
+              text: 'Gagal memproses share',
+              icon: 'error',
+              confirmButtonText: 'OK',
+              confirmButtonColor: '#FF6B9D',
+              background: '#FDFCF6'
+            });
+          } finally {
+            this.disabled = false;
           }
         });
       }

@@ -12,8 +12,7 @@ class ShareKesaksian extends Model
 
     protected $fillable = [
         'id_user',
-        'id_kesaksian',
-        'platform'
+        'id_kesaksian'
     ];
 
     protected $casts = [
