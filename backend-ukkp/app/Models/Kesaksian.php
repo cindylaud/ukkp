@@ -11,8 +11,13 @@ class Kesaksian extends Model
     protected $table = 'kesaksians';
     protected $primaryKey = 'id_kesaksian';
     protected $guarded = [];
-    public $timestamps = false;
+    public $timestamps = true;
     protected $appends = ['display_nama'];
+    
+    protected $casts = [
+        'created_at' => 'datetime',
+        'updated_at' => 'datetime',
+    ];
 
     public function user(): BelongsTo
     {
@@ -44,10 +49,10 @@ class Kesaksian extends Model
         return $this->hasMany(RiwayatValidasi::class, 'id_kesaksian');
     }
 
-    // Old single category relationship - keep for backward compatibility if needed
+    // Single category relationship using id_kategori_kesaksian
     public function kategoriKesaksian(): BelongsTo
     {
-        return $this->belongsTo(KategoriKesaksian::class, 'kategori_kesaksian_id_kategori', 'id_kategori_kesaksian');
+        return $this->belongsTo(KategoriKesaksian::class, 'id_kategori_kesaksian', 'id_kategori_kesaksian');
     }
 
     // New many-to-many relationship for multiple categories

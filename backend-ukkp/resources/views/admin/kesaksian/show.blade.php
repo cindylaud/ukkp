@@ -3,10 +3,21 @@
 @section('title', 'Detail Kesaksian')
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h1 class="h3 mb-0">Lihat Kesaksian</h1>
-  <a href="{{ route('admin.kesaksian.index') }}" class="btn btn-sm btn-secondary">Kembali ke Daftar</a>
+<div class="page-header mb-4">
+  <div class="page-header-left">
+    <h1 class="page-title">Detail Kesaksian Jemaat</h1>
+    <p class="page-subtitle">
+      Informasi lengkap kesaksian dan hasil proses moderasi
+    </p>
+  </div>
+
+  <a href="{{ route('admin.kesaksian.index') }}"
+     class="btn btn-outline-secondary btn-sm btn-back">
+    <i class="bi bi-arrow-left"></i>
+    Kembali ke Daftar
+  </a>
 </div>
+
 
 <div class="card">
   <div class="card-body">
@@ -23,11 +34,6 @@
       Ditulis oleh <strong>{{ optional($kesaksian->user)->nama ?? 'Anonim' }}</strong>
     </div>
 
-    <!-- Isi Kesaksian -->
-    <div class="mb-3" style="font-size: 14px; line-height: 1.6;">
-      {!! nl2br(e($kesaksian->isi_kesaksian)) !!}
-    </div>
-
     <!-- Meta Row (Suka & Laporan) -->
     <div class="d-flex gap-2 mb-3">
       <div class="badge bg-light text-dark border">
@@ -38,7 +44,7 @@
       </div>
     </div>
 
-    <!-- Info Grid (3 kolom) -->
+    <!-- Info Grid (Tanggal & Kategori) -->
     <div class="row g-2 mb-3">
       <div class="col-md-4">
         <div class="border rounded p-2" style="font-size: 13px;">
@@ -48,7 +54,7 @@
       </div>
       <div class="col-md-4">
         <div class="border rounded p-2" style="font-size: 13px;">
-          <div class="text-muted small">Tanggal</div>
+          <div class="text-muted small">Tanggal Kesaksian</div>
           <strong>{{ $kesaksian->created_at?->translatedFormat('d M Y') ?? '-' }}</strong>
         </div>
       </div>
@@ -58,6 +64,50 @@
           <strong>{{ optional($kesaksian->kategoriKesaksian)->nama_kategori ?? '-' }}</strong>
         </div>
       </div>
+    </div>
+
+    <!-- Isi Kesaksian -->
+    <div class="border rounded p-3 mb-3" style="background: #f8f9fa;">
+      <h5 class="h6 fw-bold mb-3">Isi Kesaksian</h5>
+      
+      @if($kesaksian->tipe_penulisan === 'panduan' && $kesaksian->panduan)
+        
+        {{-- Tipe Panduan: Tampilkan 3 bagian --}}
+        @if($kesaksian->panduan->kondisi_sebelum)
+          <div class="mb-3">
+            <h6 class="fw-semibold mb-2" style="font-size: 14px; color: #495057;">Kondisi Sebelum</h6>
+            <div style="font-size: 14px; line-height: 1.6; color: #333;">
+              {{ $kesaksian->panduan->kondisi_sebelum }}
+            </div>
+          </div>
+        @endif
+
+        @if($kesaksian->panduan->perjumpaan)
+          <div class="mb-3">
+            <h6 class="fw-semibold mb-2" style="font-size: 14px; color: #495057;">Perjumpaan dengan Tuhan</h6>
+            <div style="font-size: 14px; line-height: 1.6; color: #333;">
+              {{ $kesaksian->panduan->perjumpaan }}
+            </div>
+          </div>
+        @endif
+
+        @if($kesaksian->panduan->kehidupan_sesudah)
+          <div class="mb-3">
+            <h6 class="fw-semibold mb-2" style="font-size: 14px; color: #495057;">Kehidupan Sesudah</h6>
+            <div style="font-size: 14px; line-height: 1.6; color: #333;">
+              {{ $kesaksian->panduan->kehidupan_sesudah }}
+            </div>
+          </div>
+        @endif
+
+      @else
+        
+        {{-- Tipe Bebas: Tampilkan hanya kehidupan_sesudah atau isi_kesaksian --}}
+        <div style="font-size: 14px; line-height: 1.6; color: #333; white-space: pre-line;">
+          {{ $kesaksian->panduan->kehidupan_sesudah ?? $kesaksian->isi_kesaksian }}
+        </div>
+
+      @endif
     </div>
 
     <!-- Notice (jika ada laporan) -->
@@ -93,25 +143,34 @@
           <input type="hidden" name="action" value="pertahankan">
           <button type="submit" class="btn btn-secondary">Pulihkan</button>
         </form>
-      @elseif($totalReports > 0)
-        <!-- Jika ada laporan, tampilkan moderasi -->
+      @else
+        <!-- Tombol Pertahankan & Hapus dengan logika disable based on laporan count -->
         <form action="{{ route('admin.kesaksian.moderate', $kesaksian->id_kesaksian) }}" method="POST" class="d-inline">
           @csrf
           <div class="d-flex gap-2">
-            <button name="action" value="pertahankan" class="btn btn-success" type="submit">Pertahankan</button>
-            <button name="action" value="hapus" class="btn btn-dark" type="submit" onclick="return confirm('Yakin ingin menandai sebagai dihapus?')">Hapus</button>
+            <button name="action" value="pertahankan" class="btn btn-success" type="submit" 
+              @if($totalReports <= 3) disabled @endif
+              @if($totalReports <= 3) title="Laporan harus lebih dari 3 untuk mengambil tindakan" @endif>
+              Pertahankan
+            </button>
+            <button name="action" value="hapus" class="btn btn-dark" type="submit" 
+              @if($totalReports <= 3) disabled @endif
+              @if($totalReports <= 3) title="Laporan harus lebih dari 3 untuk mengambil tindakan" @endif
+              onclick="return confirm('Yakin ingin menandai sebagai dihapus?')">
+              Hapus
+            </button>
           </div>
-        </form>
-      @else
-        <!-- Jika tidak ada laporan, hanya tampilkan tombol hapus -->
-        <form action="{{ route('admin.kesaksian.destroy', $kesaksian->id_kesaksian) }}" method="POST" class="d-inline" onsubmit="return confirm('Yakin hapus kesaksian ini secara permanen?')">
-          @csrf
-          @method('DELETE')
-          <button type="submit" class="btn btn-dark">Hapus</button>
         </form>
       @endif
     </div>
   </div>
 </div>
+
+<style>
+  button[disabled] {
+    cursor: not-allowed !important;
+    opacity: 0.5;
+  }
+</style>
 
 @endsection
