@@ -20,10 +20,10 @@
         {{-- TAG & TANGGAL --}}
         <div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
           <span class="badge badge-faith">
-            {{ $kesaksian->kategoriKesaksian->nama_kategori ?? 'Umum' }}
+            {{ optional($kesaksian->kategoriKesaksian)->nama_kategori ?? '-' }}
           </span>
           <span class="badge bg-light text-muted">
-            {{ $kesaksian->created_at?->format('d M Y') }}
+            {{ $kesaksian->created_at?->format('d M Y') ?? '-' }}
           </span>
         </div>
 
