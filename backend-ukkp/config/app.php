@@ -66,8 +66,6 @@ return [
     */
 
     'timezone' => 'Asia/Jakarta',
-    'locale' => 'id',
-
 
     /*
     |--------------------------------------------------------------------------
@@ -80,7 +78,7 @@ return [
     |
     */
 
-    'locale' => env('APP_LOCALE', 'en'),
+    'locale' => 'id',
 
     'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
 

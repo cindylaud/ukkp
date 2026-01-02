@@ -93,12 +93,11 @@ class KhotbahController extends Controller
      */
     public function saveDraft(Request $request, Khotbah $khotbah)
     {
-        // HANYA untuk update konten (transkrip, ringkasan, durasi, ayat)
+        // HANYA untuk update konten (transkrip, ringkasan, ayat)
         // TIDAK untuk catatan atau status
         $validated = $request->validate([
             'transkrip_final' => 'nullable|string',
             'ringkasan_final' => 'nullable|string',
-            'durasi' => 'nullable|numeric|min:0',
             'ayat_referensi' => 'nullable|array',
             'ayat_referensi.*' => 'exists:ayats,id'
         ]);
@@ -110,9 +109,6 @@ class KhotbahController extends Controller
         }
         if (!empty($validated['ringkasan_final'])) {
             $updateData['ringkasan_final'] = $validated['ringkasan_final'];
-        }
-        if (!empty($validated['durasi'])) {
-            $updateData['durasi'] = $validated['durasi'];
         }
 
         // UPDATE: Jangan ubah status di saveDraft
@@ -131,7 +127,7 @@ class KhotbahController extends Controller
         }
 
         return redirect()->route('gembala.khotbah.show', $khotbah)
-            ->with('success', 'Perubahan transkrip, ringkasan, dan durasi berhasil disimpan.');
+            ->with('success', 'Perubahan transkrip dan ringkasan berhasil disimpan.');
     }
 
     /**

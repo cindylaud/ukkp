@@ -288,6 +288,7 @@ class AdminKhotbahController extends Controller
             'judul' => 'required|string|max:200',
             'nama_pengkhotbah' => 'required|string|max:100',
             'tanggal_khotbah' => 'required|date',
+            'estimasi' => 'nullable|integer|min:1|max:1440',  // estimasi in minutes (optional)
             'audio_file' => [
                 'required',
                 'file',
@@ -312,10 +313,10 @@ class AdminKhotbahController extends Controller
                 'nama_pengkhotbah' => $validated['nama_pengkhotbah'],
                 'tanggal_khotbah' => $validated['tanggal_khotbah'],
                 'audio_file' => $localPath,  // Temporary: will be updated by UploadAudioToGCSJob
+                'estimasi' => $validated['estimasi'] ?? null,  // Save optional estimasi
                 'id_status_khotbah' => \App\Models\StatusKhotbah::DRAFT,
                 'transkrip_awal' => null,
                 'ringkasan_awal' => null,
-                'estimasi' => 0,  // Default to 0
             ]);
 
             // === 3. SYNC TOPIKS ===
@@ -653,7 +654,6 @@ class AdminKhotbahController extends Controller
             'judul' => 'required|string|max:200',
             'nama_pengkhotbah' => 'required|string|max:100',
             'tanggal_khotbah' => 'required|date',
-            'durasi' => 'nullable|integer|min:0|max:999',
             'transkrip_awal' => 'nullable|string',
             'ringkasan_awal' => 'nullable|string',
             'topik' => 'nullable|array',
@@ -679,16 +679,11 @@ class AdminKhotbahController extends Controller
             'judul' => $validated['judul'],
             'nama_pengkhotbah' => $validated['nama_pengkhotbah'],
             'tanggal_khotbah' => $validated['tanggal_khotbah'],
-            'durasi' => $validated['durasi'] ?? null,
+            'estimasi' => $validated['estimasi'] ?? $khotbah->estimasi, // Use estimasi from form input
             'transkrip_awal' => $validated['transkrip_awal'] ?? $khotbah->transkrip_awal,
             'ringkasan_awal' => $validated['ringkasan_awal'] ?? $khotbah->ringkasan_awal,
             'id_status_khotbah' => $newStatus,
         ]);
-
-        // Update topiks
-        if (isset($validated['topik'])) {
-            $khotbah->topiks()->sync($validated['topik']);
-        }
 
         // Update topiks
         if (isset($validated['topik'])) {
@@ -807,6 +802,56 @@ public function resummarize(Request $request, Khotbah $khotbah)
     SummarizeKhotbahJob::dispatch($khotbah->id_khotbah);
 
     return back()->with('success', 'Ringkasan ulang sedang diproses di background.');
+}
+
+/**
+ * API: Get real-time processing status from Cache
+ * 
+ * Returns JSON with:
+ * - progress: 0-100 (%)
+ * - status: queued, processing, done, failed
+ * - transcript: content or null
+ * - summary: content or null
+ * - duration: seconds or null
+ */
+public function processingStatus(Khotbah $khotbah)
+{
+    $khotbahId = $khotbah->id_khotbah;
+    
+    // Define cache keys (must match Job definitions)
+    $progressKey = "khotbah_progress_{$khotbahId}";
+    $statusKey = "khotbah_status_{$khotbahId}";
+    $transcriptKey = "khotbah_transcript_{$khotbahId}";
+    $summaryKey = "khotbah_summary_{$khotbahId}";
+    
+    // Get values from cache
+    $progress = \Illuminate\Support\Facades\Cache::get($progressKey, 0);
+    $status = \Illuminate\Support\Facades\Cache::get($statusKey, 'queued');
+    $transcript = \Illuminate\Support\Facades\Cache::get($transcriptKey);
+    $summary = \Illuminate\Support\Facades\Cache::get($summaryKey);
+    
+    // Also check database values as fallback
+    if (!$transcript && $khotbah->transkrip_awal) {
+        $transcript = $khotbah->transkrip_awal;
+    }
+    if (!$summary && $khotbah->ringkasan_awal) {
+        $summary = $khotbah->ringkasan_awal;
+    }
+    
+    // Get audio URL if available
+    $audioUrl = null;
+    if ($khotbah->audio_file && \Illuminate\Support\Facades\Storage::disk('public')->exists($khotbah->audio_file)) {
+        $audioUrl = \Illuminate\Support\Facades\Storage::disk('public')->url($khotbah->audio_file);
+    }
+    
+    return response()->json([
+        'progress' => (int) $progress,
+        'status' => $status,
+        'transkrip_awal' => $transcript,
+        'ringkasan_awal' => $summary,
+        'audio_url' => $audioUrl,
+        'done' => $status === 'done',
+    ]);
 }
 
     // Removed audio status polling per simplified flow (no polling)

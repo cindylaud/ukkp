@@ -10,6 +10,7 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use App\Services\SummarizationService;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Cache;
 
 class SummarizeKhotbahJob implements ShouldQueue
 {
@@ -29,6 +30,34 @@ class SummarizeKhotbahJob implements ShouldQueue
         $this->khotbahId = $khotbahId;
     }
 
+    /**
+     * Cache key helpers
+     */
+    private function progressKey()
+    {
+        return "khotbah_progress_{$this->khotbahId}";
+    }
+
+    private function statusKey()
+    {
+        return "khotbah_status_{$this->khotbahId}";
+    }
+
+    private function summaryKey()
+    {
+        return "khotbah_summary_{$this->khotbahId}";
+    }
+
+    /**
+     * Update cache with progress
+     */
+    private function updateProgress($percentage, $status = 'processing')
+    {
+        Cache::put($this->progressKey(), $percentage, now()->addHours(24));
+        Cache::put($this->statusKey(), $status, now()->addHours(24));
+        Log::info("SummarizeKhotbahJob: Progress {$percentage}% | Status: {$status}");
+    }
+
     public function handle()
     {
         Log::info("▶️ SummarizeKhotbahJob dijalankan untuk ID: {$this->khotbahId}");
@@ -37,30 +66,33 @@ class SummarizeKhotbahJob implements ShouldQueue
 
         if (!$khotbah) {
             Log::error("❌ Khotbah ID {$this->khotbahId} tidak ditemukan.");
+            $this->updateProgress(100, 'failed');
             throw new \RuntimeException("Khotbah tidak ditemukan ID: {$this->khotbahId}");
         }
 
         try {
-            // No progress tracking in DB
-
+            // === STEP 1: CHECK TEXT ===
+            $this->updateProgress(95, 'processing');
             $text = $khotbah->transkrip_awal;
 
             if (!$text || strlen($text) < 50) {
                 Log::warning("⚠️ Teks terlalu pendek untuk diringkas. ID {$this->khotbahId}");
-                $khotbah->update([
-                    'ringkasan_awal' => '[Teks terlalu pendek untuk diringkas]',
-                ]);
+                $fallbackSummary = '[Teks terlalu pendek untuk diringkas]';
+                Cache::put($this->summaryKey(), $fallbackSummary, now()->addHours(24));
+                $khotbah->update(['ringkasan_awal' => $fallbackSummary]);
+                $this->updateProgress(100, 'done');
                 return;
             }
 
+            // === STEP 2: GENERATE SUMMARY ===
+            $this->updateProgress(97, 'processing');
             $service = new SummarizationService();
             Log::info("🔄 Mengirim teks ke FastAPI untuk ringkasan...");
 
-            // Call summarize service
             $summaryData = $service->summarize($text);
-            Log::info("📥 Ringkasan diterima dari API:", $summaryData);
+            Log::info("📥 Ringkasan diterima dari API");
 
-            // Pastikan selalu ada text summary
+            // === STEP 3: SAVE SUMMARY ===
             $summaryText = $this->stripMarkdown($summaryData['summary'] ?? null);
 
             if (!$summaryText) {
@@ -68,20 +100,16 @@ class SummarizeKhotbahJob implements ShouldQueue
                 $summaryText = $this->stripMarkdown("[Ringkasan Otomatis]\n" . substr($text, 0, 500));
             }
 
-            // Update DB dengan ringkasan - SUCCESS
-            $khotbah->update([
-                'ringkasan_awal' => $summaryText,
-            ]);
+            Cache::put($this->summaryKey(), $summaryText, now()->addHours(24));
+            $khotbah->update(['ringkasan_awal' => $summaryText]);
 
+            $this->updateProgress(100, 'done');
             Log::info("✅ Ringkasan berhasil disimpan untuk khotbah ID {$this->khotbahId}");
 
         } catch (\Exception $e) {
             Log::error("❌ ERROR SummarizeKhotbahJob: " . $e->getMessage());
             Log::error($e->getTraceAsString());
-            
-            // No DB processing_* tracking per new flow
-            
-            // Throw untuk failed handler
+            $this->updateProgress(100, 'failed');
             throw $e;
         }
     }
@@ -91,23 +119,12 @@ class SummarizeKhotbahJob implements ShouldQueue
      */
     public function failed(\Throwable $exception)
     {
-        $khotbah = Khotbah::find($this->khotbahId);
-        if ($khotbah) {
-            // No DB processing_* tracking per new flow
-            
-            Log::error("SummarizeKhotbahJob FAILED for khotbah {$this->khotbahId}: {$exception->getMessage()}");
-        }
+        Log::error("SummarizeKhotbahJob FAILED for khotbah {$this->khotbahId}: {$exception->getMessage()}");
+        $this->updateProgress(100, 'failed');
     }
 
     private function stripMarkdown(?string $text): string
     {
         if (!$text) return '';
         $clean = preg_replace('/\*\*|__|`|\*/', '', $text);
-        // Remove simple markdown bullets/headers
         $clean = preg_replace('/^\s*[#>-]+\s*/m', '', $clean);
-        // Collapse whitespace
-        $clean = preg_replace('/[ \t]+/', ' ', $clean);
-        $clean = preg_replace('/\n{2,}/', "\n\n", $clean);
-        return trim($clean);
-    }
-}

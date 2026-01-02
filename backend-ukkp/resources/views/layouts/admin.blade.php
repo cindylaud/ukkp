@@ -14,15 +14,11 @@
   <link rel="stylesheet"
         href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css"/>
 
-  <!-- Bootstrap JS -->
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
-
   <style>
     :root{
       --header-height:64px;
       --bg:#FDFCF6;
       --dark:#2D3436;
-      --border:#ECECEC;
     }
 
     body{
@@ -32,7 +28,7 @@
       color:var(--dark);
     }
 
-    /* ================= MOBILE NAVBAR (SAMA PERSIS JEMAAT) ================= */
+    /* ================= MOBILE HEADER ================= */
     .mobile-navbar{
       display:none;
       align-items:center;
@@ -40,10 +36,9 @@
       height:var(--header-height);
       padding:0 16px;
       background:linear-gradient(135deg,#2F3E46,#354F52);
-      border-bottom:1px solid rgba(255,255,255,.1);
       position:sticky;
       top:0;
-      z-index:1050;
+      z-index:1100;
     }
 
     .mobile-navbar .brand{
@@ -53,8 +48,6 @@
       font-weight:800;
       font-size:.95rem;
       color:#fff;
-      white-space:nowrap;
-      overflow:hidden;
     }
 
     .logo-wrap{
@@ -64,31 +57,24 @@
       background:#fff;
       display:grid;
       place-items:center;
-      box-shadow:0 6px 16px rgba(0,0,0,.12);
-      flex-shrink:0;
     }
 
     .header-logo{
       width:26px;
       height:26px;
-      object-fit:contain;
     }
 
     .menu-btn{
       width:40px;
       height:40px;
-      border-radius:12px;
       border:none;
+      border-radius:12px;
       background:rgba(255,255,255,.2);
-      display:grid;
-      place-items:center;
-      font-size:1.5rem;
       color:#fff;
-      cursor:pointer;
-      flex-shrink:0;
+      font-size:1.5rem;
     }
 
-    /* ================= LAYOUT ================= */
+    /* ================= DESKTOP LAYOUT ================= */
     .admin-layout{
       display:flex;
       min-height:100vh;
@@ -96,13 +82,11 @@
 
     aside.sidebar-wrapper{
       width:260px;
-      background:#ffffff;
+      background:#fff;
       border-right:1px solid rgba(0,0,0,.06);
       position:sticky;
       top:0;
       height:100vh;
-      flex-shrink:0;
-      overflow-y:auto;
     }
 
     main.admin-content{
@@ -113,10 +97,23 @@
       width:100%;
     }
 
-    /* ================= OFFCANVAS (JANGAN PAKE PADDING-TOP) ================= */
-    .offcanvas{
-      width:260px!important;
+    /* ================= MOBILE SIDEBAR (CUSTOM, AMAN) ================= */
+    .admin-sidebar-mobile{
+      position:fixed;
+      top:var(--header-height);
+      left:0;
+      width:260px;
+      height:calc(100vh - var(--header-height));
       background:#fff;
+      z-index:1050;
+      transform:translateX(-100%);
+      transition:.25s ease;
+      overflow-y:auto;
+      box-shadow:4px 0 24px rgba(0,0,0,.12);
+    }
+
+    .admin-sidebar-mobile.show{
+      transform:translateX(0);
     }
 
     /* ================= RESPONSIVE ================= */
@@ -125,45 +122,6 @@
       .mobile-navbar{display:flex;}
       main.admin-content{padding:16px;}
     }
-    /* ================= DASHBOARD SPACING FIX (FINAL) ================= */
-
-/* Jarak antar section */
-.section {
-  margin-bottom: 20px;
-}
-
-/* Card dalam section */
-.section > .card {
-  margin-bottom: 28px;
-}
-
-/* Stats cards */
-.section .row > [class*="col-"] {
-  margin-bottom: 12px;
-}
-
-/* Mobile lebih lega */
-@media (max-width: 768px) {
-  .section {
-    margin-bottom: 20px;
-  }
-
-  .section > .card {
-    margin-bottom: 16px;
-  }
-}
-
-/* Mobile list / card view */
-.card.shadow-sm {
-  margin-bottom: 18px;
-}
-
-/* List aktivitas */
-.list-group-item {
-  padding-top: 16px;
-  padding-bottom: 16px;
-}
-
   </style>
 
   @stack('styles')
@@ -175,27 +133,22 @@
 <header class="mobile-navbar d-lg-none">
   <div class="brand">
     <div class="logo-wrap">
-      <img src="{{ asset('images/Logo_LG.png') }}" class="header-logo" alt="Logo">
+      <img src="{{ asset('images/Logo_LG.png') }}" class="header-logo">
     </div>
     <span>Light of Generation</span>
   </div>
 
-  <button class="menu-btn"
-          type="button"
-          data-bs-toggle="offcanvas"
-          data-bs-target="#sidebarAdminMobile">
+  <button class="menu-btn" id="toggleAdminSidebar">
     <i class="bi bi-list"></i>
   </button>
 </header>
 
 <!-- ================= MOBILE SIDEBAR ================= -->
-<div class="offcanvas offcanvas-start d-lg-none" tabindex="-1" id="sidebarAdminMobile">
-  <div class="offcanvas-body p-0">
-    @include('components.admin-sidebar')
-  </div>
+<div id="adminSidebarMobile" class="admin-sidebar-mobile d-lg-none">
+  @include('components.admin-sidebar')
 </div>
 
-<!-- ================= DESKTOP LAYOUT ================= -->
+<!-- ================= DESKTOP ================= -->
 <div class="admin-layout">
   <aside class="sidebar-wrapper d-none d-lg-block">
     @include('components.admin-sidebar')
@@ -205,6 +158,15 @@
     @yield('content')
   </main>
 </div>
+
+<script>
+  document.getElementById('toggleAdminSidebar')
+    ?.addEventListener('click', () => {
+      document
+        .getElementById('adminSidebarMobile')
+        .classList.toggle('show');
+    });
+</script>
 
 @stack('scripts')
 </body>
