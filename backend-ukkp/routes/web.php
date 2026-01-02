@@ -107,6 +107,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('khotbah/{khotbah}/resummarize', [AdminKhotbahController::class, 'resummarize'])->name('khotbah.resummarize');
         // Progress polling endpoint
         Route::get('khotbah/{khotbah}/progress', [AdminKhotbahController::class, 'progress'])->name('khotbah.progress');
+        // Real-time processing status (Cache-based)
+        Route::get('khotbah/{khotbah}/processing-status', [AdminKhotbahController::class, 'processingStatus'])->name('khotbah.processing-status');
         // STT processing endpoint
         Route::post('khotbah/{khotbah}/process-stt', [AdminKhotbahController::class, 'processStt'])->name('khotbah.process-stt');
         // Summarization endpoint

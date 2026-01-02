@@ -37,6 +37,7 @@ class User extends Authenticatable
     protected $casts = [
         'password' => 'hashed',
         'tanggal_join' => 'datetime',
+        'verified_at' => 'datetime',
         'is_verified' => 'boolean',
     ];
 

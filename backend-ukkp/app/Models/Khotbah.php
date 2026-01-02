@@ -25,7 +25,6 @@ class Khotbah extends Model
         'pesan_utama',
         'id_status_khotbah',
         'estimasi',
-        'durasi',
         'status_highlight',
         'summary_status'
     ];
