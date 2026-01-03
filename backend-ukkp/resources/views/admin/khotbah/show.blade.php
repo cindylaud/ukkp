@@ -119,86 +119,95 @@
       <div class="info-item">
         <label class="info-label">Topik</label>
         <div class="info-value">
-          <div class="topics-wrapper">
-            @foreach($khotbah->topiks as $topik)
-              <span class="badge-topic-detail">{{ $topik->nama_topik }}</span>
-            @endforeach
-          </div>
-        </div>
-      </div>
-
-      {{-- Row 4: Audio (Full Width) --}}
-      <div class="info-item-full">
-        <label class="info-label">Audio Khotbah</label>
-        <div class="info-value">
-          @if(!empty($audioUrl))
-            <audio controls class="audio-player">
-              <source src="{{ $audioUrl }}" type="audio/mpeg">
-              Browser Anda tidak mendukung audio player.
-            </audio>
-          @elseif($khotbah->audio_file)
-            <span class="text-muted-custom">
-              <i class="bi bi-file-earmark-music"></i> {{ $khotbah->audio_file }}
-            </span>
-          @else
-            <span class="text-muted-custom">Tidak tersedia</span>
-          @endif
-        </div>
-      </div>
-
-      {{-- Row 5: Ayat Referensi (Full Width) --}}
-      <div class="info-item-full">
-        <label class="info-label">Ayat Referensi</label>
-        <div class="info-value">
-          @if($khotbah->ayatReferensis->count() > 0)
-            @php
-            // Group consecutive verses by kitab and pasal
-            $groupedAyats = [];
-            foreach($khotbah->ayatReferensis->sortBy(['kitab', 'pasal', 'ayat']) as $ayat) {
-                $key = $ayat->kitab . '|' . $ayat->pasal;
-                if (!isset($groupedAyats[$key])) {
-                    $groupedAyats[$key] = [
-                        'kitab' => $ayat->kitab,
-                        'pasal' => $ayat->pasal,
-                        'ayats' => []
-                    ];
-                }
-                $groupedAyats[$key]['ayats'][] = (int)$ayat->ayat;
-            }
-
-            // Convert to consecutive ranges
-            $ranges = [];
-            foreach($groupedAyats as $group) {
-                sort($group['ayats']);
-                $ayatRanges = [];
-                $start = $group['ayats'][0];
-                $end = $start;
-                
-                for($i = 1; $i < count($group['ayats']); $i++) {
-                    if($group['ayats'][$i] == $end + 1) {
-                        $end = $group['ayats'][$i];
-                    } else {
-                        $ayatRanges[] = $start == $end ? $start : "{$start}–{$end}";
-                        $start = $group['ayats'][$i];
-                        $end = $start;
-                    }
-                }
-                $ayatRanges[] = $start == $end ? $start : "{$start}–{$end}";
-
-                $kitabName = $kitabMapping[$group['kitab']] ?? $group['kitab'];
-                $ranges[] = "{$kitabName} {$group['pasal']}:" . implode(', ', $ayatRanges);
-            }
-            @endphp
-            <div class="ayat-list">
-              @foreach($ranges as $range)
-                <span class="ayat-badge">
-                  <i class="bi bi-book"></i> {{ $range }}
-                </span>
+          @if($khotbah->topiks->count() > 0)
+            <div class="topics-wrapper">
+              @foreach($khotbah->topiks as $topik)
+                <span class="badge-topic-detail">{{ $topik->nama_topik }}</span>
               @endforeach
             </div>
           @else
-            <span class="text-muted-custom">Tidak ada ayat referensi</span>
+            <span class="text-muted-custom">Belum ada topik</span>
           @endif
+        </div>
+      </div>
+
+      {{-- Row 4: Media Grid (Audio & Ayat Side-by-Side) --}}
+      <div class="media-grid-wrapper">
+        <div class="media-grid">
+          {{-- Audio Khotbah (Left Column) --}}
+          <div class="media-left">
+            <label class="info-label">Audio Khotbah</label>
+            <div class="info-value">
+              @if(!empty($audioUrl))
+                <audio controls class="audio-player">
+                  <source src="{{ $audioUrl }}" type="audio/mpeg">
+                  Browser Anda tidak mendukung audio player.
+                </audio>
+              @elseif($khotbah->audio_file)
+                <span class="text-muted-custom">
+                  <i class="bi bi-file-earmark-music"></i> {{ $khotbah->audio_file }}
+                </span>
+              @else
+                <span class="text-muted-custom">Tidak tersedia</span>
+              @endif
+            </div>
+          </div>
+
+          {{-- Ayat Referensi (Right Column) --}}
+          <div class="media-right">
+            <label class="info-label">Ayat Referensi</label>
+            <div class="info-value">
+              @if($khotbah->ayatReferensis->count() > 0)
+                @php
+                // Group consecutive verses by kitab and pasal
+                $groupedAyats = [];
+                foreach($khotbah->ayatReferensis->sortBy(['kitab', 'pasal', 'ayat']) as $ayat) {
+                    $key = $ayat->kitab . '|' . $ayat->pasal;
+                    if (!isset($groupedAyats[$key])) {
+                        $groupedAyats[$key] = [
+                            'kitab' => $ayat->kitab,
+                            'pasal' => $ayat->pasal,
+                            'ayats' => []
+                        ];
+                    }
+                    $groupedAyats[$key]['ayats'][] = (int)$ayat->ayat;
+                }
+
+                // Convert to consecutive ranges
+                $ranges = [];
+                foreach($groupedAyats as $group) {
+                    sort($group['ayats']);
+                    $ayatRanges = [];
+                    $start = $group['ayats'][0];
+                    $end = $start;
+                    
+                    for($i = 1; $i < count($group['ayats']); $i++) {
+                        if($group['ayats'][$i] == $end + 1) {
+                            $end = $group['ayats'][$i];
+                        } else {
+                            $ayatRanges[] = $start == $end ? $start : "{$start}–{$end}";
+                            $start = $group['ayats'][$i];
+                            $end = $start;
+                        }
+                    }
+                    $ayatRanges[] = $start == $end ? $start : "{$start}–{$end}";
+
+                    $kitabName = $kitabMapping[$group['kitab']] ?? $group['kitab'];
+                    $ranges[] = "{$kitabName} {$group['pasal']}:" . implode(', ', $ayatRanges);
+                }
+                @endphp
+                <div class="ayat-list">
+                  @foreach($ranges as $range)
+                    <span class="ayat-badge">
+                      <i class="bi bi-book"></i> {{ $range }}
+                    </span>
+                  @endforeach
+                </div>
+              @else
+                <span class="text-muted-custom">Belum ada ayat referensi</span>
+              @endif
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -753,6 +762,41 @@
   font-weight: 500;
 }
 
+/* ========== MEDIA GRID (AUDIO & AYAT SIDE-BY-SIDE) ========== */
+.media-grid-wrapper {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+
+.media-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.25rem;
+  width: 100%;
+}
+
+.media-left,
+.media-right {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-height: 80px;
+}
+
+/* Ensure audio player fits nicely in left column */
+.media-left .audio-player {
+  width: 100%;
+  max-width: 100%;
+}
+
+/* Ayat badges in right column */
+.media-right .ayat-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: flex-start;
+}
+
 /* ========== VALIDATION CARD ========== */
 .validation-card {
   background: var(--warning-soft);
@@ -1193,6 +1237,11 @@
 
   .info-grid,
   .validation-grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .media-grid {
     grid-template-columns: 1fr;
     gap: 1rem;
   }
