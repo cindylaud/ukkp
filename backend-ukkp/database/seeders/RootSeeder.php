@@ -12,7 +12,7 @@ class RootSeeder extends Seeder
             UserSeeder::class,
             AyatReferensiSeeder::class,
             StatusKhotbahSeeder::class,
-            KhotbahDummySeeder::class,
+            // KhotbahDummySeeder::class,  // ← DISABLED: Mencegah auto-attach topik ke khotbah real
         ]);
     }
 }

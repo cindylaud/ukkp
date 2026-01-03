@@ -23,10 +23,123 @@
     --ukkp-dark: #2D3436;      /* text utama */
     --ukkp-light: #F8F9FA;     /* background section */
 
+    /* ================= GLOBAL UI SCALE ================= */
+    --ui-font-base: 14px;
+    --ui-font-small: 12px;
+    --ui-font-large: 16px;
+
+    --ui-radius: 10px;
+    --ui-padding-sm: 10px;
+    --ui-padding-md: 14px;
+    --ui-padding-lg: 18px;
+
+    --ui-gap-sm: 8px;
+    --ui-gap-md: 12px;
+    --ui-gap-lg: 16px;
+
+
+/* ================= GLOBAL TYPE SCALE ================= */
+body {
+    font-size: var(--ui-font-base);
+    line-height: 1.5;
+}
+
+h1, .h1 { font-size: 20px; }
+h2, .h2 { font-size: 18px; }
+h3, .h3 { font-size: 16px; }
+
+.text-muted,
+small,
+.form-text { font-size: var(--ui-font-small); }
+
+/* ================= GLOBAL SPACING & COMPONENTS ================= */
+.card {
+    border-radius: var(--ui-radius);
+}
+
+.card-body,
+.card-header,
+.card-footer { padding: var(--ui-padding-md); }
+
+.section,
+.dashboard-section { margin-bottom: var(--ui-gap-lg); }
+
+.dashboard-card { padding: var(--ui-padding-md); }
+.dashboard-card h3 { font-size: 16px; }
+.dashboard-card .count { font-size: 22px; font-weight: 700; }
+
+.list-group-item { padding: 10px 14px; font-size: 14px; }
+
+.btn {
+    font-size: 13px;
+    padding: 6px 12px;
+    border-radius: 8px;
+}
+
+.form-label { font-size: 13px; }
+
+.form-control,
+.form-select {
+    font-size: 14px;
+    padding: 8px 10px;
+    border-radius: var(--ui-radius);
+}
     /* Gradients */
     --primary-gradient: linear-gradient(135deg, #FFD93D 0%, #FFA07A 100%);
     --secondary-gradient: linear-gradient(135deg, #FF6B9D 0%, #4ECDC4 100%);
 }
+
+/* ================= GLOBAL COMPACT UI =================
+ * Forces a denser scale across all roles (Jemaat/Admin/Gembala)
+ * Uses !important sparingly to win against Bootstrap defaults.
+ */
+html, body {
+    font-size: 14px !important;
+    line-height: 1.5;
+}
+
+h1, .h1 { font-size: 20px !important; }
+h2, .h2 { font-size: 18px !important; }
+h3, .h3 { font-size: 16px !important; }
+
+.text-muted,
+small,
+.form-text { font-size: 12px !important; }
+
+.card {
+    border-radius: 10px !important;
+}
+
+.card-header,
+.card-body,
+.card-footer {
+    padding: 14px !important;
+}
+
+.list-group-item {
+    padding: 10px 14px !important;
+    font-size: 14px !important;
+}
+
+.btn {
+    font-size: 13px !important;
+    padding: 6px 12px !important;
+    border-radius: 8px !important;
+}
+
+.form-label { font-size: 13px !important; }
+
+.form-control,
+.form-select,
+textarea.form-control {
+    font-size: 14px !important;
+    padding: 8px 10px !important;
+    border-radius: 10px !important;
+}
+
+.dashboard-card { padding: 14px !important; }
+.dashboard-card h3 { font-size: 16px !important; }
+.dashboard-card .count { font-size: 22px !important; font-weight: 700; }
 
 /* Simple utility classes to apply palette without changing Bootstrap */
 .ukkp-bg-primary { background-color: var(--ukkp-primary) !important; }

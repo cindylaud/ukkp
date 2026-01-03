@@ -128,3 +128,6 @@ class SummarizeKhotbahJob implements ShouldQueue
         if (!$text) return '';
         $clean = preg_replace('/\*\*|__|`|\*/', '', $text);
         $clean = preg_replace('/^\s*[#>-]+\s*/m', '', $clean);
+        return trim($clean);
+    }
+}

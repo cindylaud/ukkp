@@ -74,7 +74,7 @@ class ProcessKhotbahJob implements ShouldQueue
     {
         $khotbah = Khotbah::find($this->khotbahId);
 
-        if (!khotbah) {
+        if (!$khotbah) {
             Log::error("ProcessKhotbahJob: Khotbah tidak ditemukan (ID: {$this->khotbahId})");
             $this->updateProgress(0, 'failed');
             return;

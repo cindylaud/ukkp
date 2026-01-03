@@ -15,7 +15,7 @@ class DatabaseSeeder extends Seeder
             StatusKesaksianSeeder::class,
             TopikKhotbahSeeder::class,
             KategoriKesaksianSeeder::class,
-            KhotbahDummySeeder::class,
+            // KhotbahDummySeeder::class,  // ← DISABLED: Mencegah auto-attach topik ke khotbah real
         ]);
     }
 }

@@ -218,15 +218,12 @@
           <div class="activity-content">
             <span class="item-text">
               @switch($a['type'])
-                @case('refleksi') <i class="bi bi-pen me-1 text-purple"></i> @break
-                @case('like') <i class="bi bi-heart-fill me-1 text-secondary"></i> @break
-                @case('like_kesaksian') <i class="bi bi-heart-fill me-1 text-secondary"></i> @break
-                @case('bookmark') <i class="bi bi-bookmark-fill me-1 text-primary"></i> @break
-                @case('done') <i class="bi bi-check-circle-fill me-1 text-accent"></i> @break
-                @case('start') <i class="bi bi-play-circle-fill me-1 text-dark"></i> @break
-                @case('report_kesaksian') <i class="bi bi-flag-fill me-1 text-dark"></i> @break
-                @case('save_kesaksian') <i class="bi bi-bookmark-fill me-1 text-primary"></i> @break
-                @default <i class="bi bi-dot me-1 text-dark"></i>
+                @case('like') <i class="bi bi-heart-fill me-1 text-secondary" aria-hidden="true"></i> @break
+                @case('bookmark') <i class="bi bi-bookmark-fill me-1 text-primary" aria-hidden="true"></i> @break
+                @case('done') <i class="bi bi-check-circle-fill me-1 text-accent" aria-hidden="true"></i> @break
+                @case('refleksi') <i class="bi bi-pen me-1 text-purple" aria-hidden="true"></i> @break
+                @case('report_kesaksian') <i class="bi bi-flag-fill me-1 text-dark" aria-hidden="true"></i> @break
+                @default <i class="bi bi-dot me-1 text-dark" aria-hidden="true"></i>
               @endswitch
 
               {{ $a['title'] }}

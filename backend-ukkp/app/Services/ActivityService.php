@@ -42,7 +42,9 @@ class ActivityService
                     $activities = $provider();
                     if (is_iterable($activities)) {
                         $items = $items->concat(
-                            collect($activities)->map(fn ($i) => $this->normalize($i))
+                            collect($activities)
+                                ->map(fn ($i) => $this->normalize($i))
+                                ->filter(fn ($i) => $i !== null)
                         );
                     }
                 } catch (\Exception $e) {
@@ -54,7 +56,7 @@ class ActivityService
 
         // Deduplicasi → Sort → Limit
         return $this->dedupe($items)
-            ->sortByDesc(fn ($i) => $i['created_at'] ?? now())
+            ->sortByDesc(fn ($i) => $i['created_at'])
             ->take($limit)
             ->values();
     }
@@ -67,10 +69,18 @@ class ActivityService
      */
     public function normalize(array $item): array
     {
-        // Pastikan created_at adalah Carbon instance
-        $createdAt = $item['created_at'] ?? now();
-        if (!($createdAt instanceof Carbon)) {
-            $createdAt = Carbon::parse($createdAt);
+        if (!isset($item['created_at'])) {
+            return null; // Wajib pakai timestamp asli
+        }
+
+        $createdAt = $item['created_at'];
+
+        try {
+            if (!($createdAt instanceof Carbon)) {
+                $createdAt = Carbon::parse($createdAt);
+            }
+        } catch (\Throwable $e) {
+            return null;
         }
 
         return [

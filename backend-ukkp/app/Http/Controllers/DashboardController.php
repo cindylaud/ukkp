@@ -8,6 +8,7 @@ use App\Models\StatusKhotbah;
 use App\Services\ActivityService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
@@ -115,140 +116,91 @@ class DashboardController extends Controller
         // Aktivitas terbaru pengguna (refleksi, like, bookmark, selesai)
         $activityService = app(ActivityService::class);
         $recentActivities = $activityService->aggregate([
-            // Provider 1: Refleksi khotbah
+            // Refleksi per khotbah (ambil aktivitas terbaru per khotbah)
             fn () => \App\Models\Refleksi::with('khotbah')
                 ->where('id_user', $user->id_user)
-                ->orderByDesc('created_at')
-                ->limit(50)
+                ->select('id_khotbah', DB::raw('MAX(created_at) as created_at'))
+                ->groupBy('id_khotbah')
+                ->orderByDesc(DB::raw('MAX(created_at)'))
+                ->limit(15)
                 ->get()
-                ->map(function ($r) {
-                    return [
-                        'type' => 'refleksi',
-                        'title' => 'Menulis refleksi',
-                        'khotbah' => $r->khotbah,
-                        'created_at' => $r->created_at,
-                    ];
-                })
+                ->filter(fn ($r) => $r->khotbah && $r->created_at)
+                ->map(fn ($r) => [
+                    'type' => 'refleksi',
+                    'title' => 'Menulis refleksi',
+                    'khotbah' => $r->khotbah,
+                    'created_at' => $r->created_at,
+                ])
                 ->all(),
 
-            // Provider 2: Like khotbah
+            // Like khotbah (distinct per khotbah)
             fn () => \App\Models\LikeKhotbah::with('khotbah')
                 ->where('id_user', $user->id_user)
-                ->orderByDesc('created_at')
-                ->limit(50)
+                ->select('id_khotbah', DB::raw('MAX(created_at) as created_at'))
+                ->groupBy('id_khotbah')
+                ->orderByDesc(DB::raw('MAX(created_at)'))
+                ->limit(15)
                 ->get()
-                ->filter(fn ($l) => $l->khotbah)
-                ->map(function ($l) {
-                    return [
-                        'type' => 'like',
-                        'title' => 'Menyukai khotbah',
-                        'khotbah' => $l->khotbah,
-                        'created_at' => $l->created_at ?? now(),
-                    ];
-                })
+                ->filter(fn ($l) => $l->khotbah && $l->created_at)
+                ->map(fn ($l) => [
+                    'type' => 'like',
+                    'title' => 'Menyukai khotbah',
+                    'khotbah' => $l->khotbah,
+                    'created_at' => $l->created_at,
+                ])
                 ->all(),
 
-            // Provider 3: Like kesaksian
-            fn () => \App\Models\LikeKesaksian::with('kesaksian')
-                ->where('id_user', $user->id_user)
-                ->orderByDesc('created_at')
-                ->limit(50)
-                ->get()
-                ->filter(fn ($l) => $l->kesaksian)
-                ->map(function ($l) {
-                    return [
-                        'type' => 'like_kesaksian',
-                        'title' => 'Menyukai kesaksian',
-                        'kesaksian' => $l->kesaksian,
-                        'created_at' => $l->created_at ?? now(),
-                    ];
-                })
-                ->all(),
-
-            // Provider 4: Bookmark khotbah
+            // Bookmark khotbah (distinct per khotbah)
             fn () => \App\Models\BookmarkKhotbah::with('khotbah')
                 ->where('id_user', $user->id_user)
-                ->orderByDesc('created_at')
-                ->limit(50)
+                ->select('id_khotbah', DB::raw('MAX(created_at) as created_at'))
+                ->groupBy('id_khotbah')
+                ->orderByDesc(DB::raw('MAX(created_at)'))
+                ->limit(15)
                 ->get()
-                ->filter(fn ($b) => $b->khotbah)
-                ->map(function ($b) {
-                    return [
-                        'type' => 'bookmark',
-                        'title' => 'Menyimpan khotbah',
-                        'khotbah' => $b->khotbah,
-                        'created_at' => $b->created_at ?? now(),
-                    ];
-                })
+                ->filter(fn ($b) => $b->khotbah && $b->created_at)
+                ->map(fn ($b) => [
+                    'type' => 'bookmark',
+                    'title' => 'Menyimpan khotbah',
+                    'khotbah' => $b->khotbah,
+                    'created_at' => $b->created_at,
+                ])
                 ->all(),
 
-            // Provider 5: Selesai membaca khotbah
+            // Selesai khotbah (distinct per khotbah, pakai kolom selesai)
             fn () => \App\Models\DoneKhotbah::with('khotbah')
                 ->where('id_user', $user->id_user)
                 ->whereNotNull('selesai')
-                ->orderByDesc('selesai')
-                ->limit(50)
+                ->select('id_khotbah', DB::raw('MAX(selesai) as selesai'))
+                ->groupBy('id_khotbah')
+                ->orderByDesc(DB::raw('MAX(selesai)'))
+                ->limit(15)
                 ->get()
-                ->filter(fn ($d) => $d->khotbah)
-                ->map(function ($d) {
-                    return [
-                        'type' => 'done',
-                        'title' => 'Menyelesaikan khotbah',
-                        'khotbah' => $d->khotbah,
-                        'created_at' => $d->selesai,
-                    ];
-                })
+                ->filter(fn ($d) => $d->khotbah && $d->selesai)
+                ->map(fn ($d) => [
+                    'type' => 'done',
+                    'title' => 'Menyelesaikan khotbah',
+                    'khotbah' => $d->khotbah,
+                    'created_at' => $d->selesai,
+                ])
                 ->all(),
 
-            // Provider 6: Mulai membaca khotbah (yang belum selesai)
-            fn () => \App\Models\DoneKhotbah::with('khotbah')
-                ->where('id_user', $user->id_user)
-                ->whereNull('selesai')
-                ->orderByDesc('mulai')
-                ->limit(50)
-                ->get()
-                ->filter(fn ($d) => $d->khotbah)
-                ->map(function ($d) {
-                    return [
-                        'type' => 'start',
-                        'title' => 'Mulai membaca khotbah',
-                        'khotbah' => $d->khotbah,
-                        'created_at' => $d->mulai,
-                    ];
-                })
-                ->all(),
-
-            // Provider 7: Report kesaksian
+            // Laporan kesaksian (distinct per kesaksian)
             fn () => \App\Models\ReviewKesaksian::with('kesaksian')
                 ->where('id_user', $user->id_user)
                 ->whereNotNull('laporan')
-                ->orderByDesc('created_at')
-                ->limit(50)
+                ->select('id_kesaksian', DB::raw('MAX(created_at) as created_at'))
+                ->groupBy('id_kesaksian')
+                ->orderByDesc(DB::raw('MAX(created_at)'))
+                ->limit(15)
                 ->get()
-                ->filter(fn ($r) => $r->kesaksian)
-                ->map(function ($r) {
-                    return [
-                        'type' => 'report_kesaksian',
-                        'title' => 'Melaporkan kesaksian',
-                        'kesaksian' => $r->kesaksian,
-                        'created_at' => $r->created_at ?? now(),
-                    ];
-                })
-                ->all(),
-
-            // Provider 8: Buat kesaksian
-            fn () => \App\Models\Kesaksian::where('id_user', $user->id_user)
-                ->orderByDesc('created_at')
-                ->limit(50)
-                ->get()
-                ->map(function ($k) {
-                    return [
-                        'type' => 'save_kesaksian',
-                        'title' => 'Menyimpan kesaksian',
-                        'kesaksian' => $k,
-                        'created_at' => $k->created_at,
-                    ];
-                })
+                ->filter(fn ($r) => $r->kesaksian && $r->created_at)
+                ->map(fn ($r) => [
+                    'type' => 'report_kesaksian',
+                    'title' => 'Melaporkan kesaksian',
+                    'kesaksian' => $r->kesaksian,
+                    'created_at' => $r->created_at,
+                ])
                 ->all(),
         ], 10);
 

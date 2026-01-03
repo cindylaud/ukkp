@@ -12,13 +12,33 @@ return new class extends Migration
      */
     public function up(): void
     {
-        // Update created_at yang NULL dengan waktu saat ini untuk data lama
-        DB::table('kesaksians')
-            ->whereNull('created_at')
-            ->update([
-                'created_at' => DB::raw('NOW()'),
-                'updated_at' => DB::raw('NOW()')
-            ]);
+        $hasCreatedAt = Schema::hasColumn('kesaksians', 'created_at');
+        $hasUpdatedAt = Schema::hasColumn('kesaksians', 'updated_at');
+
+        // Jika tabel tidak punya kolom yang dimaksud, jangan lakukan apa pun
+        if (!$hasCreatedAt && !$hasUpdatedAt) {
+            return;
+        }
+
+        // Isi created_at yang masih NULL
+        if ($hasCreatedAt) {
+            DB::table('kesaksians')
+                ->whereNull('created_at')
+                ->update([
+                    'created_at' => DB::raw('NOW()'),
+                    // Set updated_at hanya jika kolomnya ada
+                    ...( $hasUpdatedAt ? ['updated_at' => DB::raw('NOW()')] : [] ),
+                ]);
+        }
+
+        // Isi updated_at yang masih NULL (jika kolom ada)
+        if ($hasUpdatedAt) {
+            DB::table('kesaksians')
+                ->whereNull('updated_at')
+                ->update([
+                    'updated_at' => DB::raw('NOW()'),
+                ]);
+        }
     }
 
     /**
