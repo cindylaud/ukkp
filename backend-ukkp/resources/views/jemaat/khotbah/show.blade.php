@@ -20,6 +20,8 @@
     @endphp
   @endguest
 
+  <div class="khotbah-show">
+
   <!-- ================= HERO ================= -->
   <div class="khotbah-hero mb-4">
 
@@ -38,7 +40,10 @@
 
     <div class="khotbah-meta">
       <span><i class="bi bi-person"></i> {{ $khotbah->nama_pengkhotbah }}</span>
-      <span><i class="bi bi-calendar3"></i> {{ optional($khotbah->tanggal_khotbah)->format('d M Y') }}</span>
+      <span><i class="bi bi-calendar3"></i> {{ optional($khotbah->tanggal_khotbah)->translatedFormat('d F Y') }}</span>
+      @if($khotbah->estimasi)
+        <span><i class="bi bi-clock"></i> {{ $khotbah->estimasi }} menit</span>
+      @endif
     </div>
 
     @auth
@@ -141,290 +146,614 @@
       ])
     </div>
   </div>
+  </div>
 @endsection
 
 @push('styles')
   <style>
-    /* ================= SECTION HEADER ================= */
-    .section-header {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 14px;
-      padding: 10px 14px;
-      border-radius: 12px;
-      font-weight: 800;
-      font-size: .9rem;
-      letter-spacing: .2px;
+    /* ========== DESIGN SYSTEM VARIABLES (ADMIN STYLE) ========== */
+    .khotbah-show {
+      /* Brand Colors */
+      --ukkp-primary: #FFD93D;      /* Golden Yellow */
+      --ukkp-secondary: #FF6B9D;    /* Radiant Pink */
+      --ukkp-accent: #4ECDC4;       /* Turquoise */
+      --ukkp-highlight: #FFA07A;    /* Soft Coral */
+      --ukkp-dark: #2D3436;         /* Charcoal */
+      --ukkp-light: #F8F9FA;        /* Soft White (for components, not body) */
+
+      /* Gradients */
+      --gradient-primary: linear-gradient(135deg, #FFD93D 0%, #FFA07A 100%);
+      --gradient-secondary: linear-gradient(135deg, #FF6B9D 0%, #4ECDC4 100%);
+
+      /* Gray Scale */
+      --gray-50: #F9FAFB;
+      --gray-100: #F3F4F6;
+      --gray-200: #E5E7EB;
+      --gray-300: #D1D5DB;
+      --gray-400: #9CA3AF;
+      --gray-500: #6B7280;
+      --gray-600: #4B5563;
+      --gray-700: #374151;
+      --gray-800: #1F2937;
+
+      /* Functional */
+      --border-radius-sm: 8px;
+      --border-radius-md: 10px;
+      --border-radius-lg: 12px;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+      --shadow-md: 0 1px 3px rgba(0, 0, 0, 0.08);
+      --shadow-lg: 0 2px 8px rgba(0, 0, 0, 0.1);
     }
 
-    /* ICON */
-    .section-header .icon {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1rem;
-    }
-
-    /* PESAN UTAMA */
-    .section-header.pesan {
-      background: linear-gradient(135deg, #FFF4CC, #FFF);
-      color: #8F6B00;
-    }
-
-    .section-header.pesan .icon {
-      background: #FFD93D;
-      color: #2D2D2D;
-    }
-
-    /* FIRMAN TUHAN */
-    .section-header.firman {
-      background: linear-gradient(135deg, #E9F5F2, #FFF);
-      color: #2F6F62;
-    }
-
-    .section-header.firman .icon {
-      background: #4ECDC4;
-      color: #fff;
-    }
-
-    /* REFLEKSI */
-    .section-header.refleksi {
-      background: linear-gradient(135deg, #F3F0FF, #FFF);
-      color: #5B4B8A;
-    }
-
-    .section-header.refleksi .icon {
-      background: #6C5CE7;
-      color: #fff;
-    }
-
-    .khotbah-hero {
-      padding: 18px;
-      border-radius: 18px;
-      background: linear-gradient(135deg, #FFF8DB, #FFF);
-      border: 1px solid rgba(255, 217, 61, .35);
-    }
-
-    .khotbah-topik {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap
-    }
-
-    .topic-pill {
-      background: rgba(108, 92, 231, .12);
-      color: #6C5CE7;
-      font-size: .65rem;
-      font-weight: 600;
-      padding: 3px 8px;
-      border-radius: 999px;
-    }
-
-    .topic-pill.muted {
-      background: #ECECEC;
-      color: #6B7280
-    }
-
-    .khotbah-meta {
-      display: flex;
-      gap: 14px;
-      font-size: .85rem;
-      color: #6B7280;
-    }
-
-    .action-bar {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-    }
-
-    @media(min-width:768px) {
-      .action-bar {
-        grid-template-columns: repeat(4, 1fr)
-      }
-    }
-
-    .action-btn {
-      border: 1px solid #E5E7EB;
-      border-radius: 10px;
-      background: #fff;
-      color: #374151;
-      padding: .6rem;
-      font-size: .85rem;
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      transition: all .3s ease;
-      cursor: pointer;
+    /* ========== HERO CARD (CLEAN) ========== */
+    .khotbah-show .khotbah-hero {
+      background: linear-gradient(135deg, rgba(255, 245, 200, 0.85) 0%, rgba(255, 250, 230, 0.75) 100%);
+      border: 2px solid rgba(245, 208, 120, 0.65);
+      border-radius: var(--border-radius-lg);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+      padding: 1.25rem;
+      margin-bottom: 1rem;
       position: relative;
       overflow: hidden;
     }
 
-    .action-btn:hover:not(:disabled) {
-      transform: translateY(-2px);
-      box-shadow: 0 4px 12px rgba(0,0,0,.1);
+    /* Accent stripe */
+    .khotbah-show .khotbah-hero::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 5px;
+      background: linear-gradient(90deg, #2D3436, #4ECDC4);
+    }
+
+    /* Topic Pills (Neutral) */
+    .khotbah-show .khotbah-topik {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.75rem;
+    }
+
+    .khotbah-show .topic-pill {
+      background: rgba(13, 148, 136, 0.24);
+      color: #044E47;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      border: 1.5px solid rgba(13, 148, 136, 0.55);
+    }
+
+    .khotbah-show .topic-pill.muted {
+      background: rgba(13, 148, 136, 0.12);
+      color: rgba(13, 148, 136, 0.7);
+      border-color: rgba(13, 148, 136, 0.4);
+    }
+
+    /* Title & Meta */
+    .khotbah-hero h3 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--gray-800);
+      margin-bottom: 0.5rem;
+      line-height: 1.3;
+    }
+
+    .khotbah-meta {
+      display: flex;
+      gap: 1rem;
+      font-size: 0.95rem;
+      color: var(--gray-700);
+      margin-bottom: 0.85rem;
+      font-weight: 600;
+    }
+
+    .khotbah-meta i {
+      margin-right: 0.25rem;
+      font-size: 1rem;
+      color: var(--gray-600);
+    }
+
+    /* ========== ACTION BUTTONS (ADMIN STYLE) ========== */
+    .action-bar {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.65rem;
+    }
+
+    @media (min-width: 768px) {
+      .action-bar {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    /* Default state - semua button sama */
+    .action-btn {
+      background: #FFFFFF;
+      border: 1.5px solid rgba(209, 213, 219, 0.5);
+      border-radius: 8px;
+      color: var(--gray-600);
+      padding: 0.45rem 0.6rem;
+      font-size: 0.7rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      transition: all 0.2s ease;
+      cursor: pointer;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+
+    .action-btn:hover:not(:disabled):not([data-active="true"]) {
+      transform: translateY(-1px);
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.1);
+      border-color: rgba(156, 163, 175, 0.6);
+      color: var(--gray-700);
     }
 
     .action-btn:disabled {
-      opacity: 0.6;
+      opacity: 0.5;
       cursor: not-allowed;
     }
 
-    /* ACTIVE STATE - LIKE (Teal) */
-    .action-btn[data-action="like"][data-active="true"] {
-      background: linear-gradient(135deg, #4ECDC4, #44A08D);
-      color: #fff;
-      border-color: #44A08D;
+    .action-btn i {
+      font-size: 0.95rem;
     }
 
-    /* ACTIVE STATE - BOOKMARK (Blue) */
-    .action-btn[data-action="bookmark"][data-active="true"] {
-      background: linear-gradient(135deg, #5B8DEE, #4A7AD9);
-      color: #fff;
-      border-color: #4A7AD9;
+    /* Active States - warna muncul ketika ada aksi */
+    .khotbah-show .action-btn[data-action="like"][data-active="true"] {
+      background: linear-gradient(135deg, rgba(255, 107, 157, 0.48), rgba(255, 107, 157, 0.36));
+      border: 2px solid rgba(255, 107, 157, 0.7);
+      color: #D91A5C;
+      box-shadow: 0 4px 12px rgba(255, 107, 157, 0.35);
     }
 
-    /* ACTIVE STATE - DONE (Purple) */
-    .action-btn[data-action="done"][data-active="true"] {
-      background: linear-gradient(135deg, #6C5CE7, #5A46C0);
-      color: #fff;
-      border-color: #5A46C0;
+    .khotbah-show .action-btn[data-action="bookmark"][data-active="true"] {
+      background: linear-gradient(135deg, rgba(78, 205, 196, 0.48), rgba(78, 205, 196, 0.36));
+      border: 2px solid rgba(78, 205, 196, 0.7);
+      color: #0D9488;
+      box-shadow: 0 4px 12px rgba(78, 205, 196, 0.35);
     }
 
-    .content-card {
-      background: #fff;
-      border-radius: 18px;
-      padding: 18px;
-      box-shadow: 0 10px 26px rgba(0, 0, 0, .08);
-      margin-bottom: 16px;
+    .khotbah-show .action-btn[data-action="done"][data-active="true"] {
+      background: linear-gradient(135deg, rgba(255, 217, 61, 0.52), rgba(255, 217, 61, 0.38));
+      border: 2px solid rgba(255, 217, 61, 0.75);
+      color: #B88900;
+      box-shadow: 0 4px 12px rgba(255, 217, 61, 0.4);
+    }
+
+    /* ========== CONTENT CARDS (ADMIN STYLE) ========== */
+    .khotbah-show .content-card {
+      background: rgba(253, 252, 246, 0.8);
+      border: 1px solid rgba(0, 0, 0, 0.06);
+      border-radius: var(--border-radius-md);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+      margin-bottom: 1rem;
+      overflow: hidden;
+    }
+
+    /* Pesan Utama card */
+    .khotbah-show .content-card.pesan-card {
+      background: linear-gradient(135deg, rgba(255, 250, 230, 0.65) 0%, rgba(255, 253, 245, 0.55) 100%);
+      border: 2px solid rgba(245, 208, 120, 0.5);
+      border-left: 4px solid rgba(255, 217, 61, 0.85);
+    }
+
+    /* Firman Tuhan card */
+    .khotbah-show .content-card.firman-card {
+      background: linear-gradient(135deg, rgba(237, 250, 248, 0.65) 0%, rgba(244, 253, 252, 0.55) 100%);
+      border: 2px solid rgba(140, 210, 205, 0.5);
+      border-left: 4px solid rgba(78, 205, 196, 0.85);
+    }
+
+    /* Section Header (Calm, with left accent) */
+    .khotbah-show .section-header {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.85rem 1.15rem;
+      background: #F9FAFB;
+      border-bottom: 1px solid var(--gray-200);
+      font-weight: 700;
+      font-size: 0.85rem;
+      color: var(--gray-700);
+      border-left: 4px solid transparent;
+    }
+
+    .khotbah-show .section-header .icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      flex-shrink: 0;
+      background: #FFFFFF;
+      border: 1px solid var(--gray-200);
+    }
+
+    /* Pesan Utama */
+    .khotbah-show .section-header.pesan { 
+      border-left-color: var(--ukkp-primary);
+      background: linear-gradient(135deg, rgba(255, 217, 61, 0.32), rgba(255, 217, 61, 0.20));
+      color: #374151;
+      border-left-width: 5px;
+    }
+    .khotbah-show .section-header.pesan .icon { 
+      color: #D4A500;
+      background: rgba(255, 217, 61, 0.25);
+      border-color: rgba(255, 217, 61, 0.45);
+      border-width: 2px;
+    }
+
+    /* Firman Tuhan */
+    .khotbah-show .section-header.firman { 
+      border-left-color: var(--ukkp-accent);
+      background: linear-gradient(135deg, rgba(78, 205, 196, 0.32), rgba(78, 205, 196, 0.20));
+      color: #374151;
+      border-left-width: 5px;
+    }
+    .khotbah-show .section-header.firman .icon { 
+      color: #2B9B93;
+      background: rgba(78, 205, 196, 0.25);
+      border-color: rgba(78, 205, 196, 0.45);
+      border-width: 2px;
+    }
+
+    /* Refleksi */
+    .khotbah-show .section-header.refleksi { 
+      border-left-color: #6C5CE7;
+      background: linear-gradient(135deg, rgba(108, 92, 231, 0.18), rgba(108, 92, 231, 0.10));
+      color: #374151;
+    }
+    .khotbah-show .section-header.refleksi .icon { 
+      color: #5B47C7;
+      background: rgba(108, 92, 231, 0.12);
+      border-color: rgba(108, 92, 231, 0.25);
+    }
+
+    /* Ayat Referensi */
+    .khotbah-show .section-header.ayat-header,
+    .khotbah-show .ayat-card .section-header {
+      background: linear-gradient(135deg, rgba(78, 205, 196, 0.24), rgba(78, 205, 196, 0.14));
+      color: #374151;
+    }
+    .khotbah-show .section-header.ayat-header .icon,
+    .khotbah-show .ayat-card .section-header .icon { 
+      color: #2B9B93;
+      background: rgba(78, 205, 196, 0.15);
+      border-color: rgba(78, 205, 196, 0.3);
+    }
+
+    /* Content Text */
+    .khotbah-show .content-text {
+      padding: 1.25rem 1.15rem;
+      line-height: 1.55;
+      font-size: 0.82rem;
+      color: rgba(45, 52, 54, 0.92);
+      text-align: left;
     }
 
     .section-title {
       font-weight: 700;
-      font-size: .9rem;
-      margin-bottom: 10px;
+      font-size: 0.85rem;
+      margin-bottom: 0.75rem;
       display: flex;
       align-items: center;
+      gap: 0.5rem;
+      color: var(--gray-700);
+    }
+
+    /* ========== AYAT REFERENSI (CLEAN) ========== */
+    .khotbah-show .ayat-box {
+      background: #FFFFFF;
+      /* border: 1px solid rgba(0, 0, 0, 0.06); */
+      /* border-left: 3px solid var(--ukkp-accent); */
+      border-radius: var(--border-radius-sm);
+      padding: 0.75rem 0.85rem;
+      margin-bottom: 0.65rem;
+      font-size: 0.8rem;
+      color: var(--gray-700);
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
+    }
+
+    .khotbah-show .ayat-box i {
+      color: var(--ukkp-accent);
+      font-size: 1rem;
+    }
+
+    /* Ayat Card wrapper & items */
+    .khotbah-show .ayat-card {
+      padding: 0;
+      border-radius: var(--border-radius-md);
+      background: linear-gradient(135deg, rgba(237, 250, 248, 0.62) 0%, rgba(244, 253, 252, 0.52) 100%);
+      border: 2px solid rgba(140, 210, 205, 0.5);
+    }
+
+    .khotbah-show .ayat-card .ayat-header {
+      border-left: 4px solid var(--ukkp-accent);
+      background: linear-gradient(135deg, rgba(224, 247, 245, 0.60) 0%, rgba(237, 250, 248, 0.45) 100%);
+      border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+      color: var(--gray-700);
+    }
+
+    .khotbah-show .ayat-list-wrapper {
+      padding: 0.85rem 0.85rem 0.75rem 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem; /* ~8px */
+    }
+
+    .khotbah-show .ayat-item {
+      background: #FFFFFF;
+      border: 1px solid rgba(0, 0, 0, 0.06);
+      border-left: 3px solid rgba(78, 205, 196, 0.8);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
       gap: 6px;
+      box-shadow: none;
     }
 
-    .content-text {
-      line-height: 1.8;
-      font-size: .95rem;
-      color: #374151;
-      text-align: justify;
+    .khotbah-show .ayat-ref {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      color: var(--ukkp-dark);
+      font-size: 0.72rem;
+      line-height: 1.35;
+      background: rgba(78, 205, 196, 0.1);
+      padding: 4px 8px;
+      border-radius: 999px;
+      margin-bottom: 2px;
     }
 
-    .ayat-box {
-      background: #FAFAFA;
-      border-left: 3px solid #F5C542;
-      padding: 10px;
-      border-radius: 8px;
-      margin-bottom: 10px;
+    .khotbah-show .ayat-text {
+      font-size: 0.82rem;
+      line-height: 1.55;
+      color: rgba(45, 52, 54, 0.92);
+      border-left: 2px solid rgba(78, 205, 196, 0.35);
+      padding-left: 0.65rem;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+      overflow: hidden;
     }
 
-    /* ================= TOAST NOTIFICATION ================= */
-    .toast-container {
-      position: fixed;
-      top: 20px;
-      right: 20px;
-      z-index: 9999;
-      max-width: 400px;
-    }
-
-    @media (max-width: 768px) {
-      .toast-container {
-        top: 10px;
-        right: 10px;
-        left: 10px;
-        max-width: none;
+    @media (max-width: 576px) {
+      .khotbah-show .ayat-text {
+        -webkit-line-clamp: 4;
       }
     }
 
+    /* ========== FORM ELEMENTS (REFLEKSI) ========== */
+    .content-card form {
+      padding: 1.15rem;
+    }
+
+    .content-card .form-control {
+      border: 1px solid var(--gray-300);
+      border-radius: var(--border-radius-sm);
+      padding: 0.75rem;
+      font-size: 0.85rem;
+      color: var(--gray-700);
+      transition: all 0.2s ease;
+      background: var(--gray-50);
+    }
+
+    .content-card .form-control:focus {
+      outline: none;
+      border-color: var(--ukkp-accent);
+      background: #ffffff;
+      box-shadow: 0 0 0 3px rgba(78, 205, 196, 0.1);
+    }
+
+    .khotbah-show .content-card .btn-ukkp {
+      background: #FFFFFF;
+      color: rgba(45, 52, 54, 0.92);
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      border-radius: var(--border-radius-sm);
+      padding: 0.65rem 1.5rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      line-height: 1.55;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    }
+
+    .content-card .btn-ukkp:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .content-card .btn-ukkp:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    /* ========== RESPONSIVE MOBILE ========== */
+    @media (max-width: 768px) {
+      .khotbah-hero {
+        padding: 1rem;
+      }
+
+      .khotbah-hero h3 {
+        font-size: 1.15rem;
+      }
+
+      .khotbah-meta {
+        flex-direction: column;
+        gap: 0.4rem;
+      }
+
+      .action-bar {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 0.35rem;
+      }
+
+      .action-btn {
+        padding: 0.4rem 0.3rem;
+        font-size: 0.62rem;
+        flex-direction: column;
+        gap: 0.2rem;
+        border-width: 1px;
+      }
+
+      .action-btn i {
+        font-size: 0.85rem;
+      }
+
+      .action-btn span {
+        display: none;
+      }
+
+      .content-text {
+        padding: 1rem;
+        font-size: 0.85rem;
+      }
+
+      .section-header {
+        padding: 0.75rem 1rem;
+        font-size: 0.8rem;
+      }
+    }
+
+    /* ================= TOAST NOTIFICATION (CENTER STYLE) ================= */
+    .toast-container {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 9999;
+      max-width: 420px;
+      width: 90%;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .toast-container::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.3);
+      backdrop-filter: blur(2px);
+      z-index: -1;
+    }
+
     .toast {
-      background: #fff;
-      border-radius: 12px;
-      padding: 16px 20px;
-      margin-bottom: 10px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+      background: #ffffff;
+      border: 1px solid var(--gray-200);
+      border-radius: 14px;
+      padding: 1.25rem 1.35rem;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
       display: flex;
       align-items: center;
-      gap: 12px;
-      animation: slideInRight 0.3s ease-out;
-      border-left: 4px solid #4ECDC4;
+      gap: 0.85rem;
+      animation: scaleIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
     .toast.success {
-      border-left-color: #4ECDC4;
+      border-left: 3px solid var(--ukkp-accent);
     }
 
     .toast.error {
-      border-left-color: #FF6B6B;
+      border-left: 3px solid #EF4444;
     }
 
     .toast.warning {
-      border-left-color: #FFD93D;
+      border-left: 3px solid var(--ukkp-primary);
     }
 
     .toast-icon {
-      font-size: 1.5rem;
+      font-size: 1.35rem;
       flex-shrink: 0;
+    }
+
+    .toast.success .toast-icon {
+      color: var(--ukkp-accent);
+    }
+
+    .toast.error .toast-icon {
+      color: #EF4444;
+    }
+
+    .toast.warning .toast-icon {
+      color: var(--ukkp-primary);
     }
 
     .toast-content {
       flex: 1;
-      font-size: 0.9rem;
-      color: #374151;
+      font-size: 0.85rem;
+      color: var(--gray-700);
       line-height: 1.4;
+      font-weight: 500;
     }
 
     .toast-close {
-      background: none;
+      background: var(--gray-100);
       border: none;
-      color: #999;
+      color: var(--gray-600);
       cursor: pointer;
-      font-size: 1.2rem;
+      font-size: 1.25rem;
       padding: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       flex-shrink: 0;
+      transition: all 0.2s ease;
+      font-weight: 700;
     }
 
     .toast-close:hover {
-      color: #374151;
+      background: var(--gray-200);
+      color: var(--gray-800);
     }
 
-    @keyframes slideInRight {
+    @keyframes scaleIn {
       from {
-        transform: translateX(400px);
+        transform: scale(0.7);
         opacity: 0;
       }
       to {
-        transform: translateX(0);
+        transform: scale(1);
         opacity: 1;
       }
     }
 
-    @keyframes slideOutRight {
+    @keyframes scaleOut {
       from {
-        transform: translateX(0);
+        transform: scale(1);
         opacity: 1;
       }
       to {
-        transform: translateX(400px);
+        transform: scale(0.7);
         opacity: 0;
       }
     }
 
     .toast.hide {
-      animation: slideOutRight 0.3s ease-in;
+      animation: scaleOut 0.25s ease-in;
     }
 
-    /* ================= SHARE MODAL ================= */
+    /* ================= SHARE MODAL (ADMIN STYLE) ================= */
     .modal-overlay {
       display: none;
       position: fixed;
@@ -432,7 +761,7 @@
       left: 0;
       right: 0;
       bottom: 0;
-      background: rgba(0, 0, 0, 0.5);
+      background: rgba(0, 0, 0, 0.4);
       z-index: 9998;
       animation: fadeIn 0.2s ease-out;
     }
@@ -441,79 +770,164 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      padding: 1rem;
     }
 
-    .modal {
-      background: #fff;
-      border-radius: 16px;
-      padding: 24px;
-      max-width: 400px;
-      width: 90%;
-      box-shadow: 0 12px 48px rgba(0, 0, 0, 0.2);
+    .share-modal {
+      background: #ffffff;
+      border: 1px solid var(--gray-200);
+      border-radius: var(--border-radius-lg);
+      max-width: 450px;
+      width: 100%;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
       animation: slideUp 0.3s ease-out;
+      overflow: hidden;
     }
 
-    .modal-header {
-      font-weight: 700;
-      font-size: 1.1rem;
-      margin-bottom: 16px;
-      color: #2D3436;
-    }
-
-    .modal-body {
+    .share-modal-header {
+      padding: 1.15rem 1.25rem;
+      border-bottom: 1px solid var(--gray-200);
       display: flex;
-      gap: 8px;
-      margin-bottom: 16px;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--gray-50);
     }
 
-    .modal-input {
-      flex: 1;
-      border: 1px solid #E5E7EB;
-      border-radius: 8px;
-      padding: 10px 12px;
-      font-size: 0.85rem;
-      background: #f9f9f9;
-      color: #374151;
+    .share-modal-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--gray-800);
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
     }
 
-    .modal-input:focus {
-      outline: none;
-      border-color: #4ECDC4;
-      background: #fff;
+    .share-modal-title i {
+      color: var(--ukkp-accent);
     }
 
-    .modal-button {
-      background: linear-gradient(135deg, #4ECDC4, #44A08D);
-      color: #fff;
-      border: none;
-      border-radius: 8px;
-      padding: 10px 16px;
-      font-weight: 600;
-      font-size: 0.85rem;
-      cursor: pointer;
-      transition: 0.2s;
-    }
-
-    .modal-button:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 4px 12px rgba(78, 205, 196, 0.3);
-    }
-
-    .modal-close {
+    .share-modal-close {
       background: none;
       border: none;
-      color: #999;
-      font-size: 1.5rem;
+      font-size: 1.35rem;
+      color: var(--gray-400);
       cursor: pointer;
-      float: right;
       padding: 0;
-      margin-top: -8px;
+      line-height: 1;
+      transition: color 0.2s ease;
     }
 
-    .modal-close:hover {
-      color: #374151;
+    .share-modal-close:hover {
+      color: var(--gray-700);
     }
 
+    .share-modal-body {
+      padding: 1.25rem;
+    }
+
+    .share-options {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .share-btn {
+      background: #ffffff;
+      border: 1px solid var(--gray-200);
+      border-radius: var(--border-radius-sm);
+      padding: 0.85rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+      transition: all 0.2s ease;
+      color: var(--gray-700);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .share-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+      border-color: var(--gray-300);
+    }
+
+    .share-btn i {
+      font-size: 1.5rem;
+    }
+
+    .share-btn.whatsapp i {
+      color: #25D366;
+    }
+
+    .share-btn.facebook i {
+      color: #1877F2;
+    }
+
+    .share-btn.twitter i {
+      color: #1DA1F2;
+    }
+
+    .share-btn.telegram i {
+      color: #0088CC;
+    }
+
+    .share-link-wrapper {
+      padding-top: 1rem;
+      border-top: 1px solid var(--gray-200);
+    }
+
+    .share-link-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--gray-600);
+      margin-bottom: 0.5rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .share-link-input-group {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .share-link-input {
+      flex: 1;
+      border: 1px solid var(--gray-300);
+      border-radius: var(--border-radius-sm);
+      padding: 0.65rem 0.85rem;
+      font-size: 0.8rem;
+      color: var(--gray-700);
+      background: var(--gray-50);
+    }
+
+    .share-copy-btn {
+      background: var(--gray-800);
+      color: #ffffff;
+      border: 1px solid var(--gray-700);
+      border-radius: var(--border-radius-sm);
+      padding: 0.65rem 1.15rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .share-copy-btn:hover {
+      background: var(--gray-700);
+    }
+
+    .share-copy-btn.copied {
+      background: var(--ukkp-accent);
+      border-color: var(--ukkp-accent);
+    }
+
+    /* ================= ANIMATIONS ================= */
     @keyframes fadeIn {
       from {
         opacity: 0;
@@ -525,12 +939,43 @@
 
     @keyframes slideUp {
       from {
-        transform: translateY(20px);
+        transform: translateY(30px);
         opacity: 0;
       }
       to {
         transform: translateY(0);
         opacity: 1;
+      }
+    }
+
+    /* ================= MOBILE RESPONSIVE ADJUSTMENTS ================= */
+    @media (max-width: 576px) {
+      .share-modal {
+        margin: 0.5rem;
+        max-width: calc(100% - 1rem);
+      }
+
+      .share-options {
+        grid-template-columns: 1fr;
+        gap: 0.5rem;
+      }
+
+      .share-btn {
+        flex-direction: row;
+        justify-content: flex-start;
+        padding: 0.75rem;
+      }
+
+      .share-btn i {
+        font-size: 1.25rem;
+      }
+
+      .share-link-input-group {
+        flex-direction: column;
+      }
+
+      .share-copy-btn {
+        width: 100%;
       }
     }
   </style>
@@ -542,7 +987,7 @@
     // TOAST NOTIFICATION SYSTEM (PRODUCTION-READY)
     // ============================================================
     const Toast = {
-      show(message, type = 'success', duration = 4000) {
+      show(message, type = 'success', duration = 7000) {
         // Pastikan container ada di layout
         let container = document.getElementById('toastContainer');
         if (!container) {
@@ -741,138 +1186,176 @@
         // Remove existing toasts
         document.querySelectorAll('.action-toast').forEach(t => t.remove());
 
-        // Action color schemes
-        const colorSchemes = {
-          like: {
-            gradient: 'linear-gradient(135deg, #14B8A6 0%, #0D9488 100%)',
-            shadow: 'rgba(20, 184, 166, 0.4)',
-            icon: 'bi-heart-fill',
-            color: '#ffffff'
-          },
-          bookmark: {
-            gradient: 'linear-gradient(135deg, #3B82F6 0%, #2563EB 100%)',
-            shadow: 'rgba(59, 130, 246, 0.4)',
-            icon: 'bi-bookmark-fill',
-            color: '#ffffff'
-          },
-          done: {
-            gradient: 'linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%)',
-            shadow: 'rgba(139, 92, 246, 0.4)',
-            icon: 'bi-check-circle-fill',
-            color: '#ffffff'
-          },
-          success: {
-            gradient: 'linear-gradient(135deg, #10B981 0%, #059669 100%)',
-            shadow: 'rgba(16, 185, 129, 0.4)',
-            icon: 'bi-check-circle-fill',
-            color: '#ffffff'
-          },
-          error: {
-            gradient: 'linear-gradient(135deg, #EF4444 0%, #DC2626 100%)',
-            shadow: 'rgba(239, 68, 68, 0.4)',
-            icon: 'bi-x-circle-fill',
-            color: '#ffffff'
-          }
+        // Unified color scheme untuk semua aksi
+        const toastStyle = {
+          gradient: 'linear-gradient(135deg, #FFD93D 0%, #FFC700 100%)',
+          shadow: 'rgba(255, 217, 61, 0.4)',
+          color: '#374151'
         };
 
-        const scheme = colorSchemes[action] || colorSchemes[type];
+        // Icon mapping
+        const iconMap = {
+          like: 'bi-heart-fill',
+          bookmark: 'bi-bookmark-fill',
+          done: 'bi-check-circle-fill',
+          share: 'bi-share',
+          success: 'bi-check-circle-fill',
+          error: 'bi-x-circle-fill',
+          warning: 'bi-exclamation-circle-fill'
+        };
+        
+        const icon = iconMap[action] || iconMap[type] || 'bi-check';
+
+        // Create backdrop
+        const backdrop = document.createElement('div');
+        backdrop.className = 'action-toast-backdrop';
+        backdrop.style.cssText = `
+          position: fixed;
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          background: rgba(0, 0, 0, 0.35);
+          backdrop-filter: blur(2px);
+          z-index: 99998;
+          animation: fadeIn 0.2s ease;
+        `;
+        backdrop.addEventListener('click', () => {
+          toast.style.animation = 'scaleOut 0.3s ease';
+          setTimeout(() => {
+            toast.remove();
+            backdrop.remove();
+          }, 300);
+        });
 
         // Create toast element
         const toast = document.createElement('div');
         toast.className = 'action-toast';
         toast.style.cssText = `
           position: fixed;
-          top: 24px;
-          right: 24px;
-          min-width: 320px;
-          max-width: 420px;
-          padding: 16px 20px;
-          background: ${scheme.gradient};
-          color: ${scheme.color};
-          border-radius: 12px;
-          box-shadow: 0 8px 24px ${scheme.shadow}, 0 2px 8px rgba(0, 0, 0, 0.1);
+          top: 50%;
+          left: 50%;
+          transform: translate(-50%, -50%);
+          min-width: 360px;
+          max-width: 480px;
+          padding: 24px 28px;
+          background: #FFFFFF;
+          color: ${toastStyle.color};
+          border-radius: 16px;
+          border: 1px solid rgba(229, 231, 235, 0.8);
+          box-shadow: 0 16px 48px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.08);
           font-weight: 600;
-          font-size: 14px;
+          font-size: 15px;
           z-index: 99999;
           display: flex;
           align-items: center;
-          gap: 12px;
-          animation: slideInRight 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
-          cursor: pointer;
+          gap: 16px;
+          animation: scaleIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+          cursor: auto;
           user-select: none;
+          line-height: 1.6;
         `;
 
         toast.innerHTML = `
-          <i class="bi ${scheme.icon}" style="font-size: 20px; flex-shrink: 0;"></i>
-          <span style="flex: 1; line-height: 1.4;">${message}</span>
+          <div style="
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, rgba(255, 217, 61, 0.2), rgba(255, 217, 61, 0.1));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+          ">
+            <i class="bi ${icon}" style="font-size: 24px; color: #FFD93D;"></i>
+          </div>
+          <span style="flex: 1;">${message}</span>
           <button 
-            onclick="this.parentElement.remove()" 
             style="
-              background: rgba(255, 255, 255, 0.2);
-              border: none;
-              width: 24px;
-              height: 24px;
-              border-radius: 6px;
+              background: rgba(255, 217, 61, 0.15);
+              border: 1px solid rgba(255, 217, 61, 0.3);
+              width: 28px;
+              height: 28px;
+              border-radius: 7px;
               cursor: pointer;
               display: flex;
               align-items: center;
               justify-content: center;
-              color: white;
-              font-size: 16px;
+              color: #FFD93D;
+              font-size: 18px;
               font-weight: bold;
               flex-shrink: 0;
               transition: all 0.2s ease;
             "
-            onmouseover="this.style.background='rgba(255, 255, 255, 0.3)'"
-            onmouseout="this.style.background='rgba(255, 255, 255, 0.2)'"
+            onmouseover="this.style.background='rgba(255, 217, 61, 0.25)'; this.style.borderColor='rgba(255, 217, 61, 0.5)'"
+            onmouseout="this.style.background='rgba(255, 217, 61, 0.15)'; this.style.borderColor='rgba(255, 217, 61, 0.3)'"
           >×</button>
         `;
 
+        const closeBtn = toast.querySelector('button');
+        closeBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toast.style.animation = 'scaleOut 0.3s ease';
+          setTimeout(() => {
+            toast.remove();
+            backdrop.remove();
+          }, 300);
+        });
+
+        document.body.appendChild(backdrop);
         document.body.appendChild(toast);
 
-        // Auto remove after 3 seconds
+        // Auto remove after 4 seconds
         setTimeout(() => {
-          if (toast.parentElement) {
-            toast.style.animation = 'slideOutRight 0.3s ease';
-            setTimeout(() => toast.remove(), 300);
+          if (toast.parentElement && backdrop.parentElement) {
+            toast.style.animation = 'scaleOut 0.3s ease';
+            backdrop.style.animation = 'fadeOut 0.3s ease';
+            setTimeout(() => {
+              toast.remove();
+              backdrop.remove();
+            }, 300);
           }
-        }, 3000);
-
-        // Click to dismiss
-        toast.addEventListener('click', (e) => {
-          if (e.target.tagName !== 'BUTTON') {
-            toast.style.animation = 'slideOutRight 0.3s ease';
-            setTimeout(() => toast.remove(), 300);
-          }
-        });
+        }, 4000);
       }
 
       // Add animations CSS
       const toastStyle = document.createElement('style');
       toastStyle.textContent = `
-        @keyframes slideInRight {
+        @keyframes scaleIn {
           from {
-            transform: translateX(100%);
+            transform: translate(-50%, -50%) scale(0.8);
             opacity: 0;
           }
           to {
-            transform: translateX(0);
+            transform: translate(-50%, -50%) scale(1);
             opacity: 1;
           }
         }
-        @keyframes slideOutRight {
+        @keyframes scaleOut {
           from {
-            transform: translateX(0);
+            transform: translate(-50%, -50%) scale(1);
             opacity: 1;
           }
           to {
-            transform: translateX(100%);
+            transform: translate(-50%, -50%) scale(0.8);
             opacity: 0;
           }
         }
-        .action-toast:hover {
-          transform: translateX(-4px);
-          box-shadow: 0 12px 32px rgba(0, 0, 0, 0.15);
+        @keyframes fadeIn {
+          from {
+            opacity: 0;
+          }
+          to {
+            opacity: 1;
+          }
+        }
+        @keyframes fadeOut {
+          from {
+            opacity: 1;
+          }
+          to {
+            opacity: 0;
+          }
         }
       `;
       document.head.appendChild(toastStyle);

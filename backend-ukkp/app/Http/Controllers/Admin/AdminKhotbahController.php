@@ -184,13 +184,13 @@ class AdminKhotbahController extends Controller
             if (!isset($grouped[$key])) {
                 $grouped[$key] = [
                     'kitab' => $row->kitab,
-                    'pasal' => (int)$row->pasal,
+                    'pasal' => (int) $row->pasal,
                     'ayats' => [],
                     'ids' => [],  // Track pivot IDs for deletion
                 ];
             }
-            $grouped[$key]['ayats'][] = (int)$row->ayat;
-            $grouped[$key]['ids'][] = (int)$row->id_ayat_referensi_khotbah;
+            $grouped[$key]['ayats'][] = (int) $row->ayat;
+            $grouped[$key]['ids'][] = (int) $row->id_ayat_referensi_khotbah;
         }
 
         // Bentuk range dari ayat-ayat yang berurutan
@@ -198,11 +198,11 @@ class AdminKhotbahController extends Controller
         foreach ($grouped as $group) {
             $ayats = $group['ayats'];
             sort($ayats);
-            
+
             $ranges = [];
             $start = $ayats[0];
             $end = $ayats[0];
-            
+
             for ($i = 1; $i < count($ayats); $i++) {
                 if ($ayats[$i] == $end + 1) {
                     $end = $ayats[$i];
@@ -213,15 +213,15 @@ class AdminKhotbahController extends Controller
                 }
             }
             $ranges[] = ['mulai' => $start, 'selesai' => $end];
-            
+
             // Map nama lengkap kitab
             $mapping = config('alkitab.mapping');
             $kitabNama = $mapping[$group['kitab']] ?? $group['kitab'];
-            
+
             foreach ($ranges as $range) {
                 $result[] = [
-                    'label' => $kitabNama . ' ' . $group['pasal'] . ':' . 
-                              ($range['mulai'] == $range['selesai'] ? $range['mulai'] : $range['mulai'] . '–' . $range['selesai']),
+                    'label' => $kitabNama . ' ' . $group['pasal'] . ':' .
+                        ($range['mulai'] == $range['selesai'] ? $range['mulai'] : $range['mulai'] . '–' . $range['selesai']),
                     'kitab' => $group['kitab'],
                     'pasal' => $group['pasal'],
                     'ayat_mulai' => $range['mulai'],
@@ -388,7 +388,7 @@ class AdminKhotbahController extends Controller
     /**
      * Manual re-summarize using current transkrip_awal + Vertex AI summarization service.
      */
-   
+
     /**
      * Endpoint untuk polling progress STT & ringkasan
      * Simplified: hanya cek apakah transkrip/ringkasan sudah ada
@@ -523,7 +523,7 @@ class AdminKhotbahController extends Controller
             \Log::warning('GCS signed URL error: ' . $e->getMessage());
             $audioUrl = null;
         }
-        
+
         $kitabMapping = config('alkitab.mapping');
         return view('admin.khotbah.show', compact('khotbah', 'latestValidasi', 'audioUrl', 'kitabMapping'));
     }
@@ -696,57 +696,57 @@ class AdminKhotbahController extends Controller
      * Endpoint: /transcribe
      */
     /**
- * Manual trigger STT + cleaning ulang (via queue job, non-blocking).
- */
-public function runSTT(Khotbah $khotbah)
-{
-    // audio_file sudah berisi gs://bucket/path/file
-    if (empty($khotbah->audio_file)) {
-        return back()->with('error', 'GCS path audio tidak tersedia.');
+     * Manual trigger STT + cleaning ulang (via queue job, non-blocking).
+     */
+    public function runSTT(Khotbah $khotbah)
+    {
+        // audio_file sudah berisi gs://bucket/path/file
+        if (empty($khotbah->audio_file)) {
+            return back()->with('error', 'GCS path audio tidak tersedia.');
+        }
+
+        // Dispatch job untuk re-run STT
+        ProcessKhotbahJob::dispatch($khotbah->id_khotbah);
+
+        return back()->with(
+            'success',
+            'STT + cleaning sedang diproses di background. Silakan cek progres beberapa menit lagi.'
+        );
     }
 
-    // Dispatch job untuk re-run STT
-    ProcessKhotbahJob::dispatch($khotbah->id_khotbah);
-
-    return back()->with(
-        'success',
-        'STT + cleaning sedang diproses di background. Silakan cek progres beberapa menit lagi.'
-    );
-}
-
-     
 
 
-   /**
- * Manual trigger ringkasan (via queue job, non-blocking).
- */
-public function summarize(Request $request, Khotbah $khotbah)
-{
-    if (empty($khotbah->transkrip_awal)) {
+
+    /**
+     * Manual trigger ringkasan (via queue job, non-blocking).
+     */
+    public function summarize(Request $request, Khotbah $khotbah)
+    {
+        if (empty($khotbah->transkrip_awal)) {
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Transkrip awal belum ada. Jalankan STT terlebih dahulu.'
+                ], 400);
+            }
+            return back()->with('error', 'Transkrip awal belum ada. Jalankan STT terlebih dahulu.');
+        }
+
+        // Dispatch job untuk membuat ringkasan
+        SummarizeKhotbahJob::dispatch($khotbah->id_khotbah);
+
         if ($request->wantsJson()) {
             return response()->json([
-                'status' => 'error',
-                'message' => 'Transkrip awal belum ada. Jalankan STT terlebih dahulu.'
-            ], 400);
+                'status' => 'success',
+                'message' => 'Ringkasan sedang diproses di background.'
+            ], 200);
         }
-        return back()->with('error', 'Transkrip awal belum ada. Jalankan STT terlebih dahulu.');
+
+        return back()->with(
+            'success',
+            'Ringkasan sedang diproses di background. Silakan cek beberapa saat lagi.'
+        );
     }
-
-    // Dispatch job untuk membuat ringkasan
-    SummarizeKhotbahJob::dispatch($khotbah->id_khotbah);
-
-    if ($request->wantsJson()) {
-        return response()->json([
-            'status' => 'success',
-            'message' => 'Ringkasan sedang diproses di background.'
-        ], 200);
-    }
-
-    return back()->with(
-        'success',
-        'Ringkasan sedang diproses di background. Silakan cek beberapa saat lagi.'
-    );
-}
 
     /**
      * Polling status ringkasan untuk admin (tanpa Sanctum)
@@ -772,72 +772,70 @@ public function summarize(Request $request, Khotbah $khotbah)
             ]
         ]);
     }
-public function resummarize(Request $request, Khotbah $khotbah)
-{
-    if (empty($khotbah->transkrip_awal)) {
-        return back()->with('error', 'Transkrip masih kosong. Jalankan STT terlebih dahulu.');
+    public function resummarize(Request $request, Khotbah $khotbah)
+    {
+        if (empty($khotbah->transkrip_awal)) {
+            return back()->with('error', 'Transkrip masih kosong. Jalankan STT terlebih dahulu.');
+        }
+
+        // Reset ringkasan agar bisa di-regenerate
+        $khotbah->update([
+            'ringkasan_awal' => null,
+            'pesan_utama' => null,
+        ]);
+
+        SummarizeKhotbahJob::dispatch($khotbah->id_khotbah);
+
+        return back()->with('success', 'Ringkasan ulang sedang diproses di background.');
     }
 
-    // Reset ringkasan agar bisa di-regenerate
-    $khotbah->update([
-        'ringkasan_awal' => null,
-        'pesan_utama' => null,
-    ]);
+    /**
+     * API: Get real-time processing status from Cache
+     * 
+     * Returns JSON with:
+     * - progress: 0-100 (%)
+     * - status: queued, processing, done, failed
+     * - transcript: content or null
+     * - summary: content or null
+     * - duration: seconds or null
+     */
+    public function processingStatus(Khotbah $khotbah)
+    {
+        $khotbahId = $khotbah->id_khotbah;
 
-    SummarizeKhotbahJob::dispatch($khotbah->id_khotbah);
+        // Define cache keys (must match Job definitions)
+        $progressKey = "khotbah_progress_{$khotbahId}";
+        $statusKey = "khotbah_status_{$khotbahId}";
+        $transcriptKey = "khotbah_transcript_{$khotbahId}";
+        $summaryKey = "khotbah_summary_{$khotbahId}";
 
-    return back()->with('success', 'Ringkasan ulang sedang diproses di background.');
-}
+        // Get values from cache
+        $progress = \Illuminate\Support\Facades\Cache::get($progressKey, 0);
+        $status = \Illuminate\Support\Facades\Cache::get($statusKey, 'queued');
+        $transcript = \Illuminate\Support\Facades\Cache::get($transcriptKey);
+        $summary = \Illuminate\Support\Facades\Cache::get($summaryKey);
 
-/**
- * API: Get real-time processing status from Cache
- * 
- * Returns JSON with:
- * - progress: 0-100 (%)
- * - status: queued, processing, done, failed
- * - transcript: content or null
- * - summary: content or null
- * - duration: seconds or null
- */
-public function processingStatus(Khotbah $khotbah)
-{
-    $khotbahId = $khotbah->id_khotbah;
-    
-    // Define cache keys (must match Job definitions)
-    $progressKey = "khotbah_progress_{$khotbahId}";
-    $statusKey = "khotbah_status_{$khotbahId}";
-    $transcriptKey = "khotbah_transcript_{$khotbahId}";
-    $summaryKey = "khotbah_summary_{$khotbahId}";
-    
-    // Get values from cache
-    $progress = \Illuminate\Support\Facades\Cache::get($progressKey, 0);
-    $status = \Illuminate\Support\Facades\Cache::get($statusKey, 'queued');
-    $transcript = \Illuminate\Support\Facades\Cache::get($transcriptKey);
-    $summary = \Illuminate\Support\Facades\Cache::get($summaryKey);
-    
-    // Also check database values as fallback
-    if (!$transcript && $khotbah->transkrip_awal) {
-        $transcript = $khotbah->transkrip_awal;
+        // Also check database values as fallback
+        if (!$transcript && $khotbah->transkrip_awal) {
+            $transcript = $khotbah->transkrip_awal;
+        }
+        if (!$summary && $khotbah->ringkasan_awal) {
+            $summary = $khotbah->ringkasan_awal;
+        }
+
+        // Get audio URL if available
+        $audioUrl = null;
+        if ($khotbah->audio_file && Storage::disk('public')->exists($khotbah->audio_file)) {
+            $audioUrl = Storage::disk('public')->url($khotbah->audio_file);
+        }
+
+        return response()->json([
+            'progress' => (int) $progress,
+            'status' => $status,
+            'transkrip_awal' => $transcript,
+            'ringkasan_awal' => $summary,
+            'audio_url' => $audioUrl,
+            'done' => $status === 'done',
+        ]);
     }
-    if (!$summary && $khotbah->ringkasan_awal) {
-        $summary = $khotbah->ringkasan_awal;
-    }
-    
-    // Get audio URL if available
-    $audioUrl = null;
-    if ($khotbah->audio_file && \Illuminate\Support\Facades\Storage::disk('public')->exists($khotbah->audio_file)) {
-        $audioUrl = \Illuminate\Support\Facades\Storage::disk('public')->url($khotbah->audio_file);
-    }
-    
-    return response()->json([
-        'progress' => (int) $progress,
-        'status' => $status,
-        'transkrip_awal' => $transcript,
-        'ringkasan_awal' => $summary,
-        'audio_url' => $audioUrl,
-        'done' => $status === 'done',
-    ]);
-}
-
-    // Removed audio status polling per simplified flow (no polling)
 }
