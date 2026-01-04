@@ -82,36 +82,49 @@ class DashboardController extends Controller
     {
         $user = Auth::user();
         
-        // Total khotbah yang bisa diakses
+        // Total khotbah yang bisa diakses (yang sudah dipublikasi)
         $totalKhotbah = Khotbah::where('id_status_khotbah', StatusKhotbah::DIPUBLIKASI)->count();
         
         // Khotbah yang sudah selesai dibaca
         $khotbahSelesai = $user->doneKhotbahs()->count();
         
-    // Kesaksian yang sudah ditulis
-    $myKesaksian = $user->kesaksians()->count();
+        // Kesaksian yang sudah ditulis
+        $myKesaksian = $user->kesaksians()->count();
 
-        // Khotbah terbaru (dipublikasikan)
-        $latestKhotbah = Khotbah::with(['topiks'])
+        // ============================================================
+        // KONTEN UTAMA DASHBOARD JEMAAT
+        // ============================================================
+
+        // 1. KHOTBAH POPULER: Berdasarkan LIKE (interaksi jemaat)
+        // Urutkan dari yang paling banyak di-like, hanya yang sudah dipublikasi
+        $popularKhotbah = Khotbah::with(['topiks'])
             ->where('id_status_khotbah', StatusKhotbah::DIPUBLIKASI)
-            ->orderByDesc('tanggal_khotbah')
-            ->limit(5)
+            ->withCount(['likes']) // Count berdasarkan like saja
+            ->orderByDesc('likes_count')
+            ->limit(3)
             ->get();
 
-        // Kesaksian populer: urut berdasarkan jumlah like terbanyak, sembunyikan yang like = 0
-        // Include kesaksian dengan status "Dipublikasikan" atau NULL (belum punya status)
-        $popularKesaksian = Kesaksian::with(['user'])
-            ->where(function($q) {
-                $q->whereHas('statusKesaksian', function($sq) {
-                    $sq->where('nama_status', 'Dipublikasikan');
-                })->orWhereNull('id_status_kesaksian');
+        // 2. KESAKSIAN TERBARU: Berdasarkan waktu, hanya yang sudah dipublikasi
+        $latestKesaksian = Kesaksian::with(['user'])
+            ->whereHas('statusKesaksian', function($q) {
+                $q->where('nama_status', 'Dipublikasikan');
             })
             ->withCount(['likes'])
-            // Filter harus pakai having karena likes_count adalah alias agregat
-            ->having('likes_count', '>', 0)
-            ->orderByDesc('likes_count')
-            ->limit(5)
+            ->orderByDesc('created_at')
+            ->limit(6)
             ->get();
+
+        // ============================================================
+        // STATISTIK PENGGUNA (untuk referensi, tidak ditampilkan di dashboard)
+        // ============================================================
+        $stats = [
+            'total_khotbah_disukai' => \App\Models\LikeKhotbah::where('id_user', $user->id_user)->count(),
+            'total_khotbah_bookmark' => \App\Models\BookmarkKhotbah::where('id_user', $user->id_user)->count(),
+            'total_khotbah_selesai' => \App\Models\DoneKhotbah::where('id_user', $user->id_user)->count(),
+            'total_refleksi' => \App\Models\Refleksi::where('id_user', $user->id_user)->count(),
+            'total_kesaksian_ditulis' => \App\Models\Kesaksian::where('id_user', $user->id_user)->count(),
+            'total_kesaksian_disukai' => \App\Models\LikeKesaksian::where('id_user', $user->id_user)->count(),
+        ];
 
         // Aktivitas terbaru pengguna (refleksi, like, bookmark, selesai)
         $activityService = app(ActivityService::class);
@@ -218,8 +231,8 @@ class DashboardController extends Controller
             'totalKhotbah',
             'khotbahSelesai',
             'myKesaksian',
-            'latestKhotbah',
-            'popularKesaksian',
+            'popularKhotbah',
+            'latestKesaksian',
             'recentActivities',
             'stats'
         ));
