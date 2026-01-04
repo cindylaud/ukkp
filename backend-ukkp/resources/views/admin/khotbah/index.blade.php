@@ -344,6 +344,35 @@
 
 @push('styles')
 <style>
+/* ========== BACKGROUND TEMA KHOTBAH (KONSISTEN) ========== */
+body {
+  background-color: #FDFCF6 !important; /* Soft krem seperti halaman validasi khotbah */
+}
+
+.content-wrapper, 
+.container-fluid,
+main {
+  background-color: transparent;
+}
+
+/* ========== CARD STYLING DENGAN AKSEN TEAL ========== */
+.card {
+  background: #ffffff;
+  border: none;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(19, 78, 74, 0.06);
+  transition: all 0.3s ease;
+}
+
+.card:hover {
+  box-shadow: 0 4px 16px rgba(19, 78, 74, 0.12);
+}
+
+/* Table Card dengan Border Teal */
+.card.shadow-sm {
+  border-left: 4px solid #2f7f6f; /* Aksen teal kiri */
+}
+
 .icon-box{
   width:48px;
   height:48px;
@@ -354,30 +383,30 @@
 }
 
 .table tbody tr:hover{
-  background:#fafafa;
+  background:#f0f9f7; /* Soft teal background saat hover */
 }
 
 /* ========== BADGE TOPIK (CUSTOM ADMIN) ========== */
 .badge-topic {
   display: inline-block;
   padding: 0.35rem 0.75rem;
-  background: linear-gradient(135deg, #e0f2f1, #f0f9f8);
-  color: #2d6b63;
+  background: linear-gradient(135deg, #e7f3f0, #f0f9f7); /* Soft teal gradient */
+  color: #134e4a; /* Dark teal text */
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.3;
   border-radius: 12px;
-  border: 1px solid rgba(45, 107, 99, 0.15);
+  border: 1px solid #cfe6e0; /* Teal border */
   margin: 0.15rem;
   transition: all 0.2s ease;
-  box-shadow: 0 1px 3px rgba(45, 107, 99, 0.08);
+  box-shadow: 0 1px 3px rgba(47, 127, 111, 0.1);
 }
 
 .badge-topic:hover {
-  background: linear-gradient(135deg, #d0f0ed, #e0f2f1);
-  border-color: rgba(45, 107, 99, 0.25);
+  background: linear-gradient(135deg, #cfe6e0, #e7f3f0); /* Darker on hover */
+  border-color: #2f7f6f;
   transform: translateY(-1px);
-  box-shadow: 0 2px 4px rgba(45, 107, 99, 0.12);
+  box-shadow: 0 2px 6px rgba(47, 127, 111, 0.2);
 }
 
 .badge-more {
@@ -462,20 +491,20 @@
 
 /* Hover State (Non-Active) */
 .pagination .page-link:hover {
-  background-color: rgba(45, 107, 99, 0.1);
-  border-color: #4a9b8e;
-  color: #2d6b63;
+  background-color: #f0f9f7; /* Soft teal hover */
+  border-color: #2f7f6f;
+  color: #134e4a;
   transform: translateY(-1px);
-  box-shadow: 0 4px 8px rgba(45, 107, 99, 0.1);
+  box-shadow: 0 4px 8px rgba(47, 127, 111, 0.15);
 }
 
 /* Active State - Admin Teal Gradient */
 .pagination .page-item.active .page-link {
-  background: linear-gradient(135deg, #2d6b63, #3d8b7d);
+  background: linear-gradient(135deg, #134e4a, #2f7f6f); /* Teal gradient */
   color: #ffffff;
-  border-color: #2d6b63;
+  border-color: #134e4a;
   font-weight: 700;
-  box-shadow: 0 6px 16px rgba(45, 107, 99, 0.3);
+  box-shadow: 0 6px 16px rgba(19, 78, 74, 0.3);
 }
 
 /* Disabled State */
@@ -534,66 +563,68 @@
 /* ========== ADMIN UNIFIED CARD (HEADER + FILTER) ========== */
 .admin-unified-card {
   background: #ffffff;
-  border: 1px solid #e5e7eb;
+  border: none;
   border-radius: 14px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  border-left: 4px solid #2f7f6f; /* Aksen teal */
+  box-shadow: 0 2px 8px rgba(19, 78, 74, 0.08);
   overflow: hidden;
-  transition: box-shadow 0.2s ease;
+  transition: box-shadow 0.3s ease;
 }
 
 .admin-unified-card:hover {
-  box-shadow: 0 4px 12px rgba(45, 107, 99, 0.08);
+  box-shadow: 0 4px 12px rgba(19, 78, 74, 0.15);
 }
 
-/* Header Section */
+/* Header Section dengan Gradient Teal */
 .unified-header {
-  background: linear-gradient(135deg, #f0f7f6, #ffffff);
-  border-bottom: 1px solid rgba(45, 107, 99, 0.1);
-  padding: 1.5rem;
+  background: linear-gradient(135deg, #134e4a 0%, #2f7f6f 100%); /* Sama dengan header khotbah */
+  color: #ffffff;
+  padding: 1.8rem;
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 1.5rem;
+  flex-wrap: wrap;
+  border-bottom: 3px solid rgba(255, 255, 255, 0.15);
 }
 
 .header-content {
   display: flex;
   align-items: center;
-  gap: 1.25rem;
+  gap: 1.2rem;
   flex: 1;
 }
 
 .header-icon {
-  width: 48px;
-  height: 48px;
-  background: linear-gradient(135deg, #2d6b63, #3d8b7d);
-  border-radius: 12px;
+  width: 56px;
+  height: 56px;
+  background: rgba(255, 255, 255, 0.15);
+  backdrop-filter: blur(10px);
+  border-radius: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
+  font-size: 1.75rem;
   color: #ffffff;
-  font-size: 1.5rem;
   flex-shrink: 0;
-  box-shadow: 0 3px 10px rgba(45, 107, 99, 0.15);
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
 }
 
 .header-text {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
+  flex: 1;
 }
 
 .header-title {
-  font-size: 1.4rem;
+  font-size: 1.8rem;
   font-weight: 700;
-  color: #1f2937;
-  margin: 0;
-  letter-spacing: -0.5px;
+  margin: 0 0 0.4rem 0;
+  color: #ffffff;
+  letter-spacing: -0.02em;
 }
 
 .header-subtitle {
-  font-size: 0.9rem;
-  color: #6b7280;
+  font-size: 0.95rem;
+  color: rgba(255, 255, 255, 0.85);
   margin: 0;
   font-weight: 400;
 }
@@ -602,40 +633,43 @@
   display: inline-flex;
   align-items: center;
   gap: 0.6rem;
-  padding: 0.6rem 1.2rem;
-  background: linear-gradient(135deg, #2d6b63, #3d8b7d);
-  color: #ffffff;
-  border: none;
+  padding: 0.7rem 1.4rem;
+  background: rgba(255, 255, 255, 0.95); /* White button on teal header */
+  color: #134e4a;
+  border: 1.5px solid rgba(255, 255, 255, 0.4);
   border-radius: 10px;
   font-weight: 600;
   font-size: 0.9rem;
   text-decoration: none;
   cursor: pointer;
-  transition: all 0.2s ease;
-  box-shadow: 0 2px 8px rgba(45, 107, 99, 0.15);
+  transition: all 0.25s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   flex-shrink: 0;
 }
 
 .btn-upload:hover {
-  background: linear-gradient(135deg, #255a53, #2d6b63);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 10px rgba(45, 107, 99, 0.2);
-  color: #ffffff;
+  background: #ffffff;
+  color: #134e4a;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  border-color: rgba(255, 255, 255, 0.6);
 }
 
 .btn-upload i {
-  font-size: 0.95rem;
+  font-size: 1rem;
 }
 
-/* Filter Section */
+/* Filter Section dengan Background Soft Teal */
 .unified-filter {
-  padding: 1.5rem;
+  padding: 1.8rem;
+  background: #f0f9f7; /* Soft teal background untuk filter */
+  border-top: 1px solid rgba(47, 127, 111, 0.15);
 }
 
 .filter-label {
   font-size: 0.85rem;
   font-weight: 600;
-  color: #6b7280;
+  color: #134e4a; /* Dark teal untuk label */
   text-transform: uppercase;
   letter-spacing: 0.3px;
   margin: 0 0 0.6rem 0;
@@ -645,10 +679,10 @@
 .filter-input,
 .filter-select {
   padding: 0.75rem 1.25rem;
-  border: 1px solid #e5e7eb;
+  border: 1.5px solid #cfe6e0; /* Teal border */
   border-radius: 10px;
   font-size: 0.9rem;
-  color: #374151;
+  color: #1f2937;
   background-color: #ffffff;
   transition: all 0.2s ease;
   font-weight: 500;
@@ -661,15 +695,15 @@
 .filter-input:focus,
 .filter-select:focus {
   outline: none;
-  border-color: #2d6b63;
-  box-shadow: 0 0 0 3px rgba(45, 107, 99, 0.1);
-  background-color: #f0f7f6;
+  border-color: #2f7f6f; /* Primary teal */
+  box-shadow: 0 0 0 3px rgba(47, 127, 111, 0.1);
+  background-color: #f0f9f7; /* Soft teal background on focus */
 }
 
 .filter-select {
   cursor: pointer;
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23374151' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23134e4a' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 1rem center;
   padding-right: 2.5rem;
@@ -684,7 +718,7 @@
   width: 100%;
   height: 46px;
   padding: 0;
-  background: linear-gradient(135deg, #2d6b63, #3d8b7d);
+  background: linear-gradient(135deg, #134e4a, #2f7f6f); /* Teal gradient */
   color: #ffffff;
   border: none;
   border-radius: 10px;
@@ -694,19 +728,19 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 8px rgba(45, 107, 99, 0.1);
+  box-shadow: 0 2px 8px rgba(19, 78, 74, 0.2);
   font-weight: 600;
 }
 
 .btn-search:hover {
-  background: linear-gradient(135deg, #255a53, #2d6b63);
+  background: linear-gradient(135deg, #0f3a37, #134e4a); /* Darker teal on hover */
   transform: translateY(-1px);
-  box-shadow: 0 3px 10px rgba(45, 107, 99, 0.15);
+  box-shadow: 0 3px 12px rgba(19, 78, 74, 0.3);
 }
 
 .btn-search:active {
   transform: translateY(0);
-  box-shadow: 0 2px 6px rgba(45, 107, 99, 0.12);
+  box-shadow: 0 2px 6px rgba(19, 78, 74, 0.2);
 }
 
 /* Responsive Unified Card */
@@ -844,15 +878,16 @@
 /* ========== MOBILE CARD LAYOUT ========== */
 .khotbah-mobile-card {
   background: #ffffff;
-  border: 1px solid #e5e7eb;
+  border: 1px solid #cfe6e0; /* Teal border */
+  border-left: 3px solid #2f7f6f; /* Aksen teal kiri */
   border-radius: 12px;
   padding: 1rem;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 2px 6px rgba(19, 78, 74, 0.08);
   transition: box-shadow 0.2s ease;
 }
 
 .khotbah-mobile-card:active {
-  box-shadow: 0 4px 12px rgba(45, 107, 99, 0.1);
+  box-shadow: 0 4px 12px rgba(19, 78, 74, 0.15);
 }
 
 .mobile-title {
@@ -1027,6 +1062,64 @@
   .mobile-actions {
     gap: 0.4rem;
   }
+}
+
+/* ========== ACTION BUTTONS (DETAIL, EDIT, DELETE) ========== */
+/* Detail Button - Teal */
+.btn-outline-info {
+  color: #2f7f6f !important;
+  border-color: #2f7f6f !important;
+  background: transparent;
+}
+
+.btn-outline-info:hover {
+  background: #2f7f6f !important;
+  color: #ffffff !important;
+  border-color: #2f7f6f !important;
+  box-shadow: 0 2px 8px rgba(47, 127, 111, 0.3);
+}
+
+/* Edit Button - Orange (tetap untuk membedakan) */
+.btn-outline-warning {
+  color: #f59e0b !important;
+  border-color: #f59e0b !important;
+  background: transparent;
+}
+
+.btn-outline-warning:hover {
+  background: #f59e0b !important;
+  color: #ffffff !important;
+  border-color: #f59e0b !important;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.3);
+}
+
+/* Delete Button - Red (tetap untuk warning) */
+.btn-outline-danger {
+  color: #ef4444 !important;
+  border-color: #ef4444 !important;
+  background: transparent;
+}
+
+.btn-outline-danger:hover {
+  background: #ef4444 !important;
+  color: #ffffff !important;
+  border-color: #ef4444 !important;
+  box-shadow: 0 2px 8px rgba(239, 68, 68, 0.3);
+}
+
+/* Rounded Circle Buttons */
+.btn.rounded-circle {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.btn.rounded-circle:hover {
+  transform: translateY(-2px);
 }
 </style>
 @endpush

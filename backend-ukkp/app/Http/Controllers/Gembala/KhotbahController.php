@@ -139,14 +139,17 @@ class KhotbahController extends Controller
      */
     public function addAyatRange(Request $request, Khotbah $khotbah)
     {
-        $validated = $request->validate([
-            'kitab' => 'required|string',
-            'pasal' => 'required|integer',
-            'ayat_mulai' => 'required|integer',
-            'ayat_selesai' => 'required|integer',
-        ]);
-
         try {
+            $validated = $request->validate([
+                'kitab' => 'required|string',
+                'pasal' => 'required|integer',
+                'ayat_mulai' => 'required|integer',
+                'ayat_selesai' => 'required|integer',
+                // Allow but don't require firman and range from frontend
+                'firman' => 'nullable|string',
+                'range' => 'nullable|string',
+            ]);
+
             $inserted = 0;
             $notFound = 0;
 
@@ -160,6 +163,7 @@ class KhotbahController extends Controller
 
                 if (!$ayatReferensi) {
                     $notFound++;
+                    \Log::warning("Ayat not found: {$validated['kitab']} {$validated['pasal']}:{$ayat}");
                     continue;
                 }
 
@@ -170,6 +174,7 @@ class KhotbahController extends Controller
                     ->exists();
 
                 if ($exists) {
+                    \Log::info("Ayat already exists (skipped): {$validated['kitab']} {$validated['pasal']}:{$ayat}");
                     continue;
                 }
 
@@ -181,14 +186,22 @@ class KhotbahController extends Controller
                 $inserted++;
             }
 
+            \Log::info("Add ayat range success: inserted={$inserted}, notFound={$notFound}");
+
             return response()->json([
                 'success' => true,
                 'inserted' => $inserted,
                 'notFound' => $notFound,
                 'message' => "Berhasil menambah {$inserted} ayat"
             ]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            \Log::error('Add ayat range validation error: ' . json_encode($e->errors()));
+            return response()->json([
+                'success' => false,
+                'message' => 'Validasi gagal: ' . implode(', ', array_map(fn($err) => implode(', ', $err), $e->errors()))
+            ], 422);
         } catch (\Exception $e) {
-            \Log::error('Add ayat range error: ' . $e->getMessage());
+            \Log::error('Add ayat range error: ' . $e->getMessage() . ' | Trace: ' . $e->getTraceAsString());
             return response()->json([
                 'success' => false,
                 'message' => 'Error: ' . $e->getMessage()
