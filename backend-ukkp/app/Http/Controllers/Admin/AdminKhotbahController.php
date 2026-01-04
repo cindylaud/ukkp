@@ -529,14 +529,13 @@ class AdminKhotbahController extends Controller
     }
 
     /**
-     * Accept gembala revision and calculate estimasi durasi
+     * Accept gembala revision - ONLY change status
      * 
-     * Menghitung estimasi waktu baca otomatis berdasarkan:
-     * - Jumlah kata dari transkrip + ringkasan
-     * - Rata-rata kecepatan baca: 175 kata/menit (standar reading speed)
+     * PENTING: Estimasi durasi TIDAK boleh berubah saat approve revisi.
+     * Estimasi hanya berubah ketika admin mengedit khotbah secara manual.
      * 
-     * Formula: estimasi (menit) = ceil(total_kata / 175)
-     * Contoh: 2000 kata → ceil(2000/175) = 12 menit
+     * Method ini hanya mengubah status ke SIAP_DIPUBLIKASI
+     * tanpa menyentuh estimasi atau field lainnya.
      */
     public function acceptRevision(Request $request, Khotbah $khotbah)
     {
@@ -544,28 +543,13 @@ class AdminKhotbahController extends Controller
             return back()->with('error', 'Khotbah belum divalidasi gembala.');
         }
 
-        // Gunakan transkrip_final & ringkasan_final dari gembala (jika ada)
-        // Fallback ke versi awal jika final belum tersedia
-        $transkrip = $khotbah->transkrip_final ?: $khotbah->transkrip_awal;
-        $ringkasan = $khotbah->ringkasan_final ?: $khotbah->ringkasan_awal;
-
-        // Hitung total jumlah kata (gabungan transkrip + ringkasan)
-        // strip_tags() untuk membersihkan HTML jika ada
-        $wordCount = str_word_count(strip_tags($transkrip . ' ' . $ringkasan));
-
-        // Rata-rata kecepatan baca orang dewasa: 175 kata per menit
-        // Sumber: National Center for Education Statistics (NCES)
-        $averageReadingSpeed = 175;
-        $estimasiMenit = ceil($wordCount / $averageReadingSpeed);
-
-        // Simpan estimasi dan tandai siap publish
+        // Hanya ubah status, estimasi tidak boleh berubah
         $khotbah->update([
-            'estimasi' => $estimasiMenit,
             'id_status_khotbah' => StatusKhotbah::SIAP_DIPUBLIKASI,
         ]);
 
         return redirect()->route('admin.khotbah.show', $khotbah)
-            ->with('success', "Revisi diterima. Estimasi durasi: {$estimasiMenit} menit (berdasarkan {$wordCount} kata).");
+            ->with('success', 'Revisi diterima. Khotbah siap untuk dipublikasikan.');
     }
 
     /**
@@ -654,6 +638,7 @@ class AdminKhotbahController extends Controller
             'judul' => 'required|string|max:200',
             'nama_pengkhotbah' => 'required|string|max:100',
             'tanggal_khotbah' => 'required|date',
+            'estimasi' => 'nullable|integer|min:1|max:1440',
             'transkrip_awal' => 'nullable|string',
             'ringkasan_awal' => 'nullable|string',
             'topik' => 'nullable|array',

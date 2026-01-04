@@ -666,17 +666,17 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 0.75rem;
-  padding: 1.15rem;
-  background: var(--gray-50);
-  border: 1px solid var(--gray-200);
+  padding: 1rem;
+  background: #f0f9f7;
+  border: 1px solid #cfe6e0;
   border-radius: 10px;
-  margin-bottom: 1.25rem;
+  margin-bottom: 1rem;
 }
 
 .ayat-form-item {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: 0.35rem;
 }
 
 .ayat-form-item.ayat-form-btn {
@@ -684,19 +684,21 @@
 }
 
 .ayat-form-label {
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   font-weight: 600;
-  color: var(--gray-700);
+  color: #134e4a;
   margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
 }
 
 .ayat-form-select {
   width: 100%;
-  padding: 0.55rem 0.75rem;
-  border: 1px solid var(--gray-200);
+  padding: 0.45rem 0.65rem;
+  border: 1px solid #cfe6e0;
   border-radius: 8px;
-  font-size: 0.85rem;
-  color: var(--gray-800);
+  font-size: 0.8rem;
+  color: #134e4a;
   background-color: white;
   transition: all 0.2s ease;
   box-sizing: border-box;
@@ -704,23 +706,23 @@
 
 .ayat-form-select:focus {
   outline: none;
-  border-color: var(--teal-primary);
-  box-shadow: 0 0 0 3px rgba(45, 107, 99, 0.1);
+  border-color: #2f7f6f;
+  box-shadow: 0 0 0 3px rgba(47, 127, 111, 0.1);
 }
 
 .ayat-form-select:disabled {
-  background-color: var(--gray-100);
-  color: var(--gray-400);
+  background-color: #e5f2ef;
+  color: #6b7280;
   cursor: not-allowed;
 }
 
 .btn-preview-ayat {
-  padding: 0.55rem 1rem;
-  background: var(--gray-100);
-  color: var(--gray-700);
-  border: 1px solid var(--gray-200);
+  padding: 0.45rem 0.9rem;
+  background: #e7f3f0;
+  color: #2f7f6f;
+  border: 1px solid #2f7f6f;
   border-radius: 8px;
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -731,38 +733,38 @@
 }
 
 .btn-preview-ayat:hover:not(:disabled) {
-  background: var(--teal-light);
-  border-color: var(--teal-primary);
-  color: var(--teal-primary);
+  background: #2f7f6f;
+  border-color: #2f7f6f;
+  color: white;
 }
 
 .ayat-preview-section {
-  padding: 1.15rem;
-  background: #fffbeb;
-  border: 1px solid #fbbf24;
+  padding: 1rem;
+  background: #e7f3f0;
+  border: 1px solid #2f7f6f;
   border-radius: 10px;
-  margin-bottom: 1.25rem;
+  margin-bottom: 1rem;
 }
 
 .ayat-preview-header {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   font-weight: 600;
-  color: #92400e;
-  margin-bottom: 0.85rem;
+  color: #134e4a;
+  margin-bottom: 0.75rem;
 }
 
 .ayat-preview-text {
   padding: 0.85rem;
   background: white;
-  border: 1px solid #fcd34d;
+  border: 1px solid #cfe6e0;
   border-radius: 8px;
   font-family: 'Consolas', 'Monaco', monospace;
   font-size: 0.8rem;
   line-height: 1.6;
-  color: var(--gray-700);
+  color: #134e4a;
   max-height: 200px;
   overflow-y: auto;
   margin-bottom: 0.85rem;
@@ -774,12 +776,12 @@
 }
 
 .btn-add-ayat {
-  padding: 0.55rem 1.15rem;
-  background: linear-gradient(135deg, #10b981, #059669);
+  padding: 0.5rem 1rem;
+  background: #2f7f6f;
   color: white;
   border: none;
   border-radius: 8px;
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -789,9 +791,9 @@
 }
 
 .btn-add-ayat:hover:not(:disabled) {
-  background: linear-gradient(135deg, #059669, #047857);
+  background: #134e4a;
   transform: translateY(-1px);
-  box-shadow: 0 4px 8px rgba(16, 185, 129, 0.3);
+  box-shadow: 0 4px 8px rgba(47, 127, 111, 0.3);
 }
 
 .btn-add-ayat:disabled {
@@ -806,10 +808,10 @@
 .ayat-existing-title {
   font-size: 0.7rem;
   font-weight: 600;
-  color: var(--gray-600);
+  color: #134e4a;
   margin-bottom: 0.5rem;
   text-transform: uppercase;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.5px;
 }
 
 .ayat-chips-wrapper {
@@ -820,7 +822,7 @@
 
 .ayat-empty-msg {
   font-size: 0.75rem;
-  color: var(--gray-400);
+  color: #6b7280;
   font-style: italic;
 }
 
@@ -828,9 +830,9 @@
 .kitab-group {
   margin-bottom: 0.35rem;
   padding: 0.4rem 0.6rem;
-  background: var(--gray-50);
+  background: #f0f9f7;
   border-radius: 6px;
-  border-left: 2px solid var(--teal-primary);
+  border-left: 2px solid #2f7f6f;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -839,7 +841,7 @@
 
 .kitab-title {
   font-weight: 600;
-  color: var(--gray-800);
+  color: #134e4a;
   margin: 0;
   font-size: 0.7rem;
   display: inline-flex;
