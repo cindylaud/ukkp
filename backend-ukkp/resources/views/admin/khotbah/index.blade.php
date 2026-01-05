@@ -138,7 +138,7 @@
 
             {{-- Tanggal --}}
             <td class="text-center text-muted">
-              {{ $khotbah->tanggal_khotbah->format('d M Y') }}
+              {{ \Carbon\Carbon::parse($khotbah->tanggal_khotbah)->locale('id')->translatedFormat('d F Y') }}
             </td>
 
             {{-- Topik --}}

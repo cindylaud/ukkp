@@ -9,6 +9,7 @@ use App\Models\StatusKesaksian;
 use App\Models\DirectMessage;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class AdminKesaksianController extends Controller
 {
@@ -60,50 +61,56 @@ class AdminKesaksianController extends Controller
     public function moderate(Request $request, Kesaksian $kesaksian)
     {
         $validated = $request->validate([
-            'action' => 'required|in:pertahankan,hapus',
-            'alasan_admin' => 'nullable|string|max:500'
+            'action' => 'required|in:delete,pertahankan',
+            'reason' => 'required_if:action,delete|string|min:5|max:255',
         ]);
 
-        $author = $kesaksian->user; // jemaat pemilik kesaksian
-        $statusDipublikasikan = StatusKesaksian::where('id_status_kesaksian',1)->first();
-        $statusDilaporkan   = StatusKesaksian::where('id_status_kesaksian',2)->first();
-        $statusDihapus      = StatusKesaksian::where('id_status_kesaksian',3)->first();
+        $author = $kesaksian->user;
+        $cacheKey = "kesaksian:deleted_reason:{$kesaksian->id_kesaksian}";
+        $moderatorName = auth()->user()->nama ?? auth()->user()->username ?? 'Admin';
 
-        // Pastikan status 'Dihapus' ada; jika belum buat cepat (fallback) - idealnya via seeder/migration
-        // Pastikan status Dihapus (id=3) tersedia; bila tidak ada, jangan membuat baru agar konsisten dengan seeder
-
-        if($validated['action'] === 'hapus'){
-            // Soft-moderation: Set status id = 3 (Dihapus)
-            if(\Schema::hasColumn('kesaksians','id_status_kesaksian')){
+        if ($validated['action'] === 'delete') {
+            if (\Schema::hasColumn('kesaksians','id_status_kesaksian')) {
                 $kesaksian->id_status_kesaksian = 3;
                 $kesaksian->save();
             }
-            // Kirim DM ke author
-            $this->sendDecisionDM($author, $kesaksian, false, $validated['alasan_admin'] ?? null);
-            return redirect()->route('admin.kesaksian.index')->with('success','Kesaksian ditandai sebagai DIHAPUS');
+
+            Cache::put($cacheKey, [
+                'reason' => $validated['reason'],
+                'by' => $moderatorName,
+                'at' => now()->toDateTimeString(),
+            ], now()->addDays(30));
+
+            $this->sendDecisionDM($author, $kesaksian, false, $validated['reason'] ?? null);
+
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Kesaksian dihapus',
+                    'data' => ['status' => 3]
+                ]);
+            }
+
+            return back()->with('success','Kesaksian dihapus');
         }
 
-        // Pertahankan: kembalikan ke Dipublikasikan dan bersihkan laporan (hapus record laporan atau biarkan untuk arsip)
-        if(\Schema::hasColumn('kesaksians','id_status_kesaksian')){
-            // Pulihkan: Set status id = 1 (Dipublikasikan)
+        if (\Schema::hasColumn('kesaksians','id_status_kesaksian')) {
             $kesaksian->id_status_kesaksian = 1;
             $kesaksian->save();
         }
 
-        // Opsional: catat riwayat moderasi dengan menambahkan komentar admin ke ReviewKesaksian baru
-        if(!empty($validated['alasan_admin'])){
-            ReviewKesaksian::create([
-                'id_kesaksian' => $kesaksian->id_kesaksian,
-                'id_user' => auth()->id(),
-                'laporan' => null,
-                'komentar' => '[MODERASI ADMIN] ' . $validated['alasan_admin']
+        Cache::forget($cacheKey);
+
+        $this->sendDecisionDM($author, $kesaksian, true, null);
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Kesaksian dipulihkan ke Dipublikasikan'
             ]);
         }
-        // Hapus hanya field laporan (bukan record) agar histori komentar tetap? Untuk kesederhanaan: delete semua laporan.
-        ReviewKesaksian::where('id_kesaksian',$kesaksian->id_kesaksian)->whereNotNull('laporan')->delete();
 
-        $this->sendDecisionDM($author, $kesaksian, true, $validated['alasan_admin'] ?? null);
-        return redirect()->route('admin.kesaksian.reports')->with('success','Kesaksian dipertahankan & laporan dibersihkan');
+        return back()->with('success','Kesaksian dipulihkan ke Dipublikasikan');
     }
 
     /**

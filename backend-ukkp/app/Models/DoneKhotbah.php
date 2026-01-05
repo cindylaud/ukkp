@@ -11,11 +11,10 @@ class DoneKhotbah extends Model
     protected $table = 'selesai_khotbahs';
     protected $primaryKey = 'id_selesai';
     protected $guarded = [];
-    public $timestamps = false; // Disable timestamps entirely for now
-
+    public $timestamps = false; 
     protected $casts = [
         'mulai' => 'datetime',
-        'selesai' => 'datetime',
+        'selesai' => 'datetime'
     ];
 
     public function khotbah(): BelongsTo

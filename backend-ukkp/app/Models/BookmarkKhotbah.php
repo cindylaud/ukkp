@@ -9,7 +9,10 @@ class BookmarkKhotbah extends Model
 {
     protected $table = 'simpan_khotbahs';
     protected $primaryKey = 'id_simpan';
-    public $timestamps = false; // No timestamps in this table
+    public $timestamps = true;
+    
+    const CREATED_AT = 'created_at';
+    const UPDATED_AT = null;
 
     protected $fillable = [
         'id_user',

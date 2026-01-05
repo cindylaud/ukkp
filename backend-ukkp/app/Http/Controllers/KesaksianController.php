@@ -11,6 +11,7 @@ use App\Models\ShareKesaksian;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Validator;
 
 class KesaksianController extends Controller
@@ -78,18 +79,18 @@ class KesaksianController extends Controller
     {
         $rules = [
             'judul' => 'required|string|max:100',
-            'kategori' => 'required|array|min:1', // Multiple categories
+            'kategori' => 'required|array|min:1',
             'kategori.*' => 'exists:kategori_kesaksians,id_kategori_kesaksian',
             'tipe' => 'required|in:bebas,panduan',
             'is_anonim' => 'sometimes|boolean',
         ];
 
         if ($request->tipe === 'bebas') {
-            $rules['isi_kesaksian'] = 'required|string'; // max:500 dihapus
+            $rules['isi_kesaksian'] = 'required|string|max:2500';
         } else {
-            $rules['kondisi_sebelum'] = 'required|string';
-            $rules['perjumpaan'] = 'required|string';
-            $rules['kehidupan_sesudah'] = 'required|string';
+            $rules['kondisi_sebelum'] = 'required|string|max:2500';
+            $rules['perjumpaan'] = 'required|string|max:2500';
+            $rules['kehidupan_sesudah'] = 'required|string|max:2500';
         }
 
         $validator = Validator::make($request->all(), $rules);
@@ -111,10 +112,9 @@ class KesaksianController extends Controller
             $payload = [
                 'id_user' => Auth::id(),
                 'anonim' => $request->is_anonim ? 'yes' : 'no',
-                'kategori_kesaksian_id_kategori' => $request->kategori[0], // Keep first category for backward compatibility
+                'id_kategori_kesaksian' => $request->kategori[0], // Keep first category for backward compatibility
                 'judul' => $request->judul,
                 'tipe_penulisan' => $request->tipe,
-                'created_at' => now(), // Set created_at explicitly
             ];
             if (\Schema::hasColumn('kesaksians', 'id_status_kesaksian') && $statusDipublikasikan) {
                 $payload['id_status_kesaksian'] = $statusDipublikasikan->id_status_kesaksian;
@@ -158,16 +158,49 @@ class KesaksianController extends Controller
     }
 
     /**
+     * List all testimonies written by the logged-in jemaat.
+     */
+    public function mine(Request $request)
+    {
+        $activeKesaksians = Kesaksian::with(['panduan', 'kategoris', 'kategoriKesaksian', 'statusKesaksian'])
+            ->where('id_user', Auth::id())
+            ->where('id_status_kesaksian', '!=', 3)
+            ->orderByDesc('id_kesaksian')
+            ->paginate(12);
+
+        $deletedKesaksians = Kesaksian::with(['panduan', 'kategoris', 'kategoriKesaksian', 'statusKesaksian'])
+            ->where('id_user', Auth::id())
+            ->where('id_status_kesaksian', 3)
+            ->orderByDesc('id_kesaksian')
+            ->get()
+            ->map(function ($item) {
+                $item->deleted_reason = Cache::get("kesaksian:deleted_reason:{$item->id_kesaksian}");
+                return $item;
+            });
+
+        return view('jemaat.kesaksian.mine', [
+            'activeKesaksians' => $activeKesaksians,
+            'deletedKesaksians' => $deletedKesaksians,
+        ]);
+    }
+
+    /**
      * Display the specified resource.
      */
     public function show(string $id)
     {
         try {
             $kesaksian = Kesaksian::with(['user', 'statusKesaksian', 'kategoriKesaksian', 'panduan'])
+                ->withCount([
+                    'likes as likes_count',
+                    'reports as reports_count' => function ($q) {
+                        $q->whereNotNull('laporan');
+                    }
+                ])
                 ->findOrFail($id);
 
             // Jemaat hanya boleh membuka jika status id = 1 (Dipublikasikan)
-            if ((int)($kesaksian->id_status_kesaksian ?? 0) !== 1) {
+            if ((int) ($kesaksian->id_status_kesaksian ?? 0) !== 1) {
                 if (request()->wantsJson()) {
                     return response()->json([
                         'status' => 'error',
@@ -383,7 +416,7 @@ class KesaksianController extends Controller
             ]);
 
             // Jemaat hanya bisa komentar pada kesaksian status = 1 (Dipublikasikan)
-            if ((int)($kesaksian->id_status_kesaksian ?? 0) !== 1) {
+            if ((int) ($kesaksian->id_status_kesaksian ?? 0) !== 1) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Tidak dapat menambahkan komentar pada kesaksian ini'
@@ -458,9 +491,13 @@ class KesaksianController extends Controller
                 $message = 'Kesaksian ditambahkan ke suka';
             }
 
+            // Get updated counts
+            $likesCount = LikeKesaksian::where('id_kesaksian', $kesaksian->id_kesaksian)->count();
+
             // Get updated state
             $state = [
-                'liked' => $isLiked
+                'liked' => $isLiked,
+                'likes_count' => $likesCount
             ];
 
             if (request()->wantsJson()) {
@@ -487,7 +524,7 @@ class KesaksianController extends Controller
     {
         try {
             $request->validate(['laporan' => 'required|string|max:255']);
-            
+
             $user = Auth::user();
             if (!$user) {
                 return response()->json([
@@ -501,34 +538,36 @@ class KesaksianController extends Controller
                 ->where('id_user', $user->id_user)
                 ->whereNotNull('laporan')
                 ->first();
-                
+
             if ($already) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Kamu sudah melaporkan kesaksian ini sebelumnya'
                 ], 409);
             }
-            
+
             ReviewKesaksian::create([
                 'id_kesaksian' => $kesaksian->id_kesaksian,
                 'id_user' => $user->id_user,
                 'laporan' => $request->laporan,
                 'komentar' => null,
             ]);
-            
+
             $totalReports = ReviewKesaksian::where('id_kesaksian', $kesaksian->id_kesaksian)
                 ->whereNotNull('laporan')
                 ->count();
 
             // Threshold terpenuhi: segera takedown dari Jemaat (status id = 2)
-            if ($totalReports >= 3 && \Schema::hasColumn('kesaksians', 'id_status_kesaksian')) {
+            // Minimal 4 laporan baru di-takedown (> 3)
+            if ($totalReports > 3 && \Schema::hasColumn('kesaksians', 'id_status_kesaksian')) {
                 $kesaksian->id_status_kesaksian = 2; // Dilaporkan
                 $kesaksian->save();
             }
-            
+
             return response()->json([
                 'success' => true,
-                'message' => 'Laporan kamu sudah diterima. Terima kasih atas kepedulianmu.'
+                'message' => 'Laporan kamu sudah diterima. Terima kasih atas kepedulianmu.',
+                'reports_count' => $totalReports
             ], 200);
         } catch (\Exception $e) {
             return response()->json([
@@ -541,19 +580,21 @@ class KesaksianController extends Controller
     public function share(Kesaksian $kesaksian)
     {
         try {
-            // Generate URL publik (sudah public accessible di route)
             $shareUrl = url('/kesaksian/' . $kesaksian->id_kesaksian);
-            
-            // Track share (optional)
+
             if (Auth::check()) {
-                // Catat share minimal kolom yang tersedia (hindari kolom yang tidak ada)
-                ShareKesaksian::firstOrCreate([
-                    'id_kesaksian' => $kesaksian->id_kesaksian,
-                    'id_user' => Auth::id(),
-                ]);
+                ShareKesaksian::updateOrCreate(
+                    [
+                        'id_kesaksian' => $kesaksian->id_kesaksian,
+                        'id_user' => Auth::id(),
+                    ],
+                    [
+                        'url' => $shareUrl,
+                        'tanggal_bagi' => now(),
+                    ]
+                );
             }
 
-            // Generate share links untuk platform
             $whatsappUrl = 'https://wa.me/?text=' . urlencode("Baca kesaksian: {$kesaksian->judul}\n{$shareUrl}");
             $telegramUrl = 'https://t.me/share/url?url=' . urlencode($shareUrl) . '&text=' . urlencode($kesaksian->judul);
 
@@ -576,6 +617,7 @@ class KesaksianController extends Controller
         }
     }
 
+
     /**
      * Generate alias anonim dengan masking username.
      * Format: 2 huruf pertama + bintang(jumlah dinamis) + 1 huruf terakhir
@@ -585,9 +627,9 @@ class KesaksianController extends Controller
     {
         $user = Auth::user();
         $username = $user->username ?? $user->name ?? 'user';
-        
+
         $len = mb_strlen($username);
-        
+
         if ($len <= 2) {
             // Username terlalu pendek, tampilkan dengan bintang saja
             return str_repeat('*', $len);

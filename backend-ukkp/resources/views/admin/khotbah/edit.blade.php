@@ -90,7 +90,7 @@
             <input type="number" class="form-input-edit @error('estimasi') is-invalid @enderror" 
                    name="estimasi" placeholder="Estimasi waktu membaca" min="1" max="1440" 
                    value="{{ old('estimasi', $khotbah->estimasi ?? '') }}">
-            <small class="form-text-muted">Berapa lama estimasi waktu yang diperlukan jemaat untuk membaca ringkasan</small>
+            <small class="form-text-muted">Berapa lama estimasi waktu yang diperlukan jemaat untuk membaca</small>
             @error('estimasi')<div class="invalid-feedback">{{ $message }}</div>@enderror
           </div>
 
@@ -1124,14 +1124,32 @@ document.addEventListener('DOMContentLoaded', function () {
             .then(response => response.json())
             .then(data => {
                 if (data.success) {
-                    window.location.href = data.redirect || '{{ route("admin.khotbah.index") }}';
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Berhasil Dikirim!',
+                        text: 'Khotbah berhasil dikirim ke gembala.',
+                        confirmButtonColor: '#10B981',
+                        confirmButtonText: 'OK'
+                    }).then(() => {
+                        window.location.href = data.redirect || '{{ route("admin.khotbah.index") }}';
+                    });
                 } else {
-                    alert(data.message || 'Gagal mengirim ke gembala. Silakan coba lagi.');
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Gagal Mengirim',
+                        text: data.message || 'Gagal mengirim ke gembala. Silakan coba lagi.',
+                        confirmButtonColor: '#EF4444'
+                    });
                 }
             })
             .catch(error => {
                 console.error('Error:', error);
-                alert('Gagal mengirim ke gembala. Silakan periksa browser console untuk detail error.');
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Terjadi Kesalahan',
+                    text: 'Gagal mengirim ke gembala. Silakan periksa browser console untuk detail error.',
+                    confirmButtonColor: '#EF4444'
+                });
             });
         });
     }
@@ -1240,12 +1258,22 @@ document.addEventListener('DOMContentLoaded', function () {
         const ayatSelesai = parseInt(ayatSelesaiSelect.value) || ayatMulai;
 
         if (!kitab || !pasal || !ayatMulai) {
-            alert('Harap lengkapi: Kitab, Pasal, dan Ayat Mulai');
+            Swal.fire({
+                icon: 'warning',
+                title: 'Data Belum Lengkap',
+                text: 'Harap lengkapi: Kitab, Pasal, dan Ayat Mulai',
+                confirmButtonColor: '#F59E0B'
+            });
             return;
         }
 
         if (ayatSelesai < ayatMulai) {
-            alert('Ayat Selesai harus >= Ayat Mulai');
+            Swal.fire({
+                icon: 'warning',
+                title: 'Rentang Ayat Tidak Valid',
+                text: 'Ayat Selesai harus lebih besar atau sama dengan Ayat Mulai',
+                confirmButtonColor: '#F59E0B'
+            });
             return;
         }
 
@@ -1254,7 +1282,12 @@ document.addEventListener('DOMContentLoaded', function () {
             const data = await response.json();
 
             if (!data.firman) {
-                alert('Ayat tidak ditemukan untuk kitab/pasal/ayat yang dipilih.');
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Ayat Tidak Ditemukan',
+                    text: 'Ayat tidak ditemukan untuk kitab/pasal/ayat yang dipilih.',
+                    confirmButtonColor: '#EF4444'
+                });
                 return;
             }
 
@@ -1272,7 +1305,15 @@ document.addEventListener('DOMContentLoaded', function () {
             btnAdd.disabled = false;
         } catch (error) {
             console.error('Preview error:', error);
-            alert('Gagal load preview. Silakan periksa konsol untuk detail.');
+            previewSection.style.display = 'none';
+            previewData = null;
+            btnAdd.disabled = true;
+            Swal.fire({
+                icon: 'error',
+                title: 'Gagal Load Preview',
+                text: 'Gagal memuat preview ayat. Silakan coba lagi.',
+                confirmButtonColor: '#EF4444'
+            });
         }
     });
 
@@ -1288,7 +1329,12 @@ document.addEventListener('DOMContentLoaded', function () {
         );
 
         if (isDuplicate) {
-            alert('Ayat ini sudah ditambahkan sebelumnya.');
+            Swal.fire({
+                icon: 'info',
+                title: 'Ayat Sudah Ada',
+                text: 'Ayat ini sudah ditambahkan sebelumnya.',
+                confirmButtonColor: '#3B82F6'
+            });
             return;
         }
 
@@ -1324,24 +1370,32 @@ document.addEventListener('DOMContentLoaded', function () {
                 btnAdd.disabled = true;
 
                 const inserted = result.inserted ?? result.count ?? 0;
-                // Use SweetAlert2 if available, otherwise fallback to alert
-                if (typeof Swal !== 'undefined') {
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'Berhasil!',
-                        text: `Berhasil menambah ${inserted} ayat referensi.`,
-                        timer: 2000,
-                        showConfirmButton: false
-                    });
-                } else {
-                    alert(`Berhasil menambah ${inserted} ayat referensi.`);
-                }
+                // Show success message with SweetAlert2
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Berhasil Ditambahkan!',
+                    html: `<strong>${inserted}</strong> ayat referensi berhasil ditambahkan ke khotbah.`,
+                    confirmButtonColor: '#10B981',
+                    confirmButtonText: 'OK',
+                    timer: 3000,
+                    timerProgressBar: true
+                });
             } else {
-                alert('Gagal menambah ayat: ' + result.message);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Gagal Menambahkan',
+                    text: result.message || 'Gagal menambah ayat referensi.',
+                    confirmButtonColor: '#EF4444'
+                });
             }
         } catch (error) {
             console.error('Add ayat error:', error);
-            alert('Gagal menambah ayat. Silakan periksa konsol.');
+            Swal.fire({
+                icon: 'error',
+                title: 'Terjadi Kesalahan',
+                text: 'Gagal menambah ayat. Silakan coba lagi.',
+                confirmButtonColor: '#EF4444'
+            });
         }
     });
 
@@ -1419,18 +1473,18 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     async function confirmDelete(label) {
-        if (typeof Swal !== 'undefined') {
-            const result = await Swal.fire({
-                title: 'Konfirmasi',
-                html: `Yakin ingin menghapus ayat referensi:<br><strong>${label}</strong>?`,
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonText: 'Ya, hapus',
-                cancelButtonText: 'Batal'
-            });
-            return result.isConfirmed;
-        }
-        return confirm(`Yakin ingin menghapus ayat referensi:\n${label}?`);
+        const result = await Swal.fire({
+            title: 'Hapus Ayat Referensi?',
+            html: `Ayat referensi <strong>${label}</strong> akan dihapus dari khotbah ini.`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#EF4444',
+            cancelButtonColor: '#6B7280',
+            confirmButtonText: '<i class="bi bi-trash3"></i> Ya, Hapus',
+            cancelButtonText: 'Batal',
+            reverseButtons: true
+        });
+        return result.isConfirmed;
     }
 
     async function removeAyat(ayat) {
@@ -1451,19 +1505,33 @@ document.addEventListener('DOMContentLoaded', function () {
             });
             const result = await response.json();
             if (result.success) {
-                if (typeof Swal !== 'undefined') {
-                    Swal.fire({ icon: 'success', title: 'Berhasil', text: result.message, timer: 1500, showConfirmButton: false });
-                } else {
-                    alert(result.message || 'Ayat referensi dihapus');
-                }
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Terhapus!',
+                    text: result.message || 'Ayat referensi berhasil dihapus.',
+                    confirmButtonColor: '#10B981',
+                    timer: 2000,
+                    timerProgressBar: true,
+                    showConfirmButton: false
+                });
                 return true;
             } else {
-                alert(result.message || 'Gagal menghapus ayat referensi');
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Gagal Menghapus',
+                    text: result.message || 'Gagal menghapus ayat referensi.',
+                    confirmButtonColor: '#EF4444'
+                });
                 return false;
             }
         } catch (error) {
             console.error('Remove ayat error:', error);
-            alert('Gagal menghapus ayat referensi.');
+            Swal.fire({
+                icon: 'error',
+                title: 'Terjadi Kesalahan',
+                text: 'Gagal menghapus ayat referensi. Silakan coba lagi.',
+                confirmButtonColor: '#EF4444'
+            });
             return false;
         }
     }

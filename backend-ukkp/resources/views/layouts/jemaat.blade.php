@@ -19,21 +19,136 @@
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
   <style>
+    /* ========== JEMAAT DESIGN SYSTEM - MODERN CARD EDITION ========== */
     :root {
-      --ukkp-primary: #FFD93D;
-      --ukkp-secondary: #FF6B9D;
-      --ukkp-accent: #4ECDC4;
-      --ukkp-dark: #2D3436;
-      --ukkp-light: #FDFCF6;
-      --border: #ECECEC;
+      /* Golden Warm Yellow System */
+      --jemaat-primary: #F4C430;
+      --jemaat-primary-dark: #D4A500;
+      --jemaat-primary-soft: #FFF4CC;
+      --jemaat-primary-gradient: linear-gradient(135deg, #F4C430, #FFD700);
+
+      /* Background & Surface */
+      --jemaat-bg: #FDFCF6;
+      --jemaat-surface: #FFFFFF;
+      --jemaat-surface-warm: #FFFDF6;
+      --jemaat-surface-hover: #FFFEF9;
+      
+      /* Accent Colors */
+      --jemaat-accent: #4ECDC4;
+      --jemaat-accent-soft: #E0F7F6;
+      --jemaat-danger: #EF4444;
+      --jemaat-success: #10B981;
+      --jemaat-warning: #F59E0B;
+      --jemaat-purple: #8B5CF6;
+
+      /* Text Colors */
+      --jemaat-text-main: #2D3436;
+      --jemaat-text-muted: #6B7280;
+      --jemaat-text-light: #9CA3AF;
+
+      /* Border & Shadow */
+      --jemaat-border: #E5E7EB;
+      --jemaat-border-soft: #F3F4F6;
+      --jemaat-border-light: rgba(0, 0, 0, 0.06);
+      
+      /* Border Radius - UPGRADED */
+      --jemaat-radius-sm: 8px;
+      --jemaat-radius-md: 12px;
+      --jemaat-radius-lg: 16px;
+      --jemaat-radius-xl: 20px;
+      --jemaat-radius-card: 16px; /* Standard card radius */
+
+      /* Shadows - UPGRADED with depth */
+      --jemaat-shadow-xs: 0 1px 3px rgba(0,0,0,.04);
+      --jemaat-shadow-sm: 0 2px 8px rgba(0,0,0,.06), 0 1px 3px rgba(0,0,0,.03);
+      --jemaat-shadow-md: 0 8px 24px rgba(0,0,0,.08), 0 2px 6px rgba(0,0,0,.04);
+      --jemaat-shadow-lg: 0 14px 36px rgba(0,0,0,.12), 0 4px 12px rgba(0,0,0,.06);
+      --jemaat-shadow-xl: 0 20px 48px rgba(0,0,0,.15), 0 8px 16px rgba(0,0,0,.08);
+      --jemaat-shadow-primary: 0 8px 24px rgba(244,196,48,.15);
+      --jemaat-shadow-card: 0 8px 24px rgba(0,0,0,.08), 0 2px 6px rgba(0,0,0,.04);
+      --jemaat-shadow-card-hover: 0 14px 36px rgba(0,0,0,.12), 0 4px 12px rgba(0,0,0,.06);
+
+      /* Layout */
       --header-height: 64px;
+      --content-max-width: 1200px;
+
+      /* Legacy compatibility */
+      --radius-sm: var(--jemaat-radius-sm);
+      --radius-md: var(--jemaat-radius-md);
+      --radius-lg: var(--jemaat-radius-lg);
+      --radius-xl: var(--jemaat-radius-xl);
+      --shadow-xs: var(--jemaat-shadow-xs);
+      --shadow-sm: var(--jemaat-shadow-sm);
+      --shadow-md: var(--jemaat-shadow-md);
+      --shadow-lg: var(--jemaat-shadow-lg);
+      --ukkp-primary: var(--jemaat-primary);
+      --ukkp-secondary: #FF6B9D;
+      --ukkp-accent: var(--jemaat-accent);
+      --ukkp-dark: var(--jemaat-text-main);
+      --ukkp-light: var(--jemaat-bg);
+      --border: var(--jemaat-border);
+    }
+
+    /* ========== BASE CARD SYSTEM ========== */
+    .jemaat-card {
+      background: var(--jemaat-surface);
+      border-radius: var(--jemaat-radius-card);
+      border: 1px solid var(--jemaat-border-light);
+      box-shadow: var(--jemaat-shadow-card);
+      position: relative;
+      overflow: hidden;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .jemaat-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--jemaat-primary), #FFE9A8);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .jemaat-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--jemaat-shadow-card-hover);
+      border-color: rgba(244, 196, 48, 0.15);
+    }
+
+    .jemaat-card:hover::before {
+      opacity: 1;
+    }
+
+    /* Card with left accent */
+    .jemaat-card-accent-left {
+      border-left: 4px solid var(--jemaat-primary);
+    }
+
+    /* Card with gradient background */
+    .jemaat-card-gradient {
+      background: linear-gradient(180deg, #FFFFFF 0%, var(--jemaat-surface-warm) 100%);
+    }
+
+    /* Card hover clickable */
+    .jemaat-card-clickable {
+      cursor: pointer;
+    }
+
+    .jemaat-card-clickable:active {
+      transform: translateY(0);
     }
 
     body {
       margin: 0;
-      font-family: Inter, system-ui, sans-serif;
-      background: var(--ukkp-light);
-      color: var(--ukkp-dark);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      background: var(--jemaat-bg);
+      color: var(--jemaat-text-main);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
     }
 
     /* ================= MOBILE NAVBAR ================= */

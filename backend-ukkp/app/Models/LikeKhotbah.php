@@ -9,7 +9,10 @@ class LikeKhotbah extends Model
 {
     protected $table = 'suka_khotbahs';
     protected $primaryKey = 'id_suka';
-    public $timestamps = false; // No timestamps in this table
+    public $timestamps = true; 
+    
+    const CREATED_AT = 'created_at';
+    const UPDATED_AT = null;
 
     protected $fillable = [
         'id_user',

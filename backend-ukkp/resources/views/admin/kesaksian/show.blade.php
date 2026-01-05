@@ -191,18 +191,19 @@
     @else
 
       <!-- Tombol Pertahankan & Hapus -->
-      <form action="{{ route('admin.kesaksian.moderate', $kesaksian->id_kesaksian) }}" method="POST">
+      <form id="moderasi-form" action="{{ route('admin.kesaksian.moderate', $kesaksian->id_kesaksian) }}" method="POST">
         @csrf
+        <input type="hidden" name="action" id="action-field" value="">
+        <input type="hidden" name="reason" id="reason-field" value="">
         <div class="action-buttons">
-          <button name="action" value="pertahankan" class="btn-action-show btn-action-keep" type="submit" 
+          <button type="button" class="btn-action-show btn-action-keep" data-action="pertahankan"
             @if($totalReports <= 3) disabled title="Laporan harus lebih dari 3" @endif>
             <i class="bi bi-check-circle"></i>
             Pertahankan
           </button>
           
-          <button name="action" value="hapus" class="btn-action-show btn-action-delete" type="submit" 
-            @if($totalReports <= 3) disabled title="Laporan harus lebih dari 3" @endif
-            onclick="return confirm('Yakin ingin menandai sebagai dihapus?')">
+          <button type="button" class="btn-action-show btn-action-delete" data-action="delete"
+            @if($totalReports <= 3) disabled title="Laporan harus lebih dari 3" @endif>
             <i class="bi bi-trash"></i>
             Hapus
           </button>
@@ -212,6 +213,54 @@
     @endif
   </div>
 </div>
+
+@push('scripts')
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const form = document.getElementById('moderasi-form');
+    if (!form) return;
+
+    const actionField = document.getElementById('action-field');
+    const reasonField = document.getElementById('reason-field');
+
+    form.querySelectorAll('button[data-action]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const action = btn.dataset.action;
+        if (action === 'delete') {
+          const result = await Swal.fire({
+            title: 'Hapus kesaksian?',
+            input: 'textarea',
+            inputLabel: 'Alasan penghapusan',
+            inputPlaceholder: 'Minimal 5 karakter',
+            showCancelButton: true,
+            confirmButtonText: 'Hapus',
+            cancelButtonText: 'Batal',
+            preConfirm: (val) => {
+              if (!val || val.trim().length < 5) {
+                Swal.showValidationMessage('Alasan minimal 5 karakter');
+                return false;
+              }
+              return val.trim();
+            }
+          });
+
+          if (!result.isConfirmed) return;
+
+          actionField.value = 'delete';
+          reasonField.value = result.value;
+          form.submit();
+          return;
+        }
+
+        // Pertahankan flow
+        actionField.value = 'pertahankan';
+        reasonField.value = '';
+        form.submit();
+      });
+    });
+  });
+</script>
+@endpush
 
 @push('styles')
 <style>

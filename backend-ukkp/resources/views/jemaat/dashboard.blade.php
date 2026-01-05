@@ -3,184 +3,191 @@
 @section('title', 'Dashboard Jemaat')
 
 @section('content')
-@php
-  $khotbahTotal = $totalKhotbah ?? 0;
-  $khotbahSelesai = $khotbahSelesai ?? 0;
-  $khotbahBelum = max($khotbahTotal - $khotbahSelesai, 0);
-@endphp
 
+<div class="dashboard-container">
 
-
-<div class="dashboard-wrapper">
-
-  {{-- Sambutan --}}
-  <div class="welcome-card">
-    <div class="d-flex flex-column flex-md-row justify-content-between align-items-start gap-3">
-      <div>
-        <h3 class="welcome-title">Selamat datang, {{ Auth::user()->nama ?? 'Jemaat' }}</h3>
-        <p class="welcome-desc">
-          Mari luangkan waktu hari ini untuk merenungkan Firman Tuhan dan bertumbuh dalam iman.
-        </p>
-      </div>
-    </div>
-  </div>
-
-  {{-- Statistik --}}
-  <div class="row g-3 stat-row">
-    <div class="col-lg-4 col-md-6">
-      <div class="stat-card">
-        <div class="stat-content">
-          <p class="stat-label">Khotbah Belum Dibaca</p>
-          <h2 class="stat-number">{{ $khotbahBelum }}</h2>
-          <a href="{{ route('khotbah.index') }}?status=unread" class="stat-action">
-            Lihat <i class="bi bi-arrow-right"></i>
-          </a>
-        </div>
-      </div>
-    </div>
-
-    <div class="col-lg-4 col-md-6">
-      <div class="stat-card">
-        <div class="stat-content">
-          <p class="stat-label">Khotbah Sudah Dibaca</p>
-          <h2 class="stat-number">{{ $khotbahSelesai }}</h2>
-          <a href="{{ route('khotbah.index') }}?status=read" class="stat-action">
-            Lihat <i class="bi bi-arrow-right"></i>
-          </a>
-        </div>
-      </div>
-    </div>
-
-    <div class="col-lg-4 col-md-6">
-      <div class="stat-card">
-        <div class="stat-content">
-          <p class="stat-label">Kesaksian Dibagikan</p>
-          <h2 class="stat-number">{{ $myKesaksian ?? 0 }}</h2>
-          <a href="{{ route('kesaksian.index') }}?author=me" class="stat-action">
-            Lihat <i class="bi bi-arrow-right"></i>
-          </a>
+  {{-- ========== PAGE HEADER ========== --}}
+  <div class="jemaat-page-header">
+    <div class="header-content">
+      <div class="header-left">
+        <div class="header-text">
+          <h1 class="header-title">Selamat datang, {{ Auth::user()->nama ?? 'Jemaat' }}</h1>
+          <p class="header-subtitle">Mari luangkan waktu hari ini untuk merenungkan Firman Tuhan</p>
         </div>
       </div>
     </div>
   </div>
 
-  {{-- Menu Utama --}}
-  <div class="card surface-card mt-4">
-    <div class="card-body">
-      <div class="mb-3">
-        <h5 class="section-title mb-0">Menu Utama</h5>
+  {{-- ========== STATISTIK CARDS ========== --}}
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon-wrap khotbah">
+        <i class="bi bi-book"></i>
       </div>
+      <div class="stat-content">
+        <p class="stat-label">Khotbah Belum Dibaca</p>
+        <h2 class="stat-number">{{ $belumDibaca }}</h2>
+      </div>
+      <a href="{{ route('jemaat.khotbah.belum-dibaca') }}" class="stat-link">
+        Lihat Detail <i class="bi bi-arrow-right"></i>
+      </a>
+    </div>
 
-      <div class="menu-grid">
-        <a href="{{ route('khotbah.index') }}" class="menu-item">
-          <div class="menu-icon">📖</div>
-          <h6 class="menu-title">Khotbah</h6>
-          <p class="menu-desc">Renungkan Firman</p>
+    <div class="stat-card">
+      <div class="stat-icon-wrap success">
+        <i class="bi bi-check-circle-fill"></i>
+      </div>
+      <div class="stat-content">
+        <p class="stat-label">Khotbah Sudah Dibaca</p>
+        <h2 class="stat-number">{{ $sudahDibaca }}</h2>
+      </div>
+      <a href="{{ route('jemaat.khotbah.sudah-dibaca') }}" class="stat-link">
+        Lihat Detail <i class="bi bi-arrow-right"></i>
+      </a>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon-wrap kesaksian">
+        <i class="bi bi-chat-heart-fill"></i>
+      </div>
+      <div class="stat-content">
+        <p class="stat-label">Kesaksian Dibagikan</p>
+        <h2 class="stat-number">{{ $kesaksianSayaCount }}</h2>
+      </div>
+      <a href="{{ route('kesaksian.mine') }}" class="stat-link">
+        Lihat Detail <i class="bi bi-arrow-right"></i>
+      </a>
+    </div>
+  </div>
+
+  {{-- ========== QUICK ACTIONS ========== --}}
+  <div class="content-card">
+    <div class="card-body-jemaat">
+      <div class="quick-actions-grid">
+        <a href="{{ route('khotbah.index') }}" class="action-card">
+          <div class="action-icon">📖</div>
+          <div class="action-text">
+            <h6 class="action-title">Khotbah</h6>
+            <p class="action-desc">Renungkan Firman</p>
+          </div>
         </a>
 
         @if(Route::has('kesaksian.index'))
-          <a href="{{ route('kesaksian.index') }}" class="menu-item">
-            <div class="menu-icon">💬</div>
-            <h6 class="menu-title">Kesaksian</h6>
-            <p class="menu-desc">Kisah iman</p>
+          <a href="{{ route('kesaksian.index') }}" class="action-card">
+            <div class="action-icon">💬</div>
+            <div class="action-text">
+              <h6 class="action-title">Kesaksian</h6>
+              <p class="action-desc">Kisah iman jemaat</p>
+            </div>
           </a>
         @endif
 
         @if(Route::has('kesaksian.create'))
-          <a href="{{ route('kesaksian.create') }}" class="menu-item">
-            <div class="menu-icon">✍️</div>
-            <h6 class="menu-title">Tulis</h6>
-            <p class="menu-desc">Bagikan cerita</p>
+          <a href="{{ route('kesaksian.create') }}" class="action-card">
+            <div class="action-icon">✍️</div>
+            <div class="action-text">
+              <h6 class="action-title">Tulis Kesaksian</h6>
+              <p class="action-desc">Bagikan pengalaman</p>
+            </div>
           </a>
         @endif
 
         @if(Route::has('profile.show'))
-          <a href="{{ route('profile.show') }}" class="menu-item">
-            <div class="menu-icon">👤</div>
-            <h6 class="menu-title">Profil</h6>
-            <p class="menu-desc">Akun saya</p>
+          <a href="{{ route('profile.show') }}" class="action-card">
+            <div class="action-icon">👤</div>
+            <div class="action-text">
+              <h6 class="action-title">Profil</h6>
+              <p class="action-desc">Kelola akun</p>
+            </div>
           </a>
         @endif
       </div>
     </div>
   </div>
 
-  {{-- Khotbah Populer & Kesaksian Terbaru --}}
-  <div class="row g-3 mt-4">
-    <div class="col-lg-6">
-      <div class="card surface-card h-100">
-        <div class="card-header surface-header d-flex align-items-center justify-content-between">
-          <div class="d-flex align-items-center gap-2 min-w-0">
-            <div class="min-w-0">
-              <h5 class="section-title mb-0">Khotbah Populer</h5>
-            </div>
-          </div>
+  {{-- ========== KHOTBAH POPULER & KESAKSIAN TERBARU ========== --}}
+  <div class="content-grid">
+    {{-- Khotbah Populer --}}
+    <div class="content-card">
+      <div class="card-header-jemaat">
+        <div class="header-icon-sm">
+          <i class="bi bi-fire"></i>
         </div>
-
-        <div class="list-group list-group-flush">
+        <h5 class="card-title-jemaat">Khotbah Populer</h5>
+      </div>
+      <div class="card-body-jemaat p-0">
+        <div class="list-group-jemaat">
           @forelse(($popularKhotbah ?? []) as $k)
-            <a href="{{ route('khotbah.show', $k) }}" class="list-group-item list-group-item-action list-item-clean">
-              <div class="d-flex w-100 justify-content-between mb-1 gap-2">
-                <h6 class="item-title khotbah-title mb-0">
-                  {{ $k->judul }}
-                </h6>
-
-                <small class="item-meta flex-shrink-0">
-                  {{ $k->tanggal_khotbah ? $k->tanggal_khotbah->format('d M Y') : '' }}
-                </small>
+            <a href="{{ route('khotbah.show', $k) }}" class="list-item-jemaat">
+              <div class="list-item-content">
+                <h6 class="list-item-title">{{ $k->judul }}</h6>
+                <div class="list-item-meta">
+                  <span class="meta-text">
+                    <i class="bi bi-person"></i> {{ $k->nama_pengkhotbah }}
+                  </span>
+                  <span class="meta-divider">•</span>
+                  <span class="meta-text">
+                    <i class="bi bi-calendar3"></i> {{ $k->tanggal_khotbah ? \Carbon\Carbon::parse($k->tanggal_khotbah)->locale('id')->translatedFormat('d F Y') : '-' }}
+                  </span>
+                </div>
+                @if($k->topiks->count() > 0)
+                  <div class="list-item-tags">
+                    @foreach($k->topiks->take(2) as $t)
+                      <span class="tag-badge">{{ $t->nama_topik }}</span>
+                    @endforeach
+                  </div>
+                @endif
               </div>
-
-              <div class="d-flex flex-wrap gap-2 align-items-center">
-                <small class="item-meta">{{ $k->nama_pengkhotbah }}</small>
-                @foreach($k->topiks->take(2) as $t)
-                  <span class="pill">{{ $t->nama_topik }}</span>
-                @endforeach
-                <small class="item-meta ms-auto">
-                  <i class="bi bi-heart-fill me-1" style="color: #FF6B9D;"></i>{{ $k->likes_count ?? 0 }}
-                </small>
+              <div class="list-item-stat">
+                <i class="bi bi-heart-fill text-danger"></i>
+                <span>{{ $k->likes_count ?? 0 }}</span>
               </div>
             </a>
           @empty
-            <div class="list-group-item text-center py-4 list-empty">
-              <i class="bi bi-fire" aria-hidden="true"></i>
-              <p class="mb-0">Belum ada khotbah populer. Mulai interaksi dengan khotbah!</p>
+            <div class="list-empty-state">
+              <i class="bi bi-fire"></i>
+              <p>Belum ada khotbah populer</p>
+              <small>Mulai berinteraksi dengan khotbah!</small>
             </div>
           @endforelse
         </div>
       </div>
     </div>
 
-    <div class="col-lg-6">
-      <div class="card surface-card h-100">
-        <div class="card-header surface-header d-flex align-items-center justify-content-between">
-          <div class="d-flex align-items-center gap-2 min-w-0">
-            <div class="min-w-0">
-              <h5 class="section-title mb-0">Kesaksian Terbaru</h5>
-            </div>
-          </div>
+    {{-- Kesaksian Terbaru --}}
+    <div class="content-card">
+      <div class="card-header-jemaat">
+        <div class="header-icon-sm">
+          <i class="bi bi-chat-heart"></i>
         </div>
-
-        <div class="list-group list-group-flush">
+        <h5 class="card-title-jemaat">Kesaksian Terbaru</h5>
+      </div>
+      <div class="card-body-jemaat p-0">
+        <div class="list-group-jemaat">
           @forelse(($latestKesaksian ?? []) as $s)
-            <a href="{{ route('kesaksian.show', $s) }}" class="list-group-item list-group-item-action list-item-clean">
-              <div class="d-flex w-100 justify-content-between mb-1 gap-2">
-                <h6 class="item-title kesaksian-title mb-0">
-                  {{ $s->judul ?? 'Kesaksian' }}
-                </h6>
-
-                <small class="item-meta flex-shrink-0">{{ \Carbon\Carbon::parse($s->created_at)->locale('id')->diffForHumans() }}</small>
+            <a href="{{ route('kesaksian.show', $s) }}" class="list-item-jemaat">
+              <div class="list-item-content">
+                <h6 class="list-item-title">{{ $s->judul ?? 'Kesaksian' }}</h6>
+                <div class="list-item-meta">
+                  <span class="meta-text">
+                    <i class="bi bi-person-circle"></i> {{ $s->user->nama ?? 'Anonim' }}
+                  </span>
+                  <span class="meta-divider">•</span>
+                  <span class="meta-text">
+                    <i class="bi bi-clock"></i> {{ \Carbon\Carbon::parse($s->created_at)->locale('id')->diffForHumans() }}
+                  </span>
+                </div>
               </div>
-              <div class="d-flex justify-content-between align-items-center gap-2">
-                <small class="item-meta">oleh <strong>{{ $s->user->nama ?? 'Anonim' }}</strong></small>
-                <small class="item-meta">
-                  <i class="bi bi-heart-fill me-1 text-secondary"></i>{{ $s->likes_count ?? 0 }} suka
-                </small>
+              <div class="list-item-stat">
+                <i class="bi bi-heart-fill text-danger"></i>
+                <span>{{ $s->likes_count ?? 0 }}</span>
               </div>
             </a>
           @empty
-            <div class="list-group-item text-center py-4 list-empty">
-              <i class="bi bi-chat-heart" aria-hidden="true"></i>
-              <p class="mb-0">Belum ada kesaksian baru. Jadilah yang pertama!</p>
+            <div class="list-empty-state">
+              <i class="bi bi-chat-heart"></i>
+              <p>Belum ada kesaksian baru</p>
+              <small>Jadilah yang pertama membagikan!</small>
             </div>
           @endforelse
         </div>
@@ -188,58 +195,66 @@
     </div>
   </div>
 
-  {{-- Aktivitas Terbaru --}}
-  <div class="card surface-card mt-4 mb-3">
-    <div class="card-header surface-header d-flex align-items-center gap-2">
-      <div>
-        <h5 class="section-title mb-0">Aktivitas Terbaru</h5>
+  {{-- ========== AKTIVITAS TERBARU ========== --}}
+  <div class="content-card">
+    <div class="card-header-jemaat">
+      <div class="header-icon-sm">
+        <i class="bi bi-clock-history"></i>
       </div>
+      <h5 class="card-title-jemaat">Aktivitas Terbaru</h5>
     </div>
+    <div class="card-body-jemaat p-0">
+      <div class="list-group-jemaat">
+        @forelse(($recentActivities ?? []) as $a)
+          @php
+            $url = '#';
+            if (isset($a['khotbah'])) {
+              $url = route('khotbah.show', $a['khotbah']);
+            } elseif (isset($a['kesaksian']) && \Illuminate\Support\Facades\Route::has('kesaksian.show')) {
+              $url = route('kesaksian.show', $a['kesaksian']);
+            }
+          @endphp
 
-    <div class="list-group list-group-flush">
-      @forelse(($recentActivities ?? []) as $a)
-        @php
-          $url = '#';
-          if (isset($a['khotbah'])) {
-            $url = route('khotbah.show', $a['khotbah']);
-          } elseif (isset($a['kesaksian']) && \Illuminate\Support\Facades\Route::has('kesaksian.show')) {
-            $url = route('kesaksian.show', $a['kesaksian']);
-          }
-        @endphp
-
-        <a href="{{ $url }}" class="list-group-item list-group-item-action list-item-clean activity-item">
-          <div class="activity-content">
-            <span class="item-text">
+          <a href="{{ $url }}" class="list-item-jemaat activity-item">
+            <div class="activity-icon">
               @switch($a['type'])
-                @case('like') <i class="bi bi-heart-fill me-1 text-secondary" aria-hidden="true"></i> @break
-                @case('bookmark') <i class="bi bi-bookmark-fill me-1 text-primary" aria-hidden="true"></i> @break
-                @case('done') <i class="bi bi-check-circle-fill me-1 text-accent" aria-hidden="true"></i> @break
-                @case('refleksi') <i class="bi bi-pen me-1 text-purple" aria-hidden="true"></i> @break
-                @case('report_kesaksian') <i class="bi bi-flag-fill me-1 text-dark" aria-hidden="true"></i> @break
-                @default <i class="bi bi-dot me-1 text-dark" aria-hidden="true"></i>
-              @endswitch
+              @case('kesaksian_create') <i class="bi bi-pencil-square" style="color: var(--jemaat-purple);"></i> @break
 
-              {{ $a['title'] }}
-              @if(isset($a['khotbah']))
-                <strong>{{ $a['khotbah']->judul }}</strong>
-              @elseif(isset($a['kesaksian']))
-                <strong>{{ $a['kesaksian']->judul ?? 'Kesaksian' }}</strong>
-              @endif
-            </span>
-            @php
-              $createdAt = ($a['created_at'] instanceof \Carbon\Carbon) ? $a['created_at'] : \Carbon\Carbon::parse($a['created_at']);
-            @endphp
-            <small class="item-meta activity-time">
-              {{ $createdAt->diffForHumans() }}
-            </small>
+                @case('like') <i class="bi bi-heart-fill text-danger"></i> @break
+                @case('bookmark') <i class="bi bi-bookmark-fill" style="color: var(--jemaat-primary-dark);"></i> @break
+                @case('done') <i class="bi bi-check-circle-fill text-success"></i> @break
+                @case('refleksi') <i class="bi bi-pen-fill" style="color: var(--jemaat-purple);"></i> @break
+                @case('share_khotbah') <i class="bi bi-share-fill" style="color: var(--jemaat-primary);"></i> @break
+                @case('kesaksian_like') <i class="bi bi-heart-fill text-danger"></i> @break
+                @case('kesaksian_share') <i class="bi bi-share-fill" style="color: var(--jemaat-primary);"></i> @break
+                @case('report_kesaksian') <i class="bi bi-flag-fill text-dark"></i> @break
+                @default <i class="bi bi-dot"></i>
+              @endswitch
+            </div>
+            <div class="activity-content">
+              <p class="activity-text">
+  @if(!empty($a['title']) && !empty($a['subject']))
+    {{ $a['title'] }}
+    <span class="activity-subject">{{ $a['subject'] }}</span>
+  @elseif(!empty($a['title']))
+    {{ $a['title'] }}
+  @endif
+</p>
+
+              @php
+                $createdAt = ($a['created_at'] instanceof \Carbon\Carbon) ? $a['created_at'] : \Carbon\Carbon::parse($a['created_at']);
+              @endphp
+              <small class="activity-time">{{ $createdAt->diffForHumans() }}</small>
+            </div>
+          </a>
+        @empty
+          <div class="list-empty-state">
+            <i class="bi bi-clock-history"></i>
+            <p>Belum ada aktivitas</p>
+            <small>Mulai jelajahi khotbah dan kesaksian!</small>
           </div>
-        </a>
-      @empty
-        <div class="list-group-item text-center py-4 list-empty">
-          <i class="bi bi-clock-history" aria-hidden="true"></i>
-          <p class="mb-0">Belum ada aktivitas. Mulai jelajahi khotbah dan kesaksian!</p>
-        </div>
-      @endforelse
+        @endforelse
+      </div>
     </div>
   </div>
 
@@ -248,452 +263,761 @@
 
 @push('styles')
 <style>
-:root {
-  --primary: #FFD93D;
-  --secondary: #FF6B9D;
-  --accent: #4ECDC4;
-  --purple: #6C5CE7;
-  --dark: #2D3436;
-  --light: #F8F9FA;
-  --muted: #6B7280;
-  --card-radius: 16px;
+/* ========================================
+   JEMAAT DASHBOARD - MODERN CARD DESIGN
+   ======================================== */
+
+/* ========== BASE LAYOUT ========== */
+.dashboard-container {
+  padding: 24px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+.activity-subject {
+  font-weight: 700;
+  color: var(--jemaat-primary);
 }
 
-/* Header atas konten */
-.page-header{
-  margin-bottom: 8px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid rgba(0,0,0,0.06);
+/* ========== PAGE HEADER ========== */
+.jemaat-page-header {
+  background: linear-gradient(135deg, var(--jemaat-primary) 0%, var(--jemaat-primary-dark) 100%);
+  border-radius: var(--jemaat-radius-xl);
+  padding: 32px;
+  margin-bottom: 24px;
+  box-shadow: var(--jemaat-shadow-primary);
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.2);
 }
-.page-logo{
-  width: 52px;
-  height: 52px;
-  object-fit: contain;
+
+.jemaat-page-header::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  right: -10%;
+  width: 300px;
+  height: 300px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 50%;
+  filter: blur(40px);
+}
+
+.jemaat-page-header::after {
+  content: '';
+  position: absolute;
+  bottom: -30%;
+  left: -5%;
+  width: 250px;
+  height: 250px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 50%;
+  filter: blur(35px);
+}
+
+.header-content {
+  position: relative;
+  z-index: 1;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.header-icon {
+  width: 64px;
+  height: 64px;
+  background: rgba(255, 255, 255, 0.25);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-radius: var(--jemaat-radius-lg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  color: white;
   flex-shrink: 0;
-}
-.page-brand-title{
-  font-weight: 800;
-  color: var(--dark);
-  font-size: 1.25rem;
-  line-height: 1.2;
-}
-.page-brand-sub{
-  font-size: 0.85rem;
-  color: var(--muted);
-  font-weight: 500;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.3);
 }
 
-.dashboard-wrapper{
-  background: transparent;
-  padding: 0;
-  overflow: visible;
+.header-text {
+  flex: 1;
 }
 
-/* Soft Card Style (match admin dashboard) */
-.soft-card {
-  border: none;
-  border-radius: 16px;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.06);
-  background: #fff;
+.header-title {
+  font-size: 28px;
+  font-weight: 700;
+  color: white;
+  margin: 0 0 8px 0;
+  line-height: 1.3;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.header-subtitle {
+  font-size: 15px;
+  color: rgba(255, 255, 255, 0.95);
+  margin: 0;
+  line-height: 1.5;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+/* ========== STATS GRID ========== */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 20px;
+  margin-bottom: 24px;
+}
+
+.stat-card {
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFFDF6 100%);
+  border-radius: var(--jemaat-radius-lg);
+  padding: 24px;
+  box-shadow: var(--jemaat-shadow-card);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  border: 1px solid var(--jemaat-border-light);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  position: relative;
   overflow: hidden;
 }
 
-.soft-header {
-  background: #fffbea;
-  border-bottom: 1px solid rgba(255, 217, 61, 0.2);
-  color: #134e4a;
-  padding: 16px;
+.stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--jemaat-primary), #FFE9A8);
+  opacity: 0;
+  transition: opacity 0.3s ease;
 }
 
-.soft-card h5,
-.soft-card h6 {
-  color: #134e4a;
+.stat-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--jemaat-shadow-card-hover);
+  border-color: rgba(244, 196, 48, 0.2);
 }
 
-/* Welcome */
-.welcome-card{
-  background: linear-gradient(135deg, #fffbea 0%, rgba(255, 217, 61, 0.2) 100%);
-  border: 1px solid rgba(255, 217, 61, 0.3);
-  border-radius: var(--card-radius);
-  padding: 20px 24px;
-  box-shadow: 0 12px 32px rgba(255, 217, 61, 0.08);
-  margin-bottom: 16px;
+.stat-card:hover::before {
+  opacity: 1;
 }
 
-.eyebrow-text{
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--muted);
-  margin-bottom: 6px;
-  font-weight: 600;
-}
-.welcome-title{
-  color: #134e4a;
-  font-weight: 700;
-  margin: 0 0 6px;
-  font-size: 1.5rem;
-}
-.welcome-desc{
-  color: #4b7c72;
-  margin: 0;
-  line-height: 1.6;
-  font-size: 0.95rem;
-  font-weight: 500;
-}
-
-/* Statistik */
-.stat-row{ margin-top: 10px; }
-.stat-card{
-  background: #fff;
-  border: none;
-  border-radius: 18px;
-  border-top: 4px solid #FFD93D;
-  padding: 20px;
+.stat-icon-wrap {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--jemaat-radius-md);
   display: flex;
-  flex-direction: column;
-  gap: 12px;
   align-items: center;
-  text-align: center;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.06);
-  height: 100%;
-  min-height: 140px;
+  justify-content: center;
+  font-size: 24px;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
 }
-.stat-icon{
-  width: 50px;
-  height: 50px;
-  border-radius: 14px;
-  display: grid;
-  place-items: center;
-  font-size: 1.35rem;
-  background: #fffbea;
-  color: #FFD93D;
-  flex-shrink: 0;
+
+.stat-icon-wrap.khotbah {
+  background: linear-gradient(135deg, rgba(244, 196, 48, 0.2), rgba(244, 196, 48, 0.08));
+  color: var(--jemaat-primary-dark);
+  border: 1px solid rgba(244, 196, 48, 0.15);
 }
-.stat-content{ flex: 1; min-width: 0; }
-.stat-label{
-  margin: 0 0 6px;
-  color: #4b5563;
+
+.stat-icon-wrap.success {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(16, 185, 129, 0.08));
+  color: var(--jemaat-success);
+  border: 1px solid rgba(16, 185, 129, 0.15);
+}
+
+.stat-icon-wrap.kesaksian {
+  background: linear-gradient(135deg, rgba(78, 205, 196, 0.2), rgba(78, 205, 196, 0.08));
+  color: var(--jemaat-accent);
+  border: 1px solid rgba(78, 205, 196, 0.15);
+}
+
+.stat-card:hover .stat-icon-wrap {
+  transform: scale(1.05);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
+}
+
+.stat-content {
+  flex: 1;
+}
+
+.stat-label {
+  font-size: 13px;
   font-weight: 600;
-  font-size: 0.8rem;
+  color: var(--jemaat-text-muted);
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.5px;
+  margin: 0 0 8px 0;
 }
-.stat-number{
-  margin: 0 0 8px;
+
+.stat-number {
+  font-size: 36px;
   font-weight: 700;
-  color: #0f172a;
-  font-size: 2rem;
-  line-height: 1.2;
+  color: var(--jemaat-text-main);
+  margin: 0;
+  line-height: 1;
 }
-.stat-action{
+
+.stat-link {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  color: #134e4a;
-  font-weight: 700;
-  font-size: 0.85rem;
-  text-decoration: none;
-  padding: 6px 12px;
-  border-radius: 10px;
-  background: #f9fdfc;
-  transition: transform .15s ease, background .15s ease;
-}
-.stat-action:hover{
-  background: rgba(255, 217, 61, 0.25);
-  transform: translateX(2px);
-}
-
-/* Card umum */
-.surface-card{
-  border: none;
-  border-radius: 16px;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.06);
-  background: #fff;
-}
-.surface-header{
-  background: linear-gradient(135deg, #fff6d9 0%, #ffe8a3 100%);
-  border-bottom: 1px solid rgba(255, 217, 61, 0.25);
-  color: #134e4a;
-  padding: 16px;
-}
-.surface-header h5 {
-  color: #134e4a;
-  font-weight: 700;
-}
-.section-kicker{
-  color: var(--muted);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  font-size: 0.75rem;
+  gap: 6px;
+  font-size: 14px;
   font-weight: 600;
-}
-.section-title{
-  color: #134e4a;
-  font-weight: 700;
-  font-size: 1.05rem;
-}
-.section-sub{
-  color: var(--muted);
-  font-size: 0.9rem;
+  color: var(--jemaat-primary-dark);
+  text-decoration: none;
+  transition: all 0.2s ease;
+  padding: 6px 0;
 }
 
-/* Menu grid */
-.menu-grid{
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 12px;
+.stat-link:hover {
+  color: var(--jemaat-primary);
+  gap: 8px;
 }
-.menu-item{
+
+.stat-link i {
+  font-size: 12px;
+  transition: transform 0.2s ease;
+}
+
+.stat-link:hover i {
+  transform: translateX(3px);
+}
+
+/* ========== CONTENT CARDS ========== */
+.content-card {
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFFDF6 100%);
+  border-radius: var(--jemaat-radius-lg);
+  box-shadow: var(--jemaat-shadow-card);
+  border: 1px solid var(--jemaat-border-light);
+  overflow: hidden;
+  margin-bottom: 24px;
+  transition: all 0.3s ease;
+  position: relative;
+}
+
+.content-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--jemaat-primary), #FFE9A8);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.content-card:hover::before {
+  opacity: 1;
+}
+
+.card-header-jemaat {
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--jemaat-border-light);
   display: flex;
-  flex-direction: column;
   align-items: center;
-  text-align: center;
-  background: #fff;
-  border: 1px solid #e5f2ef;
-  border-radius: 18px;
-  padding: 20px 12px;
-  text-decoration: none;
-  transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
-  color: inherit;
-}
-.menu-item:hover{
-  transform: translateY(-2px);
-  box-shadow: 0 10px 24px rgba(47, 127, 111, 0.12);
-  border-color: rgba(255, 217, 61, 0.5);
-}
-.menu-icon{
-  width: 48px;
-  height: 48px;
-  display: grid;
-  place-items: center;
-  font-size: 2rem;
-  margin-bottom: 10px;
-}
-.menu-title{
-  margin: 0 0 4px;
-  color: #134e4a;
-  font-weight: 700;
-  font-size: 0.95rem;
-}
-.menu-desc{
-  margin: 0;
-  color: #6b7280;
-  font-size: 0.8rem;
-}
-
-/* Header icon dan button */
-.header-icon{
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  display: grid;
-  place-items: center;
-  font-size: 1rem;
-  background: #e7f3f0;
-  color: #2f7f6f;
-  flex-shrink: 0;
-}
-.btn-ghost{
-  border: 1px solid #e5f2ef;
-  background: #fff;
-  color: #134e4a;
-  padding: 6px 12px;
-  border-radius: 10px;
-  font-weight: 700;
-  font-size: 0.85rem;
-  text-decoration: none;
-  transition: background .15s ease, border-color .15s ease;
-  white-space: nowrap;
-}
-.btn-ghost:hover{
-  background: #f9fdfc;
-  border-color: rgba(255, 217, 61, 0.5);
-}
-
-/* List item */
-.list-item-clean{
-  border-color: #e5f2ef;
-  padding: 12px 16px;
-}
-.list-group-item-action:hover {
-  background: #f9fdfc;
-}
-.item-title{
-  color: #134e4a;
-  font-weight: 700;
-  font-size: 0.95rem;
-}
-.item-meta{
-  color: #6b7280;
-  font-size: 0.85rem;
-}
-.item-text{
-  color: #134e4a;
-  font-size: 0.92rem;
-}
-.pill{
-  background: #f0f9f7;
-  color: #134e4a;
-  border-radius: 999px;
-  padding: 3px 8px;
-  font-size: 0.65rem;
-  border: 1px solid #cfe6e0;
-  line-height: 1;
-  white-space: nowrap;
-}
-.khotbah-title{
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: #134e4a;
-  line-height: 1.4;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.kesaksian-title{
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: #134e4a;
-  line-height: 1.4;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-
-.list-empty{ color: var(--muted); }
-.list-empty i{ font-size: 1.8rem; color: #dfe4ea; }
-
-/* Aktivitas */
-.activity-item .activity-content{
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
   gap: 12px;
+  background: rgba(255, 255, 255, 0.5);
 }
-.activity-item .item-text{
+
+.header-icon-sm {
+  width: 40px;
+  height: 40px;
+  background: linear-gradient(135deg, var(--jemaat-primary-soft), rgba(255, 244, 204, 0.6));
+  border-radius: var(--jemaat-radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--jemaat-primary-dark);
+  font-size: 18px;
+  border: 1px solid rgba(244, 196, 48, 0.2);
+  box-shadow: 0 2px 8px rgba(244, 196, 48, 0.12);
+}
+
+.card-title-jemaat {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--jemaat-text-main);
+  margin: 0;
+}
+
+.card-body-jemaat {
+  padding: 24px;
+  background: white;
+}
+
+.card-body-jemaat.p-0 {
+  padding: 0;
+}
+
+/* ========== QUICK ACTIONS ========== */
+.quick-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.action-card {
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFFDF6 100%);
+  border: 1px solid var(--jemaat-border-light);
+  border-radius: var(--jemaat-radius-md);
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  text-decoration: none;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+  position: relative;
+  overflow: hidden;
+}
+
+.action-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--jemaat-primary);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.action-card:hover {
+  border-color: var(--jemaat-primary);
+  background: var(--jemaat-primary-soft);
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(244, 196, 48, 0.15);
+}
+
+.action-card:hover::before {
+  opacity: 1;
+}
+
+.action-icon {
+  font-size: 36px;
+  line-height: 1;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.08));
+}
+
+.action-text {
+  flex: 1;
+}
+
+.action-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--jemaat-text-main);
+  margin: 0 0 4px 0;
+}
+
+.action-desc {
+  font-size: 13px;
+  color: var(--jemaat-text-muted);
+  margin: 0;
+}
+
+/* ========== CONTENT GRID ========== */
+.content-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+/* ========== LIST GROUP ========== */
+.list-group-jemaat {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.list-item-jemaat {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--jemaat-border-light);
+  text-decoration: none;
+  transition: all 0.2s ease;
+  position: relative;
+}
+
+.list-item-jemaat::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--jemaat-primary);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.list-item-jemaat:last-child {
+  border-bottom: none;
+}
+
+.list-item-jemaat:hover {
+  background: linear-gradient(90deg, var(--jemaat-primary-soft) 0%, transparent 100%);
+}
+
+.list-item-jemaat:hover::before {
+  opacity: 1;
+}
+
+.list-item-content {
   flex: 1;
   min-width: 0;
-  color: #134e4a;
 }
-.activity-time{
+
+.list-item-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--jemaat-text-main);
+  margin: 0 0 8px 0;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.list-item-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.meta-text {
+  font-size: 13px;
+  color: var(--jemaat-text-muted);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.meta-text i {
+  font-size: 12px;
+}
+
+.meta-divider {
+  color: var(--jemaat-border);
+  font-size: 12px;
+}
+
+.list-item-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tag-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  background: linear-gradient(135deg, var(--jemaat-primary-soft), rgba(255, 244, 204, 0.7));
+  color: var(--jemaat-primary-dark);
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid rgba(244, 196, 48, 0.2);
+}
+
+.list-item-stat {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--jemaat-text-muted);
   flex-shrink: 0;
-  white-space: nowrap;
-  font-size: 0.78rem;
-  color: #9CA3AF;
 }
 
-/* Color helpers */
-.icon-primary { color: #134e4a; }
-.icon-secondary { color: var(--secondary); }
-.icon-accent { color: var(--accent); }
-.icon-purple { color: var(--purple); }
-
-.text-primary { color: var(--primary) !important; }
-.text-secondary { color: var(--secondary) !important; }
-.text-accent { color: var(--accent) !important; }
-.text-purple { color: var(--purple) !important; }
-.text-dark { color: #134e4a !important; }
-
-/* RESPONSIVE */
-@media (max-width: 768px){
-  .page-logo{ width: 44px; height: 44px; }
-  .page-brand-title{ font-size: 1.15rem; }
-  .page-brand-sub{ font-size: 0.8rem; }
-
-  .welcome-card{ padding: 16px; }
-  .welcome-title{ font-size: 1.3rem; }
-
-  .menu-grid{ grid-template-columns: repeat(2, 1fr); gap: 10px; }
-  .menu-item{ padding: 14px 10px; }
-  .menu-icon{ width: 42px; height: 42px; font-size: 1.8rem; }
+.list-item-stat i {
+  font-size: 16px;
 }
 
-@media (max-width: 576px){
-  /* Welcome card - lebih compact */
-  .welcome-card{ padding: 14px 16px; margin-bottom: 12px; }
-  .welcome-title{ font-size: 1.15rem; margin-bottom: 4px; }
-  .welcome-desc{ font-size: 0.85rem; line-height: 1.5; }
+/* ========== EMPTY STATE ========== */
+.list-empty-state {
+  padding: 60px 24px;
+  text-align: center;
+  color: var(--jemaat-text-muted);
+  background: linear-gradient(180deg, rgba(255, 253, 246, 0.5) 0%, transparent 100%);
+}
 
-  /* Statistik dibuat rapi vertikal */
-  .stat-row{ margin-top: 8px; }
-  .stat-card{
-    flex-direction: column;
+.list-empty-state i {
+  font-size: 48px;
+  color: var(--jemaat-primary);
+  opacity: 0.4;
+  margin-bottom: 16px;
+  display: block;
+  filter: drop-shadow(0 2px 8px rgba(244, 196, 48, 0.2));
+}
+
+.list-empty-state p {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--jemaat-text-main);
+  margin: 0 0 8px 0;
+}
+
+.list-empty-state small {
+  font-size: 13px;
+  color: var(--jemaat-text-muted);
+}
+
+/* ========== ACTIVITY ITEMS ========== */
+.activity-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.activity-icon {
+  width: 40px;
+  height: 40px;
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFFDF6 100%);
+  border: 1px solid var(--jemaat-border-light);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06);
+}
+
+.activity-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.activity-text {
+  font-size: 14px;
+  color: var(--jemaat-text-main);
+  margin: 0 0 4px 0;
+  line-height: 1.5;
+}
+
+.activity-text strong {
+  font-weight: 700;
+  color: var(--jemaat-primary-dark);
+}
+
+.activity-time {
+  font-size: 12px;
+  color: var(--jemaat-text-muted);
+}
+
+@media (max-width: 768px) {
+
+  /* ===== CONTAINER ===== */
+  .dashboard-container {
+    padding: 14px;
+  }
+
+  /* ===== HEADER ===== */
+  .jemaat-page-header {
+    padding: 18px;
+    border-radius: 16px;
+  }
+
+  .header-left {
+    gap: 12px;
+  }
+
+  .header-title {
+    font-size: 18px;
+    line-height: 1.3;
+  }
+
+  .header-subtitle {
+    font-size: 13px;
+  }
+
+  /* ===== STATS CARD (UBAH JADI RINGKAS) ===== */
+  .stats-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .stat-card {
+    padding: 14px 16px;
+    flex-direction: row;
     align-items: center;
-    text-align: center;
-    padding: 12px 10px;
-    min-height: auto;
-  }
-  .stat-icon{ width: 44px; height: 44px; margin-bottom: 4px; }
-  .stat-label{ font-size: 0.7rem; margin-bottom: 4px; }
-  .stat-number{ font-size: 1.4rem; margin-bottom: 4px; }
-  .stat-action{ 
-    justify-content: center;
-    font-size: 0.75rem;
-    padding: 4px 10px;
+    gap: 14px;
   }
 
-  /* Menu grid - lebih compact */
-  .menu-grid{ gap: 8px; }
-  .menu-item{ padding: 12px 8px; }
-  .menu-icon{ font-size: 1.6rem; margin-bottom: 6px; }
-  .menu-title{ font-size: 0.85rem; margin-bottom: 2px; }
-  .menu-desc{ font-size: 0.7rem; }
-
-  /* Card section spacing */
-  .surface-card{ margin-bottom: 12px; }
-  .section-title{ font-size: 0.95rem; }
-
-  /* Pills dan badges */
-  .pill{
-    font-size: 0.6rem;
-    padding: 2px 6px;
+  .stat-icon-wrap {
+    width: 44px;
+    height: 44px;
+    font-size: 20px;
+    flex-shrink: 0;
   }
 
-  /* Titles */
-  .khotbah-title{ font-size: 0.85rem; }
-  .kesaksian-title{ font-size: 0.85rem; }
-
-  /* Header card: tetap rapi, tombol kanan */
-  .surface-header{
-    padding: 10px 12px;
-    gap: 8px;
-  }
-  .btn-ghost{
-    font-size: 0.75rem;
-    padding: 4px 8px;
+  .stat-content {
+    flex: 1;
   }
 
-  /* List items */
-  .list-item-clean{ padding: 10px 12px; }
-  .item-title{ font-size: 0.85rem; }
-  .item-meta{ font-size: 0.75rem; }
-  .item-text{ font-size: 0.85rem; }
+  .stat-label {
+    font-size: 11px;
+    margin-bottom: 4px;
+  }
 
-  /* Aktivitas: waktu turun ke bawah dengan gaya meta */
-  .activity-item .activity-content{
-    flex-direction: column;
-    align-items: flex-start;
+  .stat-number {
+    font-size: 24px;
+    font-weight: 800;
+  }
+
+  .stat-link {
+    font-size: 12px;
+    padding: 0;
+  }
+
+  /* ===== QUICK ACTION ===== */
+  .quick-actions-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  .action-card {
+    padding: 14px;
+    gap: 10px;
+  }
+
+  .action-icon {
+    font-size: 28px;
+  }
+
+  .action-title {
+    font-size: 14px;
+  }
+
+  .action-desc {
+    font-size: 12px;
+  }
+
+  /* ===== CONTENT GRID ===== */
+  .content-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  /* ===== CONTENT CARD ===== */
+  .content-card {
+    margin-bottom: 16px;
+  }
+
+  .card-header-jemaat {
+    padding: 14px 16px;
+  }
+
+  .card-title-jemaat {
+    font-size: 15px;
+  }
+
+  .card-body-jemaat {
+    padding: 14px;
+  }
+
+  /* ===== LIST ITEM ===== */
+  .list-item-jemaat {
+    padding: 14px 16px;
+    gap: 12px;
+  }
+
+  .list-item-title {
+    font-size: 14px;
+    margin-bottom: 6px;
+  }
+
+  .list-item-meta {
+    font-size: 12px;
     gap: 6px;
   }
-  .activity-time{
-    white-space: normal;
-    font-size: 0.7rem;
+
+  .list-item-stat {
+    font-size: 12px;
   }
 
-  /* Spacing adjustments for consistent card gaps in mobile */
-  .row.g-3 { 
-    margin-bottom: 1rem;
+  /* ===== ACTIVITY ===== */
+  .activity-icon {
+    width: 34px;
+    height: 34px;
+    font-size: 14px;
   }
-  
-  .dashboard-wrapper > .card.surface-card {
-    margin-top: 1rem;
+
+  .activity-text {
+    font-size: 13px;
+  }
+
+  .activity-time {
+    font-size: 11px;
   }
 }
 
+
+/* =====================================================
+   SMALL MOBILE (≤ 576px)
+   ===================================================== */
+@media (max-width: 576px) {
+
+  /* HEADER */
+  .header-title {
+    font-size: 16px;
+  }
+
+  .header-subtitle {
+    font-size: 12px;
+  }
+
+  /* QUICK ACTION → 1 KOLOM */
+  .quick-actions-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .action-card {
+    flex-direction: row;
+    text-align: left;
+  }
+
+  /* META LIST JADI STACK */
+  .list-item-meta {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .meta-divider {
+    display: none;
+  }
+
+  /* EMPTY STATE */
+  .list-empty-state {
+    padding: 40px 16px;
+  }
+
+  .list-empty-state i {
+    font-size: 36px;
+  }
+
+  .list-empty-state p {
+    font-size: 14px;
+  }
+
+  .list-empty-state small {
+    font-size: 12px;
+  }
+}
 </style>
 @endpush

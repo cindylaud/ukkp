@@ -69,7 +69,7 @@
                 <div class="col-md-4">
                     <label class="form-label fw-semibold text-muted" style="font-size:13px;">Tanggal Khotbah</label>
                     <div class="p-3 rounded" style="background:#F8F9FA; border-left:3px solid #2f7f6f;">
-                        <p class="mb-0">{{ \Carbon\Carbon::parse($khotbah->tanggal_khotbah)->format('d F Y') }}</p>
+                        <p class="mb-0">{{ \Carbon\Carbon::parse($khotbah->tanggal_khotbah)->locale('id')->translatedFormat('d F Y') }}</p>
                     </div>
                 </div>
 
