@@ -86,6 +86,8 @@ class ActivityService
         return [
             'type'       => $item['type'] ?? 'unknown',
             'title'      => $item['title'] ?? '–',
+            'subject'    => $item['subject'] ?? null,
+            'text'       => $item['text'] ?? null,
             'khotbah'    => $item['khotbah'] ?? null,
             'kesaksian'  => $item['kesaksian'] ?? null,
             'created_at' => $createdAt,

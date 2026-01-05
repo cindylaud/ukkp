@@ -10,7 +10,9 @@ class LikeKesaksian extends Model
     protected $table = 'suka_kesaksians';
     protected $primaryKey = 'id_suka';
 
-    // Disable updated_at
+    public $timestamps = true;
+
+    const CREATED_AT = 'created_at';
     const UPDATED_AT = null;
 
     protected $fillable = [

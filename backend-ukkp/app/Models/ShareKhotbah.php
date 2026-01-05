@@ -11,6 +11,9 @@ class ShareKhotbah extends Model
     protected $primaryKey = 'id_bagi';
     public $timestamps = false;
 
+    // const CREATED_AT = 'created_at';
+    // const UPDATED_AT = null;
+
     protected $fillable = [
         'id_user',
         'id_khotbah',

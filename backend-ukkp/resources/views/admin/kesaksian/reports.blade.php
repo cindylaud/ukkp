@@ -82,10 +82,19 @@
                 {{ optional($k->statusKesaksian)->nama_status ?? 'Belum Diproses' }}
               </span>
             </div>
-            <a href="{{ route('admin.kesaksian.show', $k->id_kesaksian) }}" class="btn-detail-report">
-              Detail
-              <i class="bi bi-arrow-right"></i>
-            </a>
+              <div class="report-actions d-flex gap-2">
+                <a href="{{ route('admin.kesaksian.show', $k->id_kesaksian) }}" class="btn-detail-report">
+                  Detail
+                  <i class="bi bi-arrow-right"></i>
+                </a>
+                <button 
+                  type="button"
+                  class="btn btn-sm btn-danger btn-delete"
+                  data-id="{{ $k->id_kesaksian }}"
+                  data-title="{{ $k->judul }}">
+                  Hapus
+                </button>
+              </div>
           </div>
         </div>
       </div>
@@ -110,7 +119,77 @@
 
 @endsection
 
-@push('styles')
+@push('scripts')
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
+
+    document.querySelectorAll('.btn-delete').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.id;
+        const title = btn.dataset.title || 'kesaksian';
+
+        const swalResult = await Swal.fire({
+          title: 'Hapus kesaksian?',
+          text: `\"${title}\" akan ditandai Dihapus`,
+          input: 'textarea',
+          inputLabel: 'Alasan penghapusan',
+          inputPlaceholder: 'Tuliskan alasan (min. 5 karakter)',
+          showCancelButton: true,
+          confirmButtonText: 'Hapus',
+          cancelButtonText: 'Batal',
+          preConfirm: (val) => {
+            if (!val || val.trim().length < 5) {
+              Swal.showValidationMessage('Alasan minimal 5 karakter');
+              return false;
+            }
+            return val.trim();
+          }
+        });
+
+        if (!swalResult.isConfirmed) return;
+
+        try {
+          btn.disabled = true;
+          const res = await fetch(`/admin/kesaksian/${id}/moderate`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'X-CSRF-TOKEN': csrf,
+              'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify({ action: 'delete', reason: swalResult.value })
+          });
+
+          const data = await res.json();
+          if (!res.ok || !data.success) {
+            throw new Error(data?.message || 'Gagal menghapus kesaksian');
+          }
+
+          await Swal.fire({
+            icon: 'success',
+            title: 'Berhasil',
+            text: data.message || 'Kesaksian dihapus'
+          });
+
+          window.location.reload();
+        } catch (err) {
+          Swal.fire({
+            icon: 'error',
+            title: 'Gagal',
+            text: err.message || 'Gagal menghapus kesaksian'
+          });
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    });
+  });
+</script>
+@endpush
+
+ @push('styles')
 <style>
 /* ========== COLOR VARIABLES ========== */
 :root {

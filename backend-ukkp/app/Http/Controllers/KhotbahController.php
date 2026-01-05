@@ -256,9 +256,30 @@ class KhotbahController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(string $id)
+    public function show(Khotbah $khotbah)
     {
-        //
+        if (Auth::check()) {
+            $userId = Auth::user()->id_user;
+
+            // Kalau belum ada sesi baca yang masih terbuka untuk khotbah ini, buat "mulai"
+            $open = DoneKhotbah::where('id_user', $userId)
+                ->where('id_khotbah', $khotbah->id_khotbah)
+                ->whereNull('selesai')
+                ->orderByDesc('mulai')
+                ->first();
+
+            if (!$open) {
+                DoneKhotbah::create([
+                    'id_user' => $userId,
+                    'id_khotbah' => $khotbah->id_khotbah,
+                    'mulai' => now(),
+                    'selesai' => null,
+                    'durasi' => null,
+                ]);
+            }
+        }
+
+        return view('jemaat.khotbah.show', compact('khotbah'));
     }
 
     /**
@@ -323,6 +344,11 @@ class KhotbahController extends Controller
     /**
      * Get current interaction state for authenticated user
      */
+    /**
+     * Get interaction state untuk khotbah
+     * 
+     * PENTING: finished status berdasarkan record TERBARU dengan selesai NOT NULL
+     */
     public function getInteractionState(Khotbah $khotbah)
     {
         try {
@@ -334,13 +360,20 @@ class KhotbahController extends Controller
                 ], 401);
             }
 
+            // Ambil record TERBARU untuk menentukan status finished
+            $latestDoneRecord = $user->doneKhotbahs()
+                ->where('id_khotbah', $khotbah->id_khotbah)
+                ->orderByDesc('mulai')
+                ->first();
+
+            $isFinished = $latestDoneRecord && $latestDoneRecord->selesai !== null;
+            $duration = $isFinished ? $latestDoneRecord->durasi : null;
+
             $state = [
                 'liked' => $user->likeKhotbahs()->where('id_khotbah', $khotbah->id_khotbah)->exists(),
                 'saved' => $user->bookmarkKhotbahs()->where('id_khotbah', $khotbah->id_khotbah)->exists(),
-                'finished' => $user->doneKhotbahs()
-                    ->where('id_khotbah', $khotbah->id_khotbah)
-                    ->whereNotNull('selesai')
-                    ->exists()
+                'finished' => $isFinished,
+                'duration' => $duration
             ];
 
             return response()->json([
@@ -378,7 +411,7 @@ class KhotbahController extends Controller
                 $existingLike->delete();
                 $action = 'unliked';
                 $isLiked = false;
-                $message = 'Kamu batal menyukai khotbah ini';
+                $message = "Khotbah dihapus dari Suka";
             } else {
                 // AKSI: LIKE (Tambah ke suka)
                 $user->likeKhotbahs()->create([
@@ -386,7 +419,7 @@ class KhotbahController extends Controller
                 ]);
                 $action = 'liked';
                 $isLiked = true;
-                $message = 'Khotbah ditambahkan ke suka';
+                $message = "Khotbah ditambahkan ke Suka ❤️";
             }
 
             // Get updated state
@@ -438,7 +471,7 @@ class KhotbahController extends Controller
                 $existingBookmark->delete();
                 $action = 'removed';
                 $isBookmarked = false;
-                $message = 'Khotbah dihapus dari simpanan';
+                $message = "Khotbah batal disimpan";
             } else {
                 // AKSI: SAVE (Tambah ke simpanan)
                 $user->bookmarkKhotbahs()->create([
@@ -446,7 +479,7 @@ class KhotbahController extends Controller
                 ]);
                 $action = 'added';
                 $isBookmarked = true;
-                $message = 'Khotbah disimpan';
+                $message = "Khotbah disimpan 📌";
             }
 
             // Get updated state
@@ -477,11 +510,20 @@ class KhotbahController extends Controller
     }
 
     /**
-     * Mark khotbah as done
+     * Mark khotbah as done (Toggle behavior)
+     * 
+     * DEFINISI STATUS SELESAI: Berdasarkan record TERBARU di selesai_khotbahs
+     * dengan selesai NOT NULL. Jika dibatalkan, record terbaru dihapus.
      */
     public function markAsDone(Khotbah $khotbah)
     {
         try {
+            // Initialize default values to prevent undefined variable errors
+            $message = 'Berhasil memproses aksi selesai';
+            $isDone = false;
+            $durasi = null;
+            $compareType = null;
+
             $user = Auth::user();
             if (!$user) {
                 return response()->json([
@@ -490,90 +532,92 @@ class KhotbahController extends Controller
                 ], 401);
             }
 
-            // Ambil sesi membaca terbaru yang belum selesai
-            $openSession = $user->doneKhotbahs()
+            $estimasi = $khotbah->estimasi;
+
+            // Ambil record TERBARU untuk menentukan status finished saat ini
+            $latestRecord = $user->doneKhotbahs()
                 ->where('id_khotbah', $khotbah->id_khotbah)
-                ->whereNull('selesai')
-                ->latest('mulai')
+                ->orderByDesc('mulai')
                 ->first();
 
-            if ($openSession) {
-                // AKSI: MARK AS DONE (Tandai selesai)
-                $openSession->selesai = now();
-                if ($openSession->mulai) {
-                    $openSession->durasi = max(1, $openSession->mulai->diffInMinutes($openSession->selesai));
-                }
-                $openSession->save();
-                $action = 'marked_done';
-                $isDone = true;
+            $isCurrentlyFinished = $latestRecord && $latestRecord->selesai !== null;
 
-                // Format pesan dengan 3 kondisi: lebih cepat, pas, lebih lama
-                if (!empty($khotbah->estimasi)) {
-                    $durasi = $openSession->durasi;
-                    $estimasi = $khotbah->estimasi;
+            if ($isCurrentlyFinished) {
+                // AKSI: BATALKAN STATUS SELESAI
+                // Hapus record terbaru agar tidak terhitung di daftar "Sudah Dibaca"
+                $latestRecord->delete();
 
-                    if ($durasi < $estimasi) {
-                        // Lebih cepat
-                        $selisih = $estimasi - $durasi;
-                        $message = "Selesai dalam {$durasi} menit ✨ "
-                            . "{$selisih} menit lebih cepat dari estimasi. "
-                            . "Luangkan sejenak waktu untuk merenungkan pesannya 💭";
-                    } elseif ($durasi == $estimasi) {
-                        // Pas
-                        $message = "Selesai dalam {$durasi} menit 🙌 "
-                            . "Sesuai dengan estimasi. "
-                            . "Kiranya firman ini menguatkanmu 💛";
-                    } else {
-                        // Lebih lama
-                        $selisih = $durasi - $estimasi;
-                        $message = "Selesai dalam {$durasi} menit 🌿 "
-                            . "{$selisih} menit lebih lama dari estimasi. "
-                            . "Terima kasih telah meluangkan waktu untuk menyelami firman 💭";
-                    }
+                $isDone = false;
+                $durasi = null;
+                $compareType = 'cancel';
+                $message = "Tanda selesai dibatalkan";
 
-                } else {
-                    $message = "Khotbah ditandai selesai. Durasi membaca: {$openSession->durasi} menit.";
-                }
             } else {
-                // Jika sudah pernah selesai, toggle untuk menghapus session terakhir selesai
-                $lastFinished = $user->doneKhotbahs()
+                /// AKSI: TANDAI SELESAI (update sesi open yang sudah dimulai saat klik "Baca Khotbah")
+                $open = $user->doneKhotbahs()
                     ->where('id_khotbah', $khotbah->id_khotbah)
-                    ->whereNotNull('selesai')
-                    ->latest('selesai')
+                    ->whereNull('selesai')
+                    ->orderByDesc('mulai')
                     ->first();
 
-                if ($lastFinished) {
-                    // AKSI: UNDONE (Batalkan status selesai)
-                    $lastFinished->delete();
-                    $action = 'undone';
-                    $isDone = false;
-                    $message = 'Status selesai dibatalkan';
-                } else {
-                    // AKSI: QUICK MARK (Tidak ada sesi -> langsung tandai selesai)
-                    $new = $user->doneKhotbahs()->create([
-                        'id_khotbah' => $khotbah->id_khotbah,
-                        'mulai' => now(),
-                        'selesai' => now(),
-                        'durasi' => 1,
-                    ]);
-                    $action = 'marked_done';
-                    $isDone = true;
-                    $message = 'Khotbah ditandai selesai.';
+                if (!$open) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Tidak ada sesi membaca yang aktif. Silakan kunjungi halaman khotbah terlebih dahulu.'
+                    ], 400);
                 }
+
+                $selesai = now();
+                
+                // Hitung durasi dalam detik, lalu konversi ke menit dan bulatkan
+                $durasiDetik = \Carbon\Carbon::parse($open->mulai)->diffInSeconds($selesai);
+                $durasi = max(1, round($durasiDetik / 60));
+
+                $open->selesai = $selesai;
+                $open->durasi = $durasi;
+                $open->save();
+
+                $isDone = true;
+
+                // Hitung perbandingan dengan estimasi
+                if ($estimasi && $estimasi > 0) {
+                    $selisih = abs($durasi - $estimasi);
+                    
+                    if ($durasi < $estimasi) {
+                        $compareType = 'under';
+                        $message = "Kamu lebih cepat {$selisih} menit dari estimasi";
+                    } elseif ($durasi == $estimasi) {
+                        $compareType = 'on_time';
+                        $message = "Kamu membaca tepat waktu ({$durasi} menit)";
+                    } else {
+                        $compareType = 'over';
+                        $message = "Kamu lebih lama {$selisih} menit dari estimasi";
+                    }
+                } else {
+                    $compareType = 'no_estimate';
+                    $message = "Khotbah selesai dibaca dalam {$durasi} menit";
+                }
+
             }
 
-            // Get updated state
+            // Get updated state (gunakan helper untuk konsistensi)
             $state = [
                 'liked' => $user->likeKhotbahs()->where('id_khotbah', $khotbah->id_khotbah)->exists(),
                 'saved' => $user->bookmarkKhotbahs()->where('id_khotbah', $khotbah->id_khotbah)->exists(),
-                'finished' => $isDone
+                'finished' => $isDone,
+                'duration' => $durasi
             ];
 
             if (request()->wantsJson()) {
                 return response()->json([
                     'success' => true,
+                    'message' => $message,
                     'state' => $state,
-                    'message' => $message
+                    'meta' => [
+                        'duration' => $durasi,
+                        'estimasi' => $estimasi,
+                        'compare' => $compareType
+                    ]
                 ], 200);
             }
 

@@ -71,6 +71,8 @@
           @auth
           @php
             $isLiked = auth()->user()->likeKesaksians()->where('id_kesaksian', $kesaksian->id_kesaksian)->exists();
+            $likesCount = $kesaksian->likes_count ?? 0;
+            $reportsCount = $kesaksian->reports_count ?? 0;
           @endphp
           
           <button 
@@ -80,12 +82,12 @@
             data-active="{{ $isLiked ? 'true' : 'false' }}"
           >
             <i class="bi bi-heart{{ $isLiked ? '-fill' : '' }}"></i>
-            <span id="likeCount">{{ $kesaksian->likes->count() }}</span>
+            <span id="likeCount">{{ $likesCount }}</span>
           </button>
 
           <button id="btnReport" class="btn btn-light action-btn" data-kesaksian-id="{{ $kesaksian->id_kesaksian }}">
             <i class="bi bi-flag"></i>
-            <span class="d-none d-md-inline">Laporkan</span>
+            <span id="reportCount">{{ $reportsCount }}</span>
           </button>
 
           <button id="btnShare" class="btn btn-light action-btn" data-kesaksian-id="{{ $kesaksian->id_kesaksian }}">
@@ -288,6 +290,14 @@
   background:#F9FAFB;
   transform:translateY(-2px);
   box-shadow:0 4px 12px rgba(0,0,0,.08);
+}
+.action-btn i{
+  font-size:1.1rem;
+}
+.action-btn span{
+  font-size:.85rem;
+  font-weight:600;
+  color:#374151;
 }
 
 /* Active state untuk Like button */
@@ -526,6 +536,12 @@
             const icon = this.querySelector('i');
             icon.className = isLiked ? 'bi bi-heart-fill' : 'bi bi-heart';
 
+            // Update likes count
+            const countSpan = document.getElementById('likeCount');
+            if (countSpan && data.state.likes_count !== undefined) {
+              countSpan.textContent = data.state.likes_count;
+            }
+
             // Show toast
             showActionToast(data.message, 'success', 'like');
           } else {
@@ -660,6 +676,12 @@
               const data = await response.json();
 
               if (response.ok && data.success) {
+                // Update reports count
+                const reportCountSpan = document.getElementById('reportCount');
+                if (reportCountSpan && data.reports_count !== undefined) {
+                  reportCountSpan.textContent = data.reports_count;
+                }
+
                 showActionToast(data.message, 'success', 'report');
               } else {
                 showActionToast(data.message || 'Gagal mengirim laporan', 'error');
@@ -753,65 +775,6 @@
                     </div>
                   </div>
                   
-                  <!-- Share Options -->
-                  <div style="margin-bottom: 16px;">
-                    <label style="display: block; font-size: 12px; color: #6B7280; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; font-weight: 600;">
-                      Bagikan Ke
-                    </label>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-                      <a 
-                        href="${shareData.whatsapp_url}" 
-                        target="_blank" 
-                        style="
-                          padding: 14px 16px; 
-                          background: linear-gradient(135deg, #25D366 0%, #20BA5A 100%); 
-                          color: white; 
-                          text-decoration: none; 
-                          border-radius: 10px; 
-                          text-align: center; 
-                          font-weight: 600;
-                          font-size: 14px;
-                          transition: all 0.2s ease;
-                          box-shadow: 0 2px 8px rgba(37, 211, 102, 0.25);
-                          display: flex;
-                          align-items: center;
-                          justify-content: center;
-                          gap: 8px;
-                        "
-                        onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 14px rgba(37, 211, 102, 0.4)';"
-                        onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 8px rgba(37, 211, 102, 0.25)';"
-                      >
-                        <i class="bi bi-whatsapp" style="font-size: 18px;"></i>
-                        <span>WhatsApp</span>
-                      </a>
-                      <a 
-                        href="${shareData.telegram_url}" 
-                        target="_blank" 
-                        style="
-                          padding: 14px 16px; 
-                          background: linear-gradient(135deg, #0088cc 0%, #0077b5 100%); 
-                          color: white; 
-                          text-decoration: none; 
-                          border-radius: 10px; 
-                          text-align: center; 
-                          font-weight: 600;
-                          font-size: 14px;
-                          transition: all 0.2s ease;
-                          box-shadow: 0 2px 8px rgba(0, 136, 204, 0.25);
-                          display: flex;
-                          align-items: center;
-                          justify-content: center;
-                          gap: 8px;
-                        "
-                        onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 14px rgba(0, 136, 204, 0.4)';"
-                        onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 8px rgba(0, 136, 204, 0.25)';"
-                      >
-                        <i class="bi bi-telegram" style="font-size: 18px;"></i>
-                        <span>Telegram</span>
-                      </a>
-                    </div>
-                  </div>
-
                   <!-- Info Footer -->
                   <div style="
                     padding: 12px; 

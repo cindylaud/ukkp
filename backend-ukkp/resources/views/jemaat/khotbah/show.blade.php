@@ -115,7 +115,7 @@
 
       <!-- REFLEKSI -->
       @auth
-        <div class="content-card">
+        <div class="content-card refleksi-card">
           <div class="section-header refleksi">
             <div class="icon">
               <i class="bi bi-pen"></i>
@@ -185,27 +185,45 @@
       --shadow-lg: 0 2px 8px rgba(0, 0, 0, 0.1);
     }
 
-    /* ========== HERO CARD (CLEAN) ========== */
+    /* ========== ROW ALIGNMENT ========== */
+    .khotbah-show .row {
+      align-items: stretch;
+    }
+
+    .khotbah-show .col-lg-8,
+    .khotbah-show .col-lg-4 {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ========== HERO CARD (MODERN DEPTH) ========== */
     .khotbah-show .khotbah-hero {
-      background: linear-gradient(135deg, rgba(255, 245, 200, 0.85) 0%, rgba(255, 250, 230, 0.75) 100%);
-      border: 2px solid rgba(245, 208, 120, 0.65);
-      border-radius: var(--border-radius-lg);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
-      padding: 1.25rem;
+      background: linear-gradient(180deg, #FFFFFF 0%, var(--jemaat-surface-warm, #FFFDF6) 100%);
+      border: 1px solid var(--jemaat-border-light, rgba(0,0,0,0.06));
+      border-radius: var(--jemaat-radius-lg, 16px);
+      box-shadow: var(--jemaat-shadow-card, 0 8px 24px rgba(0,0,0,.08), 0 2px 6px rgba(0,0,0,.04));
+      padding: 1.35rem;
       margin-bottom: 1rem;
       position: relative;
       overflow: hidden;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     }
 
-    /* Accent stripe */
+    .khotbah-show .khotbah-hero:hover {
+      box-shadow: var(--jemaat-shadow-card-hover, 0 14px 36px rgba(0,0,0,.12), 0 4px 12px rgba(0,0,0,.06));
+      transform: translateY(-2px);
+    }
+
+    /* Top accent bar */
     .khotbah-show .khotbah-hero::before {
       content: '';
       position: absolute;
       top: 0;
       left: 0;
       right: 0;
-      height: 5px;
-      background: linear-gradient(90deg, #2D3436, #4ECDC4);
+      height: 3px;
+      background: linear-gradient(90deg, var(--jemaat-primary, #F4C430), #FFE9A8);
+      border-radius: var(--jemaat-radius-lg, 16px) var(--jemaat-radius-lg, 16px) 0 0;
     }
 
     /* Topic Pills (Neutral) */
@@ -256,7 +274,7 @@
       color: var(--gray-600);
     }
 
-    /* ========== ACTION BUTTONS (ADMIN STYLE) ========== */
+    /* ========== ACTION BUTTONS (align with kesaksian) ========== */
     .action-bar {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -269,119 +287,136 @@
       }
     }
 
-    /* Default state - semua button sama */
     .action-btn {
       background: #FFFFFF;
-      border: 1.5px solid rgba(209, 213, 219, 0.5);
-      border-radius: 8px;
+      border: 1px solid #E5E7EB;
+      border-radius: 10px;
       color: var(--gray-600);
-      padding: 0.45rem 0.6rem;
-      font-size: 0.7rem;
+      padding: 0.55rem 0.7rem;
+      font-size: 0.85rem;
       font-weight: 600;
-      display: flex;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 0.35rem;
+      gap: 0.4rem;
       transition: all 0.2s ease;
       cursor: pointer;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
     }
 
-    .action-btn:hover:not(:disabled):not([data-active="true"]) {
-      transform: translateY(-1px);
-      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.1);
-      border-color: rgba(156, 163, 175, 0.6);
+    .action-btn:hover:not(:disabled) {
+      background: #F9FAFB;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.08);
       color: var(--gray-700);
+      border-color: #D1D5DB;
     }
 
     .action-btn:disabled {
-      opacity: 0.5;
+      opacity: 0.6;
       cursor: not-allowed;
     }
 
     .action-btn i {
-      font-size: 0.95rem;
+      font-size: 1rem;
     }
 
-    /* Active States - warna muncul ketika ada aksi */
+    /* Active States - lebih soft */
     .khotbah-show .action-btn[data-action="like"][data-active="true"] {
-      background: linear-gradient(135deg, rgba(255, 107, 157, 0.48), rgba(255, 107, 157, 0.36));
-      border: 2px solid rgba(255, 107, 157, 0.7);
-      color: #D91A5C;
-      box-shadow: 0 4px 12px rgba(255, 107, 157, 0.35);
+      background: color-mix(in srgb, #FEE2E2 70%, white 30%);
+      border-color: #FCA5A5;
+      color: #DC2626;
+      box-shadow: 0 4px 12px rgba(220, 38, 38, 0.15);
     }
 
     .khotbah-show .action-btn[data-action="bookmark"][data-active="true"] {
-      background: linear-gradient(135deg, rgba(78, 205, 196, 0.48), rgba(78, 205, 196, 0.36));
-      border: 2px solid rgba(78, 205, 196, 0.7);
-      color: #0D9488;
-      box-shadow: 0 4px 12px rgba(78, 205, 196, 0.35);
+      background: color-mix(in srgb, #D1FAE5 70%, white 30%);
+      border-color: #34D399;
+      color: #047857;
+      box-shadow: 0 4px 12px rgba(52, 211, 153, 0.15);
     }
 
     .khotbah-show .action-btn[data-action="done"][data-active="true"] {
-      background: linear-gradient(135deg, rgba(255, 217, 61, 0.52), rgba(255, 217, 61, 0.38));
-      border: 2px solid rgba(255, 217, 61, 0.75);
-      color: #B88900;
-      box-shadow: 0 4px 12px rgba(255, 217, 61, 0.4);
+      background: color-mix(in srgb, #FEF3C7 70%, white 30%);
+      border-color: #FBBF24;
+      color: #B45309;
+      box-shadow: 0 4px 12px rgba(251, 191, 36, 0.15);
     }
 
-    /* ========== CONTENT CARDS (ADMIN STYLE) ========== */
+    /* ========== CONTENT CARDS (MODERN LAYERED SHADOWS) ========== */
     .khotbah-show .content-card {
-      background: rgba(253, 252, 246, 0.8);
-      border: 1px solid rgba(0, 0, 0, 0.06);
-      border-radius: var(--border-radius-md);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+      background: linear-gradient(180deg, #FFFFFF 0%, var(--jemaat-surface-warm, #FFFDF6) 100%);
+      border: 1px solid var(--jemaat-border-light, rgba(0, 0, 0, 0.06));
+      border-radius: var(--jemaat-radius-card, 16px);
+      box-shadow: var(--jemaat-shadow-card, 0 8px 24px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.04));
       margin-bottom: 1rem;
       overflow: hidden;
+      position: relative;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      display: flex;
+      flex-direction: column;
     }
 
-    /* Pesan Utama card */
-    .khotbah-show .content-card.pesan-card {
-      background: linear-gradient(135deg, rgba(255, 250, 230, 0.65) 0%, rgba(255, 253, 245, 0.55) 100%);
-      border: 2px solid rgba(245, 208, 120, 0.5);
-      border-left: 4px solid rgba(255, 217, 61, 0.85);
+    .khotbah-show .content-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--jemaat-shadow-card-hover, 0 14px 36px rgba(0,0,0,.12), 0 4px 12px rgba(0,0,0,.06));
     }
 
-    /* Firman Tuhan card */
-    .khotbah-show .content-card.firman-card {
-      background: linear-gradient(135deg, rgba(237, 250, 248, 0.65) 0%, rgba(244, 253, 252, 0.55) 100%);
-      border: 2px solid rgba(140, 210, 205, 0.5);
-      border-left: 4px solid rgba(78, 205, 196, 0.85);
+    /* Top accent on hover */
+    .khotbah-show .content-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--jemaat-primary, #F4C430), #FFE9A8);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      border-radius: var(--jemaat-radius-card, 16px) var(--jemaat-radius-card, 16px) 0 0;
     }
 
-    /* Section Header (Calm, with left accent) */
+    .khotbah-show .content-card:hover::before {
+      opacity: 1;
+    }
+
+    /* Refleksi card with purple accent */
+    .khotbah-show .content-card.refleksi-card::before {
+      background: linear-gradient(90deg, #8B5CF6, #A78BFA);
+    }
+
+    /* Section Header (Modern with backdrop) */
     .khotbah-show .section-header {
       display: flex;
       align-items: center;
       gap: 0.65rem;
-      padding: 0.85rem 1.15rem;
-      background: #F9FAFB;
-      border-bottom: 1px solid var(--gray-200);
+      padding: 1rem 1.25rem;
+      background: linear-gradient(180deg, rgba(249, 250, 251, 0.9) 0%, rgba(243, 244, 246, 0.8) 100%);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--jemaat-border, rgba(0,0,0,0.08));
       font-weight: 700;
-      font-size: 0.85rem;
-      color: var(--gray-700);
-      border-left: 4px solid transparent;
+      font-size: 0.9rem;
+      color: var(--jemaat-text-main, #2D3436);
     }
 
     .khotbah-show .section-header .icon {
-      width: 30px;
-      height: 30px;
-      border-radius: 7px;
+      width: 32px;
+      height: 32px;
+      border-radius: var(--jemaat-radius-sm, 8px);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 1rem;
+      font-size: 1.1rem;
       flex-shrink: 0;
-      background: #FFFFFF;
-      border: 1px solid var(--gray-200);
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.9), rgba(249, 250, 251, 0.8));
+      border: 1px solid var(--jemaat-border, rgba(0,0,0,0.08));
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
     }
 
     /* Pesan Utama */
     .khotbah-show .section-header.pesan { 
-      border-left-color: var(--ukkp-primary);
       background: linear-gradient(135deg, rgba(255, 217, 61, 0.32), rgba(255, 217, 61, 0.20));
       color: #374151;
-      border-left-width: 5px;
     }
     .khotbah-show .section-header.pesan .icon { 
       color: #D4A500;
@@ -392,10 +427,8 @@
 
     /* Firman Tuhan */
     .khotbah-show .section-header.firman { 
-      border-left-color: var(--ukkp-accent);
       background: linear-gradient(135deg, rgba(78, 205, 196, 0.32), rgba(78, 205, 196, 0.20));
       color: #374151;
-      border-left-width: 5px;
     }
     .khotbah-show .section-header.firman .icon { 
       color: #2B9B93;
@@ -406,14 +439,14 @@
 
     /* Refleksi */
     .khotbah-show .section-header.refleksi { 
-      border-left-color: #6C5CE7;
-      background: linear-gradient(135deg, rgba(108, 92, 231, 0.18), rgba(108, 92, 231, 0.10));
+      background: linear-gradient(135deg, rgba(108, 92, 231, 0.32), rgba(108, 92, 231, 0.20));
       color: #374151;
     }
     .khotbah-show .section-header.refleksi .icon { 
       color: #5B47C7;
-      background: rgba(108, 92, 231, 0.12);
-      border-color: rgba(108, 92, 231, 0.25);
+      background: rgba(108, 92, 231, 0.25);
+      border-color: rgba(108, 92, 231, 0.45);
+      border-width: 2px;
     }
 
     /* Ayat Referensi */
@@ -436,6 +469,7 @@
       font-size: 0.82rem;
       color: rgba(45, 52, 54, 0.92);
       text-align: left;
+      flex: 1;
     }
 
     .section-title {
@@ -448,60 +482,80 @@
       color: var(--gray-700);
     }
 
-    /* ========== AYAT REFERENSI (CLEAN) ========== */
+    /* ========== AYAT REFERENSI (MODERN CARD SYSTEM) ========== */
     .khotbah-show .ayat-box {
-      background: #FFFFFF;
-      /* border: 1px solid rgba(0, 0, 0, 0.06); */
-      /* border-left: 3px solid var(--ukkp-accent); */
-      border-radius: var(--border-radius-sm);
-      padding: 0.75rem 0.85rem;
-      margin-bottom: 0.65rem;
-      font-size: 0.8rem;
-      color: var(--gray-700);
+      background: linear-gradient(135deg, #FFFFFF 0%, #FFFDF6 100%);
+      border: 1px solid var(--jemaat-border-light, rgba(0,0,0,0.06));
+      border-left: 3px solid var(--jemaat-accent, #4ECDC4);
+      border-radius: var(--jemaat-radius-sm, 10px);
+      padding: 0.85rem 1rem;
+      margin-bottom: 0.75rem;
+      font-size: 0.85rem;
+      color: var(--jemaat-text-main, #2D3436);
       font-weight: 500;
       display: flex;
       align-items: center;
-      gap: 0.5rem;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
+      gap: 0.65rem;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+      transition: all 0.2s ease;
+    }
+
+    .khotbah-show .ayat-box:hover {
+      transform: translateX(4px);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
+      border-left-color: var(--jemaat-primary, #F4C430);
     }
 
     .khotbah-show .ayat-box i {
-      color: var(--ukkp-accent);
-      font-size: 1rem;
+      color: var(--jemaat-accent, #4ECDC4);
+      font-size: 1.1rem;
     }
 
     /* Ayat Card wrapper & items */
     .khotbah-show .ayat-card {
       padding: 0;
-      border-radius: var(--border-radius-md);
-      background: linear-gradient(135deg, rgba(237, 250, 248, 0.62) 0%, rgba(244, 253, 252, 0.52) 100%);
-      border: 2px solid rgba(140, 210, 205, 0.5);
+      border-radius: var(--jemaat-radius-card, 16px);
+      background: linear-gradient(180deg, #FFFFFF 0%, var(--jemaat-surface-warm, #FFFDF6) 100%);
+      border: 1px solid var(--jemaat-border-light, rgba(0,0,0,0.06));
+      box-shadow: var(--jemaat-shadow-card, 0 8px 24px rgba(0,0,0,.08), 0 2px 6px rgba(0,0,0,.04));
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
     }
 
     .khotbah-show .ayat-card .ayat-header {
-      border-left: 4px solid var(--ukkp-accent);
-      background: linear-gradient(135deg, rgba(224, 247, 245, 0.60) 0%, rgba(237, 250, 248, 0.45) 100%);
-      border-bottom: 1px solid rgba(0, 0, 0, 0.06);
-      color: var(--gray-700);
+      border-left: 4px solid var(--jemaat-accent, #4ECDC4);
+      background: linear-gradient(135deg, rgba(78, 205, 196, 0.12) 0%, rgba(78, 205, 196, 0.06) 100%);
+      border-bottom: 1px solid var(--jemaat-border-light, rgba(0, 0, 0, 0.06));
+      color: var(--jemaat-text-main, #2D3436);
     }
 
     .khotbah-show .ayat-list-wrapper {
-      padding: 0.85rem 0.85rem 0.75rem 0.85rem;
+      padding: 1rem;
       display: flex;
       flex-direction: column;
-      gap: 0.5rem; /* ~8px */
+      gap: 0.75rem;
+      flex: 1;
     }
 
     .khotbah-show .ayat-item {
-      background: #FFFFFF;
-      border: 1px solid rgba(0, 0, 0, 0.06);
-      border-left: 3px solid rgba(78, 205, 196, 0.8);
-      border-radius: 10px;
-      padding: 10px 12px;
+      background: linear-gradient(135deg, #FFFFFF 0%, #FFFDF6 100%);
+      border: 1px solid var(--jemaat-border-light, rgba(0, 0, 0, 0.06));
+      border-left: 3px solid var(--jemaat-accent, #4ECDC4);
+      border-radius: var(--jemaat-radius-md, 12px);
+      padding: 12px 14px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
-      box-shadow: none;
+      gap: 8px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+      transition: all 0.2s ease;
+    }
+
+    .khotbah-show .ayat-item:hover {
+      transform: translateX(3px);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+      border-left-color: var(--jemaat-primary, #F4C430);
     }
 
     .khotbah-show .ayat-ref {
@@ -509,21 +563,22 @@
       align-items: center;
       gap: 6px;
       font-weight: 700;
-      color: var(--ukkp-dark);
-      font-size: 0.72rem;
+      color: var(--jemaat-text-main, #2D3436);
+      font-size: 0.75rem;
       line-height: 1.35;
-      background: rgba(78, 205, 196, 0.1);
-      padding: 4px 8px;
-      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(78, 205, 196, 0.15), rgba(78, 205, 196, 0.08));
+      padding: 5px 10px;
+      border-radius: 12px;
       margin-bottom: 2px;
+      border: 1px solid rgba(78, 205, 196, 0.2);
     }
 
     .khotbah-show .ayat-text {
-      font-size: 0.82rem;
-      line-height: 1.55;
-      color: rgba(45, 52, 54, 0.92);
+      font-size: 0.85rem;
+      line-height: 1.6;
+      color: var(--jemaat-text-muted, #6B7280);
       border-left: 2px solid rgba(78, 205, 196, 0.35);
-      padding-left: 0.65rem;
+      padding-left: 0.75rem;
       display: -webkit-box;
       -webkit-box-orient: vertical;
       -webkit-line-clamp: 3;
@@ -1128,7 +1183,7 @@
 
           const content = textarea.value.trim();
           if (!content) {
-            Toast.show('Refleksi tidak boleh kosong', 'warning');
+            showActionToast('Refleksi tidak boleh kosong', 'warning');
             return;
           }
 
@@ -1156,13 +1211,13 @@
             }
 
             textarea.value = '';
-            Toast.show('✨ Refleksi tersimpan! Membuka halaman Refleksi Saya...', 'success', 2000);
+            showActionToast(data?.message || 'Refleksi berhasil disimpan', 'success');
             
             setTimeout(() => {
               window.location.href = '{{ route('jemaat.refleksi.index') }}';
-            }, 2000);
+            }, 1500);
           } catch (error) {
-            Toast.show(error?.message || 'Terjadi kesalahan. Coba lagi.', 'error');
+            showActionToast(error?.message || 'Terjadi kesalahan. Coba lagi.', 'error');
           } finally {
             button.disabled = false;
             spinner?.classList.add('d-none');
@@ -1269,7 +1324,7 @@
           ">
             <i class="bi ${icon}" style="font-size: 24px; color: #FFD93D;"></i>
           </div>
-          <span style="flex: 1;">${message}</span>
+          <span style="flex: 1; white-space: pre-line; line-height: 1.5;">${message}</span>
           <button 
             style="
               background: rgba(255, 217, 61, 0.15);
@@ -1438,7 +1493,21 @@
               }
 
               // Tampilkan toast notification modern dengan warna sesuai aksi
-              showActionToast(data.message, 'success', action);
+              // Untuk aksi 'done', tambahkan info compare jika ada
+              // Pastikan message selalu ada dengan fallback safe value
+              let toastMessage = data.message || 'Berhasil memproses aksi';
+              if (action === 'done' && data.meta && data.meta.compare && data.meta.compare !== 'cancel') {
+                const compareLabels = {
+                  'under': 'lebih cepat',
+                  'on_time': 'tepat waktu',
+                  'over': 'lebih lama'
+                };
+                const compareLabel = compareLabels[data.meta.compare] || '';
+                if (compareLabel && data.meta.duration && data.meta.estimasi) {
+                  toastMessage += ` (${data.meta.duration} menit, ${compareLabel} dari estimasi ${data.meta.estimasi} menit)`;
+                }
+              }
+              showActionToast(toastMessage, 'success', action);
             } else {
               // Tampilkan error toast
               showActionToast(data.message || 'Terjadi kesalahan.', 'error');
@@ -1548,65 +1617,7 @@
                       </div>
                     </div>
                     
-                    <!-- Share Options -->
-                    <div style="margin-bottom: 16px;">
-                      <label style="display: block; font-size: 12px; color: #6B7280; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; font-weight: 600;">
-                        Bagikan Ke
-                      </label>
-                      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-                        <a 
-                          href="${shareData.whatsapp_url}" 
-                          target="_blank" 
-                          style="
-                            padding: 14px 16px; 
-                            background: linear-gradient(135deg, #25D366 0%, #20BA5A 100%); 
-                            color: white; 
-                            text-decoration: none; 
-                            border-radius: 10px; 
-                            text-align: center; 
-                            font-weight: 600;
-                            font-size: 14px;
-                            transition: all 0.2s ease;
-                            box-shadow: 0 2px 8px rgba(37, 211, 102, 0.25);
-                            display: flex;
-                            align-items: center;
-                            justify-content: center;
-                            gap: 8px;
-                          "
-                          onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 14px rgba(37, 211, 102, 0.4)';"
-                          onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 8px rgba(37, 211, 102, 0.25)';"
-                        >
-                          <i class="bi bi-whatsapp" style="font-size: 18px;"></i>
-                          <span>WhatsApp</span>
-                        </a>
-                        <a 
-                          href="${shareData.telegram_url}" 
-                          target="_blank" 
-                          style="
-                            padding: 14px 16px; 
-                            background: linear-gradient(135deg, #0088cc 0%, #0077b5 100%); 
-                            color: white; 
-                            text-decoration: none; 
-                            border-radius: 10px; 
-                            text-align: center; 
-                            font-weight: 600;
-                            font-size: 14px;
-                            transition: all 0.2s ease;
-                            box-shadow: 0 2px 8px rgba(0, 136, 204, 0.25);
-                            display: flex;
-                            align-items: center;
-                            justify-content: center;
-                            gap: 8px;
-                          "
-                          onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 14px rgba(0, 136, 204, 0.4)';"
-                          onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 8px rgba(0, 136, 204, 0.25)';"
-                        >
-                          <i class="bi bi-telegram" style="font-size: 18px;"></i>
-                          <span>Telegram</span>
-                        </a>
-                      </div>
-                    </div>
-
+                  
                     <!-- Info Footer -->
                     <div style="
                       padding: 12px; 

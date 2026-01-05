@@ -12,7 +12,7 @@ class BookmarkWebController extends Controller
     {
         $bookmarks = BookmarkKhotbah::with('khotbah')
             ->where('id_user', Auth::id())
-            ->latest()
+            ->orderByDesc('id_simpan')
             ->paginate(10);
 
         return view('jemaat.bookmarks.index', compact('bookmarks'));

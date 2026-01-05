@@ -25,21 +25,14 @@ return new class extends Migration {
             $table->string('judul', 200);
             $table->text('isi_kesaksian');
             
-            // kolom tambahan
-            $table->boolean('anonim')->default(false);
-            $table->enum('tipe_penulisan', ['bebas', 'panduan'])->default('bebas');
-            $table->timestamp('tanggal_upload')->useCurrent();
-            
             // statistik
             $table->integer('jumlah_like')->default(0);
             $table->integer('jumlah_share')->default(0);
+            $table->timestamp('tanggal_upload')->useCurrent();
 
             // status kesaksian (optional)
-            $table->foreignId('id_status_kesaksian')
-                ->nullable()
-                ->references('id_status_kesaksian')
-                ->on('status_kesaksians')
-                ->nullOnDelete();
+            // TODO: Fix foreign key constraint - temporarily disabled
+            $table->unsignedBigInteger('id_status_kesaksian')->nullable();
         });
     }
 

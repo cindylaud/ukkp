@@ -12,11 +12,14 @@ class Kesaksian extends Model
     protected $primaryKey = 'id_kesaksian';
     protected $guarded = [];
     public $timestamps = true;
+
+    const CREATED_AT = 'created_at';
+    const UPDATED_AT = null;
+
     protected $appends = ['display_nama'];
     
     protected $casts = [
-        'created_at' => 'datetime',
-        'updated_at' => 'datetime',
+        'created_at' => 'datetime'
     ];
 
     public function user(): BelongsTo

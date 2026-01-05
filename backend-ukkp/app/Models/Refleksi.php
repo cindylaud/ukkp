@@ -10,6 +10,10 @@ class Refleksi extends Model
     protected $table = 'refleksis';
     protected $primaryKey = 'id_refleksi';
 
+    public $timestamps = true;
+    const CREATED_AT = 'created_at';
+    const UPDATED_AT = null; // Disable updated_at; created_at is single source of truth
+
     protected $fillable = [
         'id_user',
         'id_khotbah',
@@ -17,8 +21,7 @@ class Refleksi extends Model
     ];
 
     protected $casts = [
-        'created_at' => 'datetime',
-        'updated_at' => 'datetime'
+        'created_at' => 'datetime'
     ];
 
     // Relasi ke User

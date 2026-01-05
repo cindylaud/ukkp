@@ -40,9 +40,9 @@
   <div class="col-md-4 col-12">
     <div class="card soft-card h-100 metric-card metric-kesaksian">
       <div class="card-body text-center">
-        <p class="status-label">Kesaksian Baru</p>
+        <p class="status-label">Kesaksian Dilaporkan</p>
         <div class="metric-value">{{ $kesaksianBaru ?? 0 }}</div>
-        <p class="metric-desc">Menunggu moderasi</p>
+        <p class="metric-desc">Perlu moderasi (Takedown)</p>
       </div>
     </div>
   </div>
@@ -98,6 +98,83 @@
         </a>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- Kesaksian Dilaporkan (Perlu Moderasi) -->
+<div class="card soft-card mb-4">
+  <div class="card-header soft-header d-flex justify-content-between align-items-center">
+    <h5 class="mb-0">Kesaksian Dilaporkan (Perlu Moderasi)</h5>
+  </div>
+
+  <div class="card-body p-0">
+    @if(isset($reportedKesaksian) && $reportedKesaksian->count() > 0)
+      <!-- Desktop Table -->
+      <div class="table-responsive d-none d-lg-block">
+        <table class="table table-sm align-middle mb-0 table-modern">
+          <thead class="table-light">
+            <tr>
+              <th>Judul Kesaksian</th>
+              <th class="text-center">Penulis</th>
+              <th class="text-center">Tanggal Dibuat</th>
+              <th class="text-center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            @foreach($reportedKesaksian as $kesaksian)
+              <tr>
+                <td>
+                  <a href="{{ route('admin.kesaksian.show', $kesaksian->id_kesaksian) }}"
+                     class="text-decoration-none">
+                    {{ Str::limit($kesaksian->judul, 60) }}
+                  </a>
+                </td>
+
+                <td class="text-center">
+                  <small class="text-muted">{{ $kesaksian->user->nama ?? 'Anonim' }}</small>
+                </td>
+
+                <td class="text-center">
+                  <small class="text-muted">{{ $kesaksian->created_at?->format('d M Y') ?? '-' }}</small>
+                </td>
+
+                <td class="text-center">
+                  <a href="{{ route('admin.kesaksian.show', $kesaksian->id_kesaksian) }}" 
+                     class="btn btn-sm btn-outline-primary">
+                    Tinjau
+                  </a>
+                </td>
+              </tr>
+            @endforeach
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Mobile Cards -->
+      <div class="p-3 d-lg-none">
+        @foreach($reportedKesaksian as $kesaksian)
+          <div class="card shadow-sm mb-2">
+            <div class="card-body p-3">
+              <a href="{{ route('admin.kesaksian.show', $kesaksian->id_kesaksian) }}" class="text-decoration-none text-dark">
+                <h6 class="fw-bold mb-2">{{ Str::limit($kesaksian->judul, 70) }}</h6>
+              </a>
+              <div class="mb-2 text-muted small">{{ $kesaksian->user->nama ?? 'Anonim' }} • {{ $kesaksian->created_at?->format('d M Y') ?? '-' }}</div>
+              <a href="{{ route('admin.kesaksian.show', $kesaksian->id_kesaksian) }}" 
+                 class="btn btn-sm btn-outline-primary">
+                Tinjau Laporan
+              </a>
+            </div>
+          </div>
+        @endforeach
+      </div>
+    @else
+      <!-- Empty State -->
+      <div class="text-center py-5 text-muted empty-soft">
+        <div class="empty-icon mb-3">✅</div>
+        <h6 class="fw-bold mb-2">Tidak ada kesaksian yang dilaporkan</h6>
+        <p class="mb-0 small">Kesaksian yang dilaporkan user akan muncul di sini</p>
+      </div>
+    @endif
   </div>
 </div>
 

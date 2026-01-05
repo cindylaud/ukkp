@@ -11,6 +11,8 @@ use App\Http\Controllers\KesaksianController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\RefleksiController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Jemaat\KhotbahListController;
+use App\Http\Controllers\Jemaat\KesaksianListController;
 use App\Http\Controllers\Admin\AdminKhotbahController;
 use App\Http\Controllers\Admin\AdminKesaksianController;
 use App\Http\Controllers\Admin\AdminUserController;
@@ -48,14 +50,23 @@ Route::middleware('guest')->group(function () {
 // Jemaat Dashboard (Protected)
 Route::middleware(['auth', 'roles:jemaat'])->prefix('jemaat')->name('jemaat.')->group(function () {
     Route::get('dashboard', [DashboardController::class, 'jemaat'])->name('dashboard');
+    
+    // Khotbah filtered lists
+    Route::get('khotbah/belum-dibaca', [KhotbahListController::class, 'belumDibaca'])->name('khotbah.belum-dibaca');
+    Route::get('khotbah/sudah-dibaca', [KhotbahListController::class, 'sudahDibaca'])->name('khotbah.sudah-dibaca');
+    
+    // Kesaksian filtered lists
+    Route::get('kesaksian/dibagikan', [KesaksianListController::class, 'dibagikan'])->name('kesaksian.dibagikan');
 });
+
+Route::middleware(['auth', 'roles:jemaat'])->get('jemaat/kesaksian-saya', [KesaksianController::class, 'mine'])->name('kesaksian.mine');
 
 // Protected Routes (Jemaat)
 Route::middleware('auth')->group(function () {
     // User Profile & Settings
     Route::get('profile', [UserController::class, 'show'])->name('profile.show');
     Route::put('profile', [UserController::class, 'update'])->name('profile.update');
-    Route::post('logout', [AuthController::class, 'logout'])->name('logout');
+    Route::match(['get', 'post'], 'logout', [AuthController::class, 'logout'])->name('logout');
 
     // Khotbah Routes - Interactive Actions (Harus Login)
     Route::prefix('khotbah')->name('khotbah.')->group(function () {
