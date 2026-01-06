@@ -89,31 +89,29 @@ class Kesaksian extends Model
     }
 
     /**
-     * Attribute accessor untuk nama yang ditampilkan.
-     * Jika anonim = 'yes' maka generate masked username on-the-fly, kalau tidak pakai username asli.
-     * Format: 2 huruf pertama + bintang(jumlah dinamis) + 1 huruf terakhir
-     * Contoh: cindycantik → ci********k, daniel → da****l, joe → j**
+     * Nama yang ditampilkan di tampilan publik.
      */
     public function getDisplayNamaAttribute(): string
     {
+        $user = $this->user;
+        $baseName = $user?->username ?? $user?->nama ?? '';
+
         if ($this->anonim === 'yes') {
-            // Generate masked username dari user terkait
-            if ($this->user) {
-                $username = $this->user->username ?? $this->user->name ?? 'user';
-                $len = mb_strlen($username);
-                
-                if ($len <= 2) {
-                    // Username terlalu pendek, tampilkan dengan bintang saja
-                    return str_repeat('*', $len);
-                } else {
-                    // Username 3+ huruf: 2 huruf pertama + bintang(dinamis) + 1 huruf terakhir
-                    $stars = str_repeat('*', $len - 2);
-                    return mb_substr($username, 0, 2) . $stars . mb_substr($username, -1);
-                }
+            $name = $baseName !== '' ? $baseName : 'Anonim';
+            $length = mb_strlen($name);
+
+            if ($length <= 2) {
+                return str_repeat('*', $length);
             }
-            return 'Anonim';
+
+            $stars = str_repeat('*', max(0, $length - 3));
+            return mb_substr($name, 0, 2) . $stars . mb_substr($name, -1);
         }
-        // Tidak anonim: tampilkan username asli
-        return optional($this->user)->username ?: 'Tanpa Nama';
+
+        if ($baseName !== '') {
+            return $baseName;
+        }
+
+        return 'Tanpa Nama';
     }
 }
