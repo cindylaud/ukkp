@@ -109,7 +109,7 @@ class DashboardController extends Controller
             ->get();
 
         // 2. KESAKSIAN TERBARU: Berdasarkan waktu, hanya yang sudah dipublikasi
-        $latestKesaksian = Kesaksian::with(['user'])
+        $latestKesaksian = Kesaksian::with(['user:id_user,username,nama'])
             ->whereHas('statusKesaksian', function ($q) {
                 $q->where('nama_status', 'Dipublikasikan');
             })
