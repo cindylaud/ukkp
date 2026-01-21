@@ -32,10 +32,10 @@
     <form method="GET" action="{{ route('admin.kesaksian.index') }}">
       <div class="row g-3">
         <div class="col-12 col-md-4">
-          <input type="text"
+             <input type="text"
                  name="search"
                  class="form-control form-control-modern"
-                 placeholder="🔍 Cari kesaksian..."
+               placeholder="🔍 Cari judul/isi/nama/email..."
                  value="{{ request('search') }}">
         </div>
 

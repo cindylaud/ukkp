@@ -16,7 +16,7 @@ class Kesaksian extends Model
     const CREATED_AT = 'created_at';
     const UPDATED_AT = null;
 
-    protected $appends = ['display_nama'];
+    protected $appends = ['display_nama', 'display_author'];
     
     protected $casts = [
         'created_at' => 'datetime'
@@ -93,25 +93,50 @@ class Kesaksian extends Model
      */
     public function getDisplayNamaAttribute(): string
     {
+        return $this->displayAuthor; // backward compatibility
+    }
+
+    /**
+     * Nama penulis untuk tampilan publik (jemaat, landing).
+     * - Anonim: masking atau "Anonim" bila kosong.
+     * - Non-anonim: username jika ada, fallback ke nama.
+     */
+    public function getDisplayAuthorAttribute(): string
+    {
         $user = $this->user;
-        $baseName = $user?->username ?? $user?->nama ?? '';
 
-        if ($this->anonim === 'yes') {
-            $name = $baseName !== '' ? $baseName : 'Anonim';
-            $length = mb_strlen($name);
+        $username = trim((string) ($user?->username ?? ''));
+        $nama = trim((string) ($user?->nama ?? ''));
 
-            if ($length <= 2) {
-                return str_repeat('*', $length);
+        $isAnon = in_array(strtolower((string) $this->anonim), ['yes', '1', 'true'], true);
+
+        // Non-anonim: username > nama > Tanpa Nama
+        if (! $isAnon) {
+            if ($username !== '') {
+                return $username;
             }
-
-            $stars = str_repeat('*', max(0, $length - 3));
-            return mb_substr($name, 0, 2) . $stars . mb_substr($name, -1);
+            if ($nama !== '') {
+                return $nama;
+            }
+            return 'Tanpa Nama';
         }
 
-        if ($baseName !== '') {
-            return $baseName;
+        // Anonim: mask jika ada nama/username, else Anonim
+        $base = $username !== '' ? $username : ($nama !== '' ? $nama : 'Anonim');
+        $len = mb_strlen($base);
+
+        if ($base === 'Anonim' || $len === 0) {
+            return 'Anonim';
         }
 
-        return 'Tanpa Nama';
+        if ($len <= 2) {
+            return mb_substr($base, 0, 1) . '*';
+        }
+
+        if ($len <= 4) {
+            return mb_substr($base, 0, 1) . str_repeat('*', $len - 2) . mb_substr($base, -1);
+        }
+
+        return mb_substr($base, 0, 2) . str_repeat('*', $len - 3) . mb_substr($base, -1);
     }
 }

@@ -20,6 +20,10 @@ use App\Http\Controllers\Admin\AdminUserController;
 // Public Routes
 Route::get('/', [PageController::class, 'landing'])->name('landing');
 
+// Guest Show Pages (Read-Only)
+Route::get('/khotbah-guest/{khotbah}', [PageController::class, 'showKhotbahGuest'])->name('khotbah.guest-show');
+Route::get('/kesaksian-guest/{kesaksian}', [PageController::class, 'showKesaksianGuest'])->name('kesaksian.guest-show');
+
 Route::get('/dashboard', function () {
     return redirect()->route('jemaat.dashboard');
 })->name('dashboard');

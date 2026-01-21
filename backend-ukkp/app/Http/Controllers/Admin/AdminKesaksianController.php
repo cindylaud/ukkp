@@ -18,26 +18,43 @@ class AdminKesaksianController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Kesaksian::with(['user', 'statusKesaksian', 'kategoriKesaksian']);
+        $search = trim((string) $request->input('search'));
+        $status = trim((string) $request->input('status'));
+        $sort = trim((string) $request->input('sort'));
 
-        // Filter by status
-        if ($request->has('status') && $request->status) {
-            $query->whereHas('statusKesaksian', function($q) use ($request) {
-                $q->where('nama_status', $request->status);
+        $query = Kesaksian::with(['user', 'statusKesaksian', 'kategoriKesaksian', 'panduan'])
+            // Filter by status (via relation)
+            ->when($status !== '', function ($q) use ($status) {
+                $q->whereHas('statusKesaksian', function ($rel) use ($status) {
+                    $rel->where('nama_status', $status);
+                });
+            })
+            // Grouped search: judul OR isi (via panduan fields)
+            ->when($search !== '', function ($q) use ($search) {
+                $q->where(function ($group) use ($search) {
+                    $group->where('judul', 'like', "%{$search}%")
+                          // Isi kesaksian tersimpan di tabel panduan (3 kolom)
+                          ->orWhereHas('panduan', function ($p) use ($search) {
+                              $p->where('kondisi_sebelum', 'like', "%{$search}%")
+                                ->orWhere('perjumpaan', 'like', "%{$search}%")
+                                ->orWhere('kehidupan_sesudah', 'like', "%{$search}%");
+                          })
+                          // Nama & Email pengguna via relasi user
+                          ->orWhereHas('user', function ($u) use ($search) {
+                              $u->where('nama', 'like', "%{$search}%")
+                                ->orWhere('email', 'like', "%{$search}%");
+                          });
+                });
             });
+
+        // Sorting: terbaru (default) atau terlama
+        if ($sort === 'terlama') {
+            $query->orderBy('created_at');
+        } else {
+            $query->orderByDesc('created_at');
         }
 
-        // Search
-        if ($request->has('search') && $request->search) {
-            $search = $request->search;
-            $query->where(function($q) use ($search) {
-                $q->where('judul', 'like', "%{$search}%")
-                  ->orWhere('isi_kesaksian', 'like', "%{$search}%");
-            });
-        }
-
-        // FIXED: Menggunakan orderByDesc untuk data terbaru di atas
-        $kesaksians = $query->orderByDesc('created_at')->paginate(15);
+        $kesaksians = $query->paginate(15)->appends($request->query());
         return view('admin.kesaksian.index', compact('kesaksians'));
     }
 
@@ -118,7 +135,7 @@ class AdminKesaksianController extends Controller
      */
     public function show(Kesaksian $kesaksian)
     {
-        $kesaksian->load(['user','reviews.user','statusKesaksian','kategoriKesaksian']);
+        $kesaksian->load(['user','reviews.user','statusKesaksian','kategoriKesaksian','panduan','kategoris']);
         $totalReports = $kesaksian->reviews()->whereNotNull('laporan')->count();
         return view('admin.kesaksian.show', compact('kesaksian','totalReports'));
     }

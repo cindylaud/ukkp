@@ -17,7 +17,7 @@ class ValidationController extends Controller
     public function show(Khotbah $khotbah)
     {
         $khotbah->load(['ayatReferensis', 'statusKhotbah']);
-        
+
         return response()->json([
             'khotbah' => $khotbah,
             'ayat_referensi' => $khotbah->ayatReferensis
@@ -33,12 +33,12 @@ class ValidationController extends Controller
             'transkrip_final' => 'nullable|string',
             'ringkasan_final' => 'nullable|string',
             'keputusan' => 'required|in:setuju,edit',
-            'catatan' => 'nullable|string',
+            'catatan' => 'required|string', 
             'ayat_referensi' => 'nullable|array',
-            'ayat_referensi.*' => 'exists:ayat_referensis,id_ayat_referensi'
+            'ayat_referensi.*' => 'exists:ayat_referensis,id_ayat_referensi',
         ]);
 
-        // Update transkrip dan ringkasan jika ada edit
+        // Jika gembala memilih "edit", simpan revisi (fallback ke versi awal bila kosong)
         if ($validated['keputusan'] === 'edit') {
             $khotbah->update([
                 'transkrip_final' => $validated['transkrip_final'] ?? $khotbah->transkrip_awal,
@@ -46,27 +46,27 @@ class ValidationController extends Controller
             ]);
         }
 
-        // Simpan ayat referensi jika ada
+        // Sinkronisasi ayat referensi jika ada input
         if (!empty($validated['ayat_referensi'])) {
             $khotbah->ayatReferensis()->sync($validated['ayat_referensi']);
         }
 
-        // Catat riwayat validasi
         RiwayatValidasi::create([
             'id_khotbah' => $khotbah->id_khotbah,
             'id_user' => Auth::id(),
-            'catatan' => $validated['catatan'] ?? ($validated['keputusan'] === 'setuju' ? 'Disetujui' : 'Direvisi'),
+            'catatan' => $validated['catatan'],
         ]);
 
-        // Update status khotbah menggunakan ID constants
-        if ($validated['keputusan'] === 'setuju') {
-            $khotbah->update(['id_status_khotbah' => \App\Models\StatusKhotbah::SIAP_DIPUBLIKASI]);
-        } else {
-            $khotbah->update(['id_status_khotbah' => \App\Models\StatusKhotbah::VALIDASI_GEMBALA]);
-        }
+        // Status setelah validasi gembala
+        $khotbah->update([
+            'id_status_khotbah' => \App\Models\StatusKhotbah::VALIDASI_GEMBALA,
+        ]);
 
-        return redirect()->route('gembala.dashboard')->with('success', 'Validasi berhasil disimpan.');
+        return redirect()
+            ->route('gembala.dashboard')
+            ->with('success', 'Validasi berhasil disimpan.');
     }
+
 
     /**
      * API: Ambil daftar pasal berdasarkan kitab

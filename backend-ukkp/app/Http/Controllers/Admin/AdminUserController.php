@@ -82,7 +82,42 @@ class AdminUserController extends Controller
      */
     public function show(User $user)
     {
-        return view('admin.users.show', compact('user'));
+        // Hitung statistik aktivitas user
+        $stats = [
+            // Khotbah yang sudah selesai dibaca
+            'khotbah_selesai' => $user->doneKhotbahs()->count(),
+            
+            // Khotbah yang disukai
+            'khotbah_disukai' => $user->likeKhotbahs()->count(),
+            
+            // Khotbah yang disimpan/bookmark
+            'khotbah_disimpan' => $user->bookmarkKhotbahs()->count(),
+            
+            // Jumlah kesaksian yang dibuat
+            'kesaksian_dibuat' => $user->kesaksians()->count(),
+            
+            // Jumlah refleksi yang dibuat
+            'refleksi_dibuat' => $user->refleksis()->count(),
+        ];
+        
+        // Khotbah dilihat: estimasi dari union khotbah yang pernah di-like, bookmark, refleksi, atau selesai
+        $khotbahDilihatIds = collect()
+            ->merge($user->likeKhotbahs()->pluck('id_khotbah'))
+            ->merge($user->bookmarkKhotbahs()->pluck('id_khotbah'))
+            ->merge($user->refleksis()->pluck('id_khotbah'))
+            ->merge($user->doneKhotbahs()->pluck('id_khotbah'))
+            ->unique();
+        
+        $stats['khotbah_dilihat'] = $khotbahDilihatIds->count();
+        
+        // Aktivitas terakhir (opsional)
+        $lastActivity = [
+            'last_done_khotbah' => $user->doneKhotbahs()->latest('tanggal_selesai')->first()?->tanggal_selesai,
+            'last_kesaksian' => $user->kesaksians()->latest('id_kesaksian')->first()?->created_at,
+            'last_refleksi' => $user->refleksis()->latest('created_at')->first()?->created_at,
+        ];
+        
+        return view('admin.users.show', compact('user', 'stats', 'lastActivity'));
     }
 
     /**

@@ -157,7 +157,7 @@ Hasil:
 
     private function callGemini(string $prompt): string
     {
-        // Use Gemini API (AI Studio) instead of Vertex
+        // Use Gemini API (AI Studio) 
         $endpoint = "https://generativelanguage.googleapis.com/v1beta/models/{$this->model}:generateContent";
 
         $response = $this->client->post($endpoint, [

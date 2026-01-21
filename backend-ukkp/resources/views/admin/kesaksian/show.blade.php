@@ -13,7 +13,10 @@
       </div>
       <div class="header-text-detail">
         <h1 class="header-title-detail">{{ $kesaksian->judul }}</h1>
-        <p class="header-subtitle-detail">{{ optional($kesaksian->user)->nama ?? 'Anonim' }} • {{ $kesaksian->created_at?->translatedFormat('d F Y') ?? '-' }}</p>
+          <p class="header-subtitle-detail">
+            {{ \App\Helpers\AuthorDisplayHelper::displayAuthorAdmin($kesaksian) }}
+            • {{ $kesaksian->created_at?->translatedFormat('d F Y') ?? '-' }}
+          </p>
       </div>
     </div>
     <div class="header-actions-desktop">
@@ -42,7 +45,14 @@
     <div class="info-grid">
       <div class="info-item">
         <div class="info-label">Penulis</div>
-        <div class="info-value">{{ optional($kesaksian->user)->nama ?? 'Anonim' }}</div>
+          <div class="info-value">
+            {{ \App\Helpers\AuthorDisplayHelper::displayAuthorAdmin($kesaksian) }}
+            @if($kesaksian->anonim === 'yes')
+              <span class="badge bg-secondary ms-2" title="Kesaksian ini dipublikasikan secara anonim">
+                <i class="bi bi-lock-fill"></i> Anonim
+              </span>
+            @endif
+          </div>
       </div>
 
       <div class="info-item">
@@ -196,17 +206,20 @@
         <input type="hidden" name="action" id="action-field" value="">
         <input type="hidden" name="reason" id="reason-field" value="">
         <div class="action-buttons">
-          <button type="button" class="btn-action-show btn-action-keep" data-action="pertahankan"
-            @if($totalReports <= 3) disabled title="Laporan harus lebih dari 3" @endif>
+          <button type="button" class="btn-action-show btn-action-keep" data-action="pertahankan">
             <i class="bi bi-check-circle"></i>
             Pertahankan
           </button>
           
-          <button type="button" class="btn-action-show btn-action-delete" data-action="delete"
-            @if($totalReports <= 3) disabled title="Laporan harus lebih dari 3" @endif>
+          <button type="button" class="btn-action-show btn-action-delete" data-action="delete">
             <i class="bi bi-trash"></i>
             Hapus
           </button>
+        </div>
+        
+        <div class="info-moderasi mt-3">
+          <i class="bi bi-info-circle-fill me-2"></i>
+          <span>Admin dapat melakukan moderasi manual kapan pun, tanpa menunggu jumlah laporan mencapai batas tertentu.</span>
         </div>
       </form>
 
@@ -612,6 +625,27 @@
 .btn-action-restore:hover {
   background: linear-gradient(135deg, #255a53, #2d6b63);
   transform: translateY(-1px);
+  /* Info Moderasi */
+  .info-moderasi {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 12px 16px;
+    background: rgba(59, 130, 246, 0.08);
+    border-left: 3px solid #3B82F6;
+    border-radius: 8px;
+    color: #1E40AF;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  
+  .info-moderasi i {
+    color: #3B82F6;
+    font-size: 14px;
+    margin-top: 2px;
+    flex-shrink: 0;
+  }
+
   box-shadow: 0 4px 12px rgba(45, 107, 99, 0.3);
 }
 
