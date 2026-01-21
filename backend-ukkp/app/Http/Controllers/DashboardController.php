@@ -26,7 +26,15 @@ class DashboardController extends Controller
         // Daftar kesaksian yang dilaporkan untuk ditampilkan
         $reportedKesaksian = Kesaksian::with(['user', 'statusKesaksian'])
             ->where('id_status_kesaksian', 2)
+            ->withCount('reports')
             ->orderByDesc('id_kesaksian')
+            ->limit(10)
+            ->get();
+
+        // Daftar kesaksian terbaru (semua status) untuk moderasi
+        $latestKesaksian = Kesaksian::with(['user', 'statusKesaksian'])
+            ->withCount('reports')
+            ->orderByDesc('created_at')
             ->limit(10)
             ->get();
 
@@ -43,7 +51,7 @@ class DashboardController extends Controller
             ->limit(10)
             ->get();
 
-        return view('admin.dashboard', compact('menungguGembala', 'perluRevisi', 'kesaksianBaru', 'reportedKesaksian', 'pendingKhotbah', 'riwayatValidasi'));
+        return view('admin.dashboard', compact('menungguGembala', 'perluRevisi', 'kesaksianBaru', 'reportedKesaksian', 'latestKesaksian', 'pendingKhotbah', 'riwayatValidasi'));
     }
 
     public function gembala()

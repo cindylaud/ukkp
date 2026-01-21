@@ -77,9 +77,22 @@
 
       <!-- TAG -->
       <div class="khotbah-topik">
-        <span class="topic-pill">
-          {{ $k->kategoris->first()?->nama_kategori ?? 'Umum' }}
-        </span>
+        @if($k->kategoris->count() > 0)
+          @foreach($k->kategoris->take(3) as $kat)
+            <span class="topic-pill">
+              {{ $kat->nama_kategori }}
+            </span>
+          @endforeach
+          @if($k->kategoris->count() > 3)
+            <span class="topic-pill" title="{{implode(', ', $k->kategoris->skip(3)->pluck('nama_kategori')->toArray())}}">
+              +{{ $k->kategoris->count() - 3 }}
+            </span>
+          @endif
+        @else
+          <span class="topic-pill">
+            Umum
+          </span>
+        @endif
       </div>
 
       <!-- JUDUL -->
@@ -91,7 +104,7 @@
 
       <!-- META -->
       <div class="khotbah-meta">
-        <span><i class="bi bi-person"></i> {{ $k->display_nama }}</span>
+        <span><i class="bi bi-person"></i> {{ $k->display_author }}</span>
         <span><i class="bi bi-calendar3"></i> {{ $k->created_at?->format('d M Y') }}</span>
       </div>
 

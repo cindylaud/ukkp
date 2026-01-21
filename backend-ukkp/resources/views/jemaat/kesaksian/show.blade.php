@@ -1,17 +1,17 @@
-@extends('layouts.jemaat')
+@extends(auth()->check() ? 'layouts.jemaat' : 'layouts.guest')
+
 @section('title', $kesaksian->judul)
 
 @section('content')
-<div class="row justify-content-center">
-  <div class="col-lg-8">
-{{-- BACK BUTTON --}}
-<div class="mb-3">
-  <a href="{{ route('kesaksian.index') }}"
-     class="btn btn-light back-btn">
-    <i class="bi bi-arrow-left me-1"></i>
-    Kembali
-  </a>
-</div>
+<div class="@auth row justify-content-center @else kesaksian-guest-wrapper @endauth">
+  <div class="@auth col-lg-8 @else col-12 @endauth">
+    {{-- BACK BUTTON --}}
+    <div class="mb-3">
+      <a href="{{ auth()->check() ? route('kesaksian.index') : route('landing') }}" class="btn btn-light back-btn">
+        <i class="bi bi-arrow-left me-1"></i>
+        Kembali
+      </a>
+    </div>
 
     {{-- ================== CARD UTAMA ================== --}}
     <div class="faith-card mb-4">
@@ -19,9 +19,22 @@
 
         {{-- TAG & TANGGAL --}}
         <div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
-          <span class="badge badge-faith">
-            {{ optional($kesaksian->kategoriKesaksian)->nama_kategori ?? '-' }}
-          </span>
+          @if($kesaksian->kategoris->count() > 0)
+            @foreach($kesaksian->kategoris->take(3) as $kat)
+              <span class="badge badge-faith">
+                {{ $kat->nama_kategori }}
+              </span>
+            @endforeach
+            @if($kesaksian->kategoris->count() > 3)
+              <span class="badge badge-faith" title="{{implode(', ', $kesaksian->kategoris->skip(3)->pluck('nama_kategori')->toArray())}}">
+                +{{ $kesaksian->kategoris->count() - 3 }} lainnya
+              </span>
+            @endif
+          @else
+            <span class="badge badge-faith">
+              Umum
+            </span>
+          @endif
           <span class="badge bg-light text-muted">
             {{ $kesaksian->created_at?->format('d M Y') ?? '-' }}
           </span>
@@ -34,7 +47,7 @@
 
         {{-- PENULIS --}}
         <p class="text-muted small mb-4">
-          Oleh <strong>{{ $kesaksian->display_nama }}</strong>
+          Oleh <strong>{{ \App\Helpers\AuthorDisplayHelper::displayAuthorPublic($kesaksian) }}</strong>
         </p>
 
         {{-- ================== ISI ================== --}}
@@ -66,38 +79,7 @@
         </div>
 
         {{-- ================== ACTION BAR ================== --}}
-        <div class="action-bar mt-5">
-
-          @auth
-          @php
-            $isLiked = auth()->user()->likeKesaksians()->where('id_kesaksian', $kesaksian->id_kesaksian)->exists();
-            $likesCount = $kesaksian->likes_count ?? 0;
-            $reportsCount = $kesaksian->reports_count ?? 0;
-          @endphp
-          
-          <button 
-            class="btn btn-light action-btn" 
-            data-action="like" 
-            data-kesaksian-id="{{ $kesaksian->id_kesaksian }}"
-            data-active="{{ $isLiked ? 'true' : 'false' }}"
-          >
-            <i class="bi bi-heart{{ $isLiked ? '-fill' : '' }}"></i>
-            <span id="likeCount">{{ $likesCount }}</span>
-          </button>
-
-          <button id="btnReport" class="btn btn-light action-btn" data-kesaksian-id="{{ $kesaksian->id_kesaksian }}">
-            <i class="bi bi-flag"></i>
-            <span id="reportCount">{{ $reportsCount }}</span>
-          </button>
-
-          <button id="btnShare" class="btn btn-light action-btn" data-kesaksian-id="{{ $kesaksian->id_kesaksian }}">
-            <i class="bi bi-share"></i>
-            <span class="d-none d-md-inline">Bagikan</span>
-          </button>
-          @endauth
-
-          
-        </div>
+        @include('kesaksian.partials.actionbar', ['kesaksian' => $kesaksian])
 
       </div>
     </div>
@@ -139,10 +121,17 @@
       @else
       <div class="card border-0 mb-4" style="background:linear-gradient(135deg,#FEF3C7 0%,#FDE68A 100%); border-radius:14px;">
         <div class="card-body p-4">
-          <i class="bi bi-info-circle me-2" style="color:var(--ukkp-primary);"></i>
-          <strong>Login untuk memberi komentar</strong>
-          <div class="mt-2">
-            <a href="{{ route('login') }}" class="btn btn-sm btn-primary">Masuk</a>
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <i class="bi bi-info-circle" style="color:#F59E0B; font-size:1.25rem;"></i>
+            <strong style="color:#92400E;">Login untuk memberi komentar</strong>
+          </div>
+          <div class="mt-3">
+            <a href="{{ route('login') }}" class="btn btn-sm btn-primary me-2" style="background:linear-gradient(135deg, #FFD93D 0%, #FFA07A 100%); border:none; color:#2D3436; font-weight:600;">
+              <i class="bi bi-box-arrow-in-right me-1"></i>Masuk
+            </a>
+            <a href="{{ route('register') }}" class="btn btn-sm btn-outline-secondary" style="border-color:#D97706; color:#92400E;">
+              <i class="bi bi-person-plus me-1"></i>Daftar
+            </a>
           </div>
         </div>
       </div>
@@ -173,21 +162,6 @@
       </div>
     </div>
 
-    {{-- ================== GUEST ALERT ================== --}}
-    @guest
-    <div class="card border-0 mt-3 guest-card">
-      <div class="card-body">
-        <i class="bi bi-info-circle me-2"></i>
-        <strong>Login untuk interaksi</strong> — Suka, bagikan, dan laporkan kesaksian.
-        <div class="mt-2">
-          <a href="{{ route('login') }}" class="btn btn-sm btn-primary">
-            Masuk Sekarang
-          </a>
-        </div>
-      </div>
-    </div>
-    @endguest
-
   </div>
 </div>
 
@@ -195,6 +169,12 @@
 
 @push('styles')
 <style>
+/* ===== GUEST WRAPPER ===== */
+.kesaksian-guest-wrapper {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
 /* ===== CARD UTAMA ===== */
 .faith-card{
   background:#fff;
@@ -203,23 +183,22 @@
   position:relative;
   overflow:hidden;
 }
-.faith-card::before{
-  content:'';
-  position:absolute;
-  top:0;left:0;right:0;
-  height:5px;
-  background:linear-gradient(
-    to right,
-    var(--ukkp-primary),
-    var(--ukkp-accent)
-  );
+
+.faith-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 5px;
+  background: linear-gradient(to right, var(--log-primary, #FFD93D), var(--log-accent, #4ECDC4));
 }
 
 /* ===== CONTENT ===== */
-.content-text{
-  line-height:1.9;
-  color:var(--ukkp-dark);
-  text-align:justify;
+.content-text {
+  line-height: 1.9;
+  color: var(--log-dark, #2D3436);
+  text-align: justify;
 }
 
 /* ===== SECTION ===== */
@@ -233,144 +212,62 @@
 }
 
 /* ===== BADGE ===== */
-.badge-faith{
-  background:color-mix(in srgb, var(--ukkp-primary) 20%, white);
-  color:#8F6B00;
-  font-weight:600;
-  border-radius:8px;
+.badge-faith {
+  background: color-mix(in srgb, var(--log-primary, #FFD93D) 20%, white);
+  color: #8F6B00;
+  font-weight: 600;
+  border-radius: 8px;
 }
 
-.back-btn{
+/* ===== BACK BUTTON ===== */
+.back-btn {
   display: inline-flex;
   align-items: center;
   gap: .35rem;
-
-  font-size: .85rem;          /* 🔑 dikecilin */
+  font-size: .85rem;
   font-weight: 600;
-
-  padding: .35rem .65rem;     /* 🔑 lebih tipis */
+  padding: .35rem .65rem;
   border-radius: 8px;
-
-  background: color-mix(in srgb, var(--ukkp-primary) 22%, white);
-  color: var(--ukkp-dark);
-  border: 1px solid var(--ukkp-primary);
-
+  background: color-mix(in srgb, var(--log-primary, #FFD93D) 22%, white);
+  color: var(--log-dark, #2D3436);
+  border: 1px solid var(--log-primary, #FFD93D);
   line-height: 1;
+  transition: all 0.2s;
 }
 
-.back-btn i{
-  font-size: .85rem;          /* icon ikut kecil */
+.back-btn i {
+  font-size: .85rem;
 }
 
-.back-btn:hover{
-  background: var(--ukkp-primary);
+.back-btn:hover {
+  background: var(--log-primary, #FFD93D);
   transform: translateX(-2px);
+  color: var(--log-dark, #2D3436);
 }
 
-/* ===== ACTION BAR ===== */
-.action-bar{
-  display:flex;
-  gap:.75rem;
-  flex-wrap:wrap;
-}
-.action-btn{
-  display:inline-flex;
-  align-items:center;
-  gap:.5rem;
-  padding:.6rem 1rem;
-  border-radius:10px;
-  font-weight:600;
-  font-size:.9rem;
-  border:1px solid #E5E7EB;
-  background:#fff;
-  color:#6B7280;
-  transition:all .2s ease;
-}
-.action-btn:hover{
-  background:#F9FAFB;
-  transform:translateY(-2px);
-  box-shadow:0 4px 12px rgba(0,0,0,.08);
-}
-.action-btn i{
-  font-size:1.1rem;
-}
-.action-btn span{
-  font-size:.85rem;
-  font-weight:600;
-  color:#374151;
-}
+/* ===== RESPONSIVE ===== */
+@media (max-width: 768px) {
+  .kesaksian-guest-wrapper {
+    padding: 0 0.75rem;
+  }
 
-/* Active state untuk Like button */
-.action-btn[data-action="like"][data-active="true"] {
-  background: linear-gradient(135deg, #FEF2F2 0%, #FEE2E2 100%);
-  border-color: #F87171;
-  color: #DC2626;
+  .faith-card .card-body {
+    padding: 1.5rem !important;
+  }
+
+  .content-text {
+    font-size: 0.95rem;
+  }
 }
-.action-btn[data-action="like"][data-active="true"] i {
-  color: #DC2626;
-}
-.action-btn[data-action="like"]:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(248, 113, 113, 0.2);
-}
-
-/* Guest card */
-.guest-card{
-  background:linear-gradient(135deg,#FEF3C7 0%,#FDE68A 100%);
-  border-left:4px solid var(--ukkp-primary);
-}
-.guest-card .card-body{
-  display:flex;
-  align-items:center;
-  gap:.5rem;
-}
-
-
-<div class="action-bar mt-5">
-
-  {{-- LIKE --}}
-  @auth
-    <button id="btnLike" class="btn btn-light action-btn">
-      <i class="bi bi-heart{{ auth()->user()->likes->where('id_kesaksian',$kesaksian->id_kesaksian)->count() ? '-fill text-danger' : '' }}"></i>
-      <span id="likeCount">{{ $kesaksian->likes->count() }}</span>
-    </button>
-  @else
-    <button class="btn btn-light action-btn" disabled>
-      <i class="bi bi-heart"></i>
-      <span>{{ $kesaksian->likes->count() }}</span>
-    </button>
-  @endauth
-
-  {{-- REPORT --}}
-  @auth
-    <button id="btnReport" class="btn btn-light action-btn">
-      <i class="bi bi-flag"></i>
-      <span class="d-none d-md-inline">Laporkan</span>
-    </button>
-  @else
-    <button class="btn btn-light action-btn" disabled>
-      <i class="bi bi-flag"></i>
-      <span class="d-none d-md-inline">Laporkan</span>
-    </button>
-  @endauth
-
-  {{-- SHARE (SEMUA BOLEH) --}}
-  <button id="btnShare" class="btn btn-light action-btn">
-    <i class="bi bi-share"></i>
-    <span class="d-none d-md-inline">Bagikan</span>
-  </button>
-</div>
-
 </style>
 @endpush
 
+@auth
 @push('scripts')
 <!-- ================= KESAKSIAN INTERACTION SYSTEM ================= -->
 <script>
   document.addEventListener('DOMContentLoaded', function() {
-    const kesaksianId = document.querySelector('[data-kesaksian-id]')?.getAttribute('data-kesaksian-id');
-    
-    if (!kesaksianId) return;
+    const kesaksianId = "{{ $kesaksian->id_kesaksian }}";
 
     // ========== MODERN TOAST NOTIFICATION SYSTEM (SAMA DENGAN KHOTBAH) ==========
     function showActionToast(message, type = 'success', action = null) {
@@ -412,7 +309,7 @@
       toast.className = 'action-toast';
       toast.style.cssText = `
         position: fixed;
-        top: 24px;
+        top: 90px;
         right: 24px;
         min-width: 320px;
         max-width: 420px;
@@ -534,7 +431,7 @@
             this.setAttribute('data-active', isLiked.toString());
             
             const icon = this.querySelector('i');
-            icon.className = isLiked ? 'bi bi-heart-fill' : 'bi bi-heart';
+            icon.className = isLiked ? 'bi bi-heart-fill text-danger' : 'bi bi-heart';
 
             // Update likes count
             const countSpan = document.getElementById('likeCount');
@@ -617,40 +514,6 @@
           cancelButtonText: 'Batal',
           confirmButtonColor: '#F59E0B',
           cancelButtonColor: '#9CA3AF',
-          background: '#FFFFFF',
-          width: '480px',
-          padding: '24px 20px 20px',
-          customClass: {
-            popup: 'report-modal-popup',
-            title: 'report-modal-title',
-            confirmButton: 'report-confirm-btn',
-            cancelButton: 'report-cancel-btn'
-          },
-          didOpen: () => {
-            // Add custom styles
-            const style = document.createElement('style');
-            style.textContent = `
-              .report-modal-popup {
-                border-radius: 16px !important;
-                box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15) !important;
-              }
-              .report-modal-title {
-                font-size: 20px !important;
-                font-weight: 700 !important;
-                color: #1F2937 !important;
-                padding: 0 0 16px 0 !important;
-                margin: 0 !important;
-                border-bottom: 2px solid #F3F4F6 !important;
-              }
-              .report-confirm-btn, .report-cancel-btn {
-                border-radius: 8px !important;
-                padding: 10px 24px !important;
-                font-weight: 600 !important;
-                font-size: 14px !important;
-              }
-            `;
-            document.head.appendChild(style);
-          },
           preConfirm: () => {
             const reason = document.getElementById('reportReason').value.trim();
             if (!reason) {
@@ -723,7 +586,6 @@
               title: '🔗 Bagikan Kesaksian',
               html: `
                 <div style="padding: 4px 8px;">
-                  <!-- Link Section -->
                   <div style="margin-bottom: 24px;">
                     <label style="display: block; font-size: 12px; color: #6B7280; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; font-weight: 600;">
                       Link Kesaksian
@@ -743,10 +605,7 @@
                           color: #374151;
                           background: #F9FAFB;
                           font-family: 'Segoe UI', system-ui, sans-serif;
-                          transition: all 0.2s ease;
                         "
-                        onfocus="this.style.borderColor='#FFD93D'; this.style.background='#FFFBF0';"
-                        onblur="this.style.borderColor='#E5E7EB'; this.style.background='#F9FAFB';"
                       >
                       <button 
                         id="copyBtn" 
@@ -764,91 +623,18 @@
                           display: flex;
                           align-items: center;
                           gap: 6px;
-                          white-space: nowrap;
                         "
-                        onmouseover="this.style.transform='translateY(-1px)'; this.style.boxShadow='0 4px 12px rgba(255, 217, 61, 0.35)';"
-                        onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 6px rgba(255, 217, 61, 0.25)';"
                       >
-                        <i class="bi bi-clipboard" style="font-size: 14px;"></i>
+                        <i class="bi bi-clipboard"></i>
                         <span>Salin</span>
                       </button>
                     </div>
-                  </div>
-                  
-                  <!-- Info Footer -->
-                  <div style="
-                    padding: 12px; 
-                    background: linear-gradient(135deg, #EFF6FF 0%, #F0F9FF 100%); 
-                    border-radius: 8px; 
-                    border-left: 3px solid #60A5FA;
-                    margin-top: 20px;
-                  ">
-                    <p style="
-                      margin: 0; 
-                      font-size: 12px; 
-                      color: #1E40AF; 
-                      display: flex; 
-                      align-items: center; 
-                      gap: 8px;
-                      line-height: 1.5;
-                    ">
-                      <i class="bi bi-info-circle" style="font-size: 14px; flex-shrink: 0;"></i>
-                      <span>Tautan dapat dibuka oleh siapa pun untuk membaca kesaksian ini</span>
-                    </p>
                   </div>
                 </div>
               `,
               showConfirmButton: false,
               showCloseButton: true,
-              background: '#FFFFFF',
-              width: '480px',
-              padding: '24px 20px 20px',
-              customClass: {
-                popup: 'share-modal-popup',
-                title: 'share-modal-title',
-                closeButton: 'share-modal-close',
-                htmlContainer: 'share-modal-content'
-              },
               didOpen: () => {
-                // Add custom styles
-                const style = document.createElement('style');
-                style.textContent = `
-                  .share-modal-popup {
-                    border-radius: 16px !important;
-                    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15) !important;
-                  }
-                  .share-modal-title {
-                    font-size: 20px !important;
-                    font-weight: 700 !important;
-                    color: #1F2937 !important;
-                    padding: 0 0 16px 0 !important;
-                    margin: 0 !important;
-                    border-bottom: 2px solid #F3F4F6 !important;
-                  }
-                  .share-modal-close {
-                    width: 32px !important;
-                    height: 32px !important;
-                    border-radius: 8px !important;
-                    background: #F3F4F6 !important;
-                    color: #6B7280 !important;
-                    font-size: 22px !important;
-                    transition: all 0.2s ease !important;
-                    top: 16px !important;
-                    right: 16px !important;
-                  }
-                  .share-modal-close:hover {
-                    background: #E5E7EB !important;
-                    color: #374151 !important;
-                    transform: rotate(90deg) !important;
-                  }
-                  .share-modal-content {
-                    margin: 0 !important;
-                    padding: 16px 0 0 0 !important;
-                  }
-                `;
-                document.head.appendChild(style);
-
-                // Handle copy button
                 const copyBtn = document.getElementById('copyBtn');
                 const urlInput = document.getElementById('shareUrl');
                 
@@ -920,7 +706,7 @@
           const data = await response.json();
 
           if (data.success) {
-            showActionToast(data.message, 'success', 'comment');
+            showActionToast(data.message, 'success');
             inputKomentar.value = '';
             charCount.textContent = '0';
 
@@ -958,3 +744,4 @@
   });
 </script>
 @endpush
+@endauth

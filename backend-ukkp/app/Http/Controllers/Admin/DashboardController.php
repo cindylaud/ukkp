@@ -20,7 +20,9 @@ class DashboardController extends Controller
             ->take(5)
             ->get();
 
-        $recentKesaksian = Kesaksian::with(['user', 'doneKhotbah.khotbah'])
+        // Eager load user untuk menampilkan identitas asli penulis di admin
+        $latestKesaksian = Kesaksian::with(['user', 'doneKhotbah.khotbah', 'statusKesaksian'])
+            ->withCount('reports')
             ->orderBy('created_at', 'desc')
             ->take(5)
             ->get();
@@ -30,7 +32,7 @@ class DashboardController extends Controller
             'totalKesaksian',
             'totalJemaat',
             'recentKhotbah',
-            'recentKesaksian'
+            'latestKesaksian'
         ));
     }
 }

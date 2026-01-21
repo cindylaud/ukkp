@@ -184,6 +184,9 @@
 
   </div>
 
+  <!-- ================= GLOBAL NOTIFICATIONS ================= -->
+  @include('components.notifications')
+
   <script>
     document.getElementById('toggleAdminSidebar')
       ?.addEventListener('click', () => {

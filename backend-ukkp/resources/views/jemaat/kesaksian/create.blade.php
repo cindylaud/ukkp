@@ -2,23 +2,26 @@
 @section('title','Tulis Kesaksian')
 @section('content')
 <div class="row justify-content-center">
-  <div class="col-lg-9">
+  <div class="col-lg-10 col-xl-9">
+    <!-- Main Card -->
     <div class="jemaat-card">
       <div class="jemaat-header">
         <div class="d-flex align-items-center gap-3">
           <div class="jemaat-icon">
-            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" class="bi bi-pencil-square" viewBox="0 0 16 16">
-              <path d="M15.502 1.94a.5.5 0 0 1 0 .706L14.459 3.69l-2-2L13.502.646a.5.5 0 0 1 .707 0l1.293 1.293zm-1.75 2.456-2-2L4.939 9.21a.5.5 0 0 0-.121.196l-.805 2.414a.25.25 0 0 0 .316.316l2.414-.805a.5.5 0 0 0 .196-.12l6.813-6.814z"/>
-              <path fill-rule="evenodd" d="M1 13.5A1.5 1.5 0 0 0 2.5 15h11a1.5 1.5 0 0 0 1.5-1.5v-6a.5.5 0 0 0-1 0v6a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5v-11a.5.5 0 0 1 .5-.5H9a.5.5 0 0 0 0-1H2.5A1.5 1.5 0 0 0 1 2.5z"/>
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="bi bi-pencil-square" viewBox="0 0 16 16">
+              <path d="M15.502 1.94a.5.5 0 0 1 0 .706l-1.043 1.043-2.121-2.121 1.043-1.043a.5.5 0 0 1 .706 0l1.415 1.415z"/>
+              <path d="M13.5 3.5L6 11l-3 1 1-3 7.5-7.5 2 2z"/>
+              <path fill-rule="evenodd" d="M1 13.5V2a2 2 0 0 1 2-2h7.5a.5.5 0 0 1 0 1H3a1 1 0 0 0-1 1v11.5a.5.5 0 0 1-1 0z"/>
             </svg>
           </div>
-          <h5 class="mb-0 fw-bold jemaat-title">Tulis Kesaksian</h5>
+          <div>
+            <h6 class="mb-0 fw-bold jemaat-title">Tulis Kesaksian</h6>
+            <div class="text-muted small">Bagikan perjalanan imanmu dengan sesama jemaat</div>
+          </div>
         </div>
         <a href="{{ route('kesaksian.index') }}" class="btn-back">
-          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="bi bi-arrow-left" viewBox="0 0 16 16">
-            <path fill-rule="evenodd" d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8"/>
-          </svg>
-          Kembali
+          <i class="bi bi-arrow-left"></i>
+          <span class="btn-back-text">Kembali</span>
         </a>
       </div>
       <div class="jemaat-body">
@@ -96,37 +99,42 @@
                 <label class="mode-card">
                   <input type="radio" name="mode" id="mode_bebas" value="bebas" checked>
                   <div class="mode-card-inner">
-                    <div class="mode-card-header">
+                    <div class="mode-card-badge">Dipilih</div>
+                    <div class="mode-card-content">
                       <div class="mode-icon">📝</div>
-                      <div class="mode-badge">Dipilih</div>
+                      <div class="mode-text">
+                        <div class="mode-title">Bebas</div>
+                        <div class="mode-desc">Tulis dengan gayamu sendiri</div>
+                      </div>
                     </div>
-                    <div class="mode-title">Bebas</div>
-                    <div class="mode-desc">Tulis dengan gayamu sendiri</div>
                   </div>
                 </label>
                 <label class="mode-card">
                   <input type="radio" name="mode" id="mode_panduan" value="panduan">
                   <div class="mode-card-inner">
-                    <div class="mode-card-header">
+                    <div class="mode-card-badge">Dipilih</div>
+                    <div class="mode-card-content">
                       <div class="mode-icon">📋</div>
-                      <div class="mode-badge">Dipilih</div>
+                      <div class="mode-text">
+                        <div class="mode-title">Panduan</div>
+                        <div class="mode-desc">Ikuti struktur terorganisir</div>
+                      </div>
                     </div>
-                    <div class="mode-title">Panduan</div>
-                    <div class="mode-desc">Ikuti struktur terorganisir</div>
                   </div>
                 </label>
               </div>
             </div>
+
+            <!-- Hidden input to preserve mode value -->
+            <input type="hidden" name="tipe_penulisan" id="tipe_penulisan" value="bebas">
 
             <!-- Bebas -->
             <div id="sectionBebas" class="mode-section">
               <div class="textarea-wrapper">
                 <div class="d-flex justify-content-between align-items-center mb-2">
                   <label class="jemaat-label mb-0">💭 Isi Kesaksian</label>
-                  <small class="textarea-counter"><span data-count-for="isi_kesaksian">0</span>/2500</small>
                 </div>
                 <textarea name="isi_kesaksian" rows="10" class="jemaat-textarea" placeholder="Tuliskan kesaksianmu di sini..." maxlength="2500"></textarea>
-                <small class="textarea-hint">Maksimal 2500 karakter</small>
               </div>
             </div>
 
@@ -137,7 +145,6 @@
                   <div class="panduan-icon">📍</div>
                   <div>
                     <div class="panduan-title">Kondisi Sebelum</div>
-                    <small class="textarea-counter"><span data-count-for="kondisi_sebelum">0</span>/2500</small>
                   </div>
                 </div>
                 <textarea name="kondisi_sebelum" rows="6" class="jemaat-textarea" placeholder="Ceritakan keadaan hidupmu sebelum bertemu Tuhan..." maxlength="2500"></textarea>
@@ -148,7 +155,6 @@
                   <div class="panduan-icon">✝️</div>
                   <div>
                     <div class="panduan-title">Perjumpaan</div>
-                    <small class="textarea-counter"><span data-count-for="perjumpaan">0</span>/2500</small>
                   </div>
                 </div>
                 <textarea name="perjumpaan" rows="6" class="jemaat-textarea" placeholder="Bagaimana perjumpaanmu dengan Tuhan?..." maxlength="2500"></textarea>
@@ -159,18 +165,12 @@
                   <div class="panduan-icon">🌟</div>
                   <div>
                     <div class="panduan-title">Kehidupan Sesudah</div>
-                    <small class="textarea-counter"><span data-count-for="kehidupan_sesudah">0</span>/2500</small>
                   </div>
                 </div>
                 <textarea name="kehidupan_sesudah" rows="6" class="jemaat-textarea" placeholder="Apa yang berubah dalam hidupmu sesudahnya?..." maxlength="2500"></textarea>
               </div>
 
-              <div class="info-card">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-lightbulb-fill" viewBox="0 0 16 16">
-                  <path d="M2 6a6 6 0 1 1 10.174 4.31c-.203.196-.359.4-.453.619l-.762 1.769A.5.5 0 0 1 10.5 13h-5a.5.5 0 0 1-.46-.302l-.761-1.77a2 2 0 0 0-.453-.618A5.98 5.98 0 0 1 2 6m3 8.5a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1l-.224.447a1 1 0 0 1-.894.553H6.618a1 1 0 0 1-.894-.553L5.5 15a.5.5 0 0 1-.5-.5"/>
-                </svg>
-                Tips: Maksimal 2500 karakter per bagian agar mudah dibaca
-              </div>
+              
             </div>
           </div>
 
@@ -197,7 +197,23 @@
                     Penulis: <span class="fw-semibold" id="previewPenulis"></span>
                   </div>
                 </div>
-                <div class="preview-body" id="previewIsi"></div>
+                <!-- Bebas Mode Preview -->
+                <div class="preview-body preview-bebas" id="previewBebasIsi" style="display:none;"></div>
+                <!-- Panduan Mode Preview -->
+                <div class="preview-panduan" id="previewPanduanContainer" style="display:none;">
+                  <div class="preview-section">
+                    <h6 class="preview-section-title">Kondisi Sebelum</h6>
+                    <div class="preview-section-content" id="previewKondisiSebelum"></div>
+                  </div>
+                  <div class="preview-section">
+                    <h6 class="preview-section-title">Perjumpaan</h6>
+                    <div class="preview-section-content" id="previewPerjumpaan"></div>
+                  </div>
+                  <div class="preview-section">
+                    <h6 class="preview-section-title">Kehidupan Setelah Perjumpaan</h6>
+                    <div class="preview-section-content" id="previewKehidupanSesudah"></div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -551,10 +567,14 @@
   }
 
   .mode-card-inner {
-    padding: 1.5rem;
+    position: relative;
+    padding: 1rem 1.25rem;
+    min-height: 90px;
     border-radius: var(--jemaat-radius);
     border: 2px solid var(--jemaat-border);
     background: var(--jemaat-surface);
+    display: flex;
+    align-items: center;
     transition: all 0.2s ease;
   }
 
@@ -571,44 +591,60 @@
     box-shadow: 0 4px 12px rgba(78, 205, 196, 0.2);
   }
 
-  .mode-card-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 0.75rem;
-  }
-
-  .mode-icon {
-    font-size: 1.5rem;
-  }
-
-  .mode-badge {
+  /* Badge positioned absolutely at top-right */
+  .mode-card-badge {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
     padding: 0.25rem 0.625rem;
     border-radius: 999px;
     background: var(--jemaat-accent);
     color: white;
-    font-size: 0.7rem;
+    font-size: 0.65rem;
     font-weight: 600;
     opacity: 0;
     transform: scale(0.8);
     transition: all 0.2s ease;
   }
 
-  .mode-card input:checked ~ .mode-card-inner .mode-badge {
+  .mode-card input:checked ~ .mode-card-inner .mode-card-badge {
     opacity: 1;
     transform: scale(1);
   }
 
+  /* Content: flex row with icon and text */
+  .mode-card-content {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    width: 100%;
+  }
+
+  .mode-icon {
+    font-size: 1.5rem;
+    flex-shrink: 0;
+  }
+
+  /* Text: stacked title and description */
+  .mode-text {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
   .mode-title {
     font-weight: 700;
-    font-size: 1.05rem;
+    font-size: 0.95rem;
     color: var(--jemaat-text);
     margin-bottom: 0.25rem;
+    line-height: 1.3;
   }
 
   .mode-desc {
-    font-size: 0.85rem;
+    font-size: 0.8rem;
     color: var(--jemaat-text-muted);
+    line-height: 1.4;
   }
 
   /* ========== TEXTAREA WRAPPER ========== */
@@ -711,6 +747,45 @@
     color: var(--jemaat-text);
   }
 
+  .preview-bebas {
+    white-space: pre-line;
+    line-height: 1.8;
+    font-size: 1rem;
+    color: var(--jemaat-text);
+  }
+
+  .preview-panduan {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
+
+  .preview-section {
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  }
+
+  .preview-section:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  .preview-section-title {
+    font-weight: 700;
+    font-size: 1rem;
+    color: var(--jemaat-primary);
+    margin-bottom: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .preview-section-content {
+    white-space: pre-line;
+    line-height: 1.7;
+    font-size: 0.95rem;
+    color: var(--jemaat-text);
+  }
+
   /* ========== WIZARD NAVIGATION ========== */
   .wizard-nav {
     display: flex;
@@ -752,28 +827,19 @@
   }
 
   .btn-nav-next {
-    background: linear-gradient(135deg, var(--jemaat-primary) 0%, #FFE9A8 100%);
+    background: var(--jemaat-primary);
     color: var(--jemaat-text);
     box-shadow: 0 2px 8px rgba(244, 196, 48, 0.3);
   }
 
   .btn-nav-next:hover {
-    transform: translateY(-2px);
+    transform: translateY(-1px);
     box-shadow: 0 4px 12px rgba(244, 196, 48, 0.4);
   }
 
   .btn-nav-next:disabled {
     opacity: 0.6;
     cursor: not-allowed;
-  }
-
-  .btn-nav-next.btn-nav-submit {
-    background: linear-gradient(135deg, #F093FB 0%, #F5576C 100%);
-    box-shadow: 0 2px 8px rgba(245, 87, 108, 0.3);
-  }
-
-  .btn-nav-next.btn-nav-submit:hover {
-    box-shadow: 0 4px 12px rgba(245, 87, 108, 0.4);
   }
 
   /* ========== ALERT STYLES ========== */
@@ -929,9 +995,9 @@
     const btnNextArrow = btnNext.querySelector('.bi-arrow-right');
     
     if(step === totalSteps){
-      btnNextText.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-send-fill me-1" viewBox="0 0 16 16"><path d="M15.964.686a.5.5 0 0 0-.65-.65L.767 5.855H.766l-.452.18a.5.5 0 0 0-.082.887l.41.26.001.002 4.995 3.178 3.178 4.995.002.002.26.41a.5.5 0 0 0 .886-.083zm-1.833 1.89L6.637 10.07l-.215-.338a.5.5 0 0 0-.154-.154l-.338-.215 7.494-7.494 1.178-.471z"/></svg> Posting Sekarang';
+      btnNextText.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-send-fill me-1" viewBox="0 0 16 16"><path d="M15.964.686a.5.5 0 0 0-.65-.65L.767 5.855H.766l-.452.18a.5.5 0 0 0-.082.887l.41.26.001.002 4.995 3.178 3.178 4.995.002.002.26.41a.5.5 0 0 0 .886-.083zm-1.833 1.89L6.637 10.07l-.215-.338a.5.5 0 0 0-.154-.154l-.338-.215 7.494-7.494 1.178-.471z"/></svg> Posting';
       btnNextArrow.classList.add('d-none');
-      btnNext.classList.add('btn-nav-submit');
+      btnNext.classList.remove('btn-nav-submit');
     } else {
       btnNextText.textContent = 'Lanjut';
       btnNextArrow.classList.remove('d-none');
@@ -954,12 +1020,14 @@
       [...sectionPanduan.querySelectorAll('textarea')].forEach(t => t.required = true);
       const bebasTa = sectionBebas.querySelector('textarea');
       if(bebasTa) bebasTa.required = false;
+      document.getElementById('tipe_penulisan').value = 'panduan';
     } else {
       sectionPanduan.classList.add('d-none');
       sectionBebas.classList.remove('d-none');
       [...sectionPanduan.querySelectorAll('textarea')].forEach(t => t.required = false);
       const bebasTa = sectionBebas.querySelector('textarea');
       if(bebasTa) bebasTa.required = true;
+      document.getElementById('tipe_penulisan').value = 'bebas';
     }
   }
 
@@ -1017,8 +1085,8 @@
 
   function renderPreview(){
     const fd = new FormData(form);
-    const mode = fd.get('mode');
-    const judul = fd.get('judul');
+    const mode = fd.get('mode') || fd.get('tipe_penulisan');
+    const judul = fd.get('judul') || '(Judul tidak diisi)';
     const isAnonim = form.querySelector('#is_anonim').checked;
     const username = '{{ auth()->user()->username ?? auth()->user()->nama ?? "user" }}';
     let maskedName = username;
@@ -1034,17 +1102,39 @@
       }
     }
     
-    // Update preview with separate elements
+    // Update preview header
     document.getElementById('previewJudul').textContent = judul;
     document.getElementById('previewPenulis').textContent = maskedName;
     
-    let isiText = '';
-    if(mode==='panduan'){
-      isiText = `${fd.get('kondisi_sebelum')}\n\n${fd.get('perjumpaan')}\n\n${fd.get('kehidupan_sesudah')}`;
+    // Get preview containers
+    const previewBebasEl = document.getElementById('previewBebasIsi');
+    const previewPanduanEl = document.getElementById('previewPanduanContainer');
+    
+    // Check mode explicitly - supports both 'mode' and 'tipe_penulisan' field names
+    const tipePenulisan = mode;
+    
+    if(tipePenulisan === 'panduan'){
+      // Hide bebas, show panduan
+      previewBebasEl.style.display = 'none';
+      previewPanduanEl.style.display = 'block';
+      
+      // Populate panduan sections with fallback for empty content
+      const kondisiSebelum = fd.get('kondisi_sebelum') || '(Belum diisi)';
+      const perjumpaan = fd.get('perjumpaan') || '(Belum diisi)';
+      const kehidupanSesudah = fd.get('kehidupan_sesudah') || '(Belum diisi)';
+      
+      document.getElementById('previewKondisiSebelum').textContent = kondisiSebelum;
+      document.getElementById('previewPerjumpaan').textContent = perjumpaan;
+      document.getElementById('previewKehidupanSesudah').textContent = kehidupanSesudah;
     } else {
-      isiText = fd.get('isi_kesaksian');
+      // Show bebas, hide panduan
+      previewBebasEl.style.display = 'block';
+      previewPanduanEl.style.display = 'none';
+      
+      // Populate bebas content with fallback
+      const isiKesaksian = fd.get('isi_kesaksian') || '(Belum diisi)';
+      previewBebasEl.textContent = isiKesaksian;
     }
-    document.getElementById('previewIsi').textContent = isiText;
   }
 
   btnPrev.addEventListener('click', ()=> setStep(step-1));
@@ -1096,8 +1186,9 @@
       payload.tipe = 'bebas';
     }
     payload.is_anonim = document.getElementById('is_anonim').checked ? 1 : 0;
+    // clear any previous inline alerts (deprecated)
     const alertBox = document.getElementById('alert');
-    alertBox.innerHTML='';
+    if(alertBox){ alertBox.innerHTML=''; }
     
     // Disable button
     btnNext.disabled = true;
@@ -1106,19 +1197,22 @@
     
     const json = await post("{{ route('kesaksian.store') }}", payload);
     if(json.status!=='success'){
-      alertBox.innerHTML = `<div class='alert alert-danger'>${json.message || 'Gagal menyimpan'}${json.errors?'<br>'+Object.values(json.errors).flat().join('<br>'):''}</div>`;
+      const msg = (json.message || 'Gagal memproses. Coba lagi.') + (json.errors? ('\n' + Object.values(json.errors).flat().join('\n')) : '');
+      if(window.showToast){ window.showToast('error', msg); }
       btnNext.disabled = false;
       document.getElementById('btnNextText').innerHTML = originalBtnContent;
-      window.scrollTo({top: 0, behavior: 'smooth'});
       return;
     }
-    alertBox.innerHTML = `<div class='alert alert-success'>Kesaksian berhasil diposting!</div>`;
+    if(window.showToast){ window.showToast('success', json.message || 'Berhasil diposting.'); }
     form.reset();
-    
-    // Redirect after 2 seconds
-    setTimeout(() => {
+    // Pop-up khusus setelah posting
+    if(window.showModal){
+      await window.showModal({ title: 'Berhasil', message: 'Kesaksian berhasil diposting.', type: 'success', confirmText: 'Lihat Kesaksian' });
       window.location.href = "{{ route('kesaksian.index') }}";
-    }, 2000);
+    } else {
+      // Fallback redirect
+      window.location.href = "{{ route('kesaksian.index') }}";
+    }
   });
 </script>
 @endpush

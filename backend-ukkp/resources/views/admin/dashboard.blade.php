@@ -30,9 +30,9 @@
   <div class="col-md-4 col-12">
     <div class="card soft-card h-100 metric-card metric-revisi">
       <div class="card-body text-center">
-        <p class="status-label">Perlu Revisi</p>
+        <p class="status-label">Validasi Gembala</p>
         <div class="metric-value">{{ $perluRevisi ?? 0 }}</div>
-        <p class="metric-desc">Khotbah perlu diperbaiki</p>
+        <p class="metric-desc">Khotbah sudah di validasi</p>
       </div>
     </div>
   </div>
@@ -42,7 +42,7 @@
       <div class="card-body text-center">
         <p class="status-label">Kesaksian Dilaporkan</p>
         <div class="metric-value">{{ $kesaksianBaru ?? 0 }}</div>
-        <p class="metric-desc">Perlu moderasi (Takedown)</p>
+        <p class="metric-desc">Perlu moderasi</p>
       </div>
     </div>
   </div>
@@ -178,6 +178,144 @@
   </div>
 </div>
 
+<!-- Kesaksian Terbaru (Semua Status) -->
+<div class="card soft-card mb-4">
+  <div class="card-header soft-header d-flex justify-content-between align-items-center">
+    <h5 class="mb-0">Kesaksian Terbaru</h5>
+  </div>
+
+  <div class="card-body p-0">
+    @if(isset($latestKesaksian) && $latestKesaksian->count() > 0)
+      <!-- Desktop Table -->
+      <div class="table-responsive d-none d-lg-block">
+        <table class="table table-sm align-middle mb-0 table-modern">
+          <thead class="table-light">
+            <tr>
+              <th>Judul Kesaksian</th>
+              <th class="text-center">Penulis</th>
+              <th class="text-center">Tanggal Dibuat</th>
+              <th class="text-center">Status</th>
+              <th class="text-center">Laporan</th>
+              <th class="text-center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            @foreach($latestKesaksian as $kesaksian)
+              <tr>
+                <td class="kesaksian-title-cell">
+                  <a href="{{ route('admin.kesaksian.show', $kesaksian->id_kesaksian) }}"
+                     class="kesaksian-title-link">
+                    {{ Str::limit($kesaksian->judul, 60) }}
+                  </a>
+                </td>
+
+                <td class="text-center">
+                  <div class="author-cell-admin">
+                    @if($kesaksian->user)
+                      <div class="author-name-admin">{{ $kesaksian->user->nama }}</div>
+                      <div class="author-email-admin">{{ $kesaksian->user->email }}</div>
+                      @if($kesaksian->anonim === 'yes')
+                        <span class="badge-anonim-admin">Anonim</span>
+                      @endif
+                    @else
+                      <small class="text-muted">Pengguna tidak ditemukan</small>
+                    @endif
+                  </div>
+                </td>
+
+                <td class="text-center">
+                  <small class="text-muted">{{ $kesaksian->created_at?->format('d M Y') ?? '-' }}</small>
+                </td>
+
+                <td class="text-center">
+                  @if($kesaksian->id_status_kesaksian == 1)
+                    <span class="status-badge status-published">Dipublikasikan</span>
+                  @elseif($kesaksian->id_status_kesaksian == 2)
+                    <span class="status-badge status-takedown">Takedown</span>
+                  @elseif($kesaksian->id_status_kesaksian == 3)
+                    <span class="status-badge status-deleted">Dihapus</span>
+                  @else
+                    <span class="status-badge status-pending">{{ $kesaksian->statusKesaksian->nama_status ?? 'Pending' }}</span>
+                  @endif
+                </td>
+
+                <td class="text-center">
+                  @if($kesaksian->reports_count > 0)
+                    <span class="report-badge">
+                      <i class="bi bi-exclamation-triangle-fill"></i> {{ $kesaksian->reports_count }}
+                    </span>
+                  @else
+                    <span class="text-muted">-</span>
+                  @endif
+                </td>
+
+                <td class="text-center">
+                  <a href="{{ route('admin.kesaksian.show', $kesaksian->id_kesaksian) }}" 
+                     class="btn-detail-kesaksian">
+                    Detail
+                  </a>
+                </td>
+              </tr>
+            @endforeach
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Mobile Cards -->
+      <div class="p-3 d-lg-none">
+        @foreach($latestKesaksian as $kesaksian)
+          <div class="card shadow-sm mb-2">
+            <div class="card-body p-3">
+              <a href="{{ route('admin.kesaksian.show', $kesaksian->id_kesaksian) }}" class="text-decoration-none text-dark">
+                <h6 class="fw-bold mb-2">{{ Str::limit($kesaksian->judul, 60) }}</h6>
+              </a>
+              <div class="mb-2 text-muted small">
+                @if($kesaksian->user)
+                  <strong>{{ $kesaksian->user->nama }}</strong>
+                  <span class="text-muted">({{ $kesaksian->user->email }})</span>
+                  @if($kesaksian->anonim === 'yes')
+                    <span class="badge-anonim-admin ms-1">Anonim</span>
+                  @endif
+                @else
+                  Pengguna tidak ditemukan
+                @endif
+                • {{ $kesaksian->created_at?->format('d M Y') ?? '-' }}
+              </div>
+              <div class="d-flex gap-2 align-items-center flex-wrap">
+                @if($kesaksian->id_status_kesaksian == 1)
+                  <span class="status-badge status-published">Dipublikasikan</span>
+                @elseif($kesaksian->id_status_kesaksian == 2)
+                  <span class="status-badge status-takedown">Takedown</span>
+                @elseif($kesaksian->id_status_kesaksian == 3)
+                  <span class="status-badge status-deleted">Dihapus</span>
+                @else
+                  <span class="status-badge status-pending">{{ $kesaksian->statusKesaksian->nama_status ?? 'Pending' }}</span>
+                @endif
+                @if($kesaksian->reports_count > 0)
+                  <span class="report-badge">
+                    <i class="bi bi-exclamation-triangle-fill"></i> {{ $kesaksian->reports_count }}
+                  </span>
+                @endif
+              </div>
+              <a href="{{ route('admin.kesaksian.show', $kesaksian->id_kesaksian) }}" 
+                 class="btn-detail-kesaksian w-100 mt-2">
+                Lihat Detail
+              </a>
+            </div>
+          </div>
+        @endforeach
+      </div>
+    @else
+      <!-- Empty State -->
+      <div class="text-center py-5 text-muted empty-soft">
+        <div class="empty-icon mb-3">💭</div>
+        <h6 class="fw-bold mb-2">Belum ada kesaksian</h6>
+        <p class="mb-0 small">Kesaksian yang dibuat jemaat akan muncul di sini</p>
+      </div>
+    @endif
+  </div>
+</div>
+
 <!-- Khotbah Menunggu Validasi Gembala -->
 <div class="card soft-card mb-4">
   <div class="card-header soft-header d-flex justify-content-between align-items-center">
@@ -298,6 +436,151 @@
     padding: 12px 14px;
   }
 
+
+  /* ========== KESAKSIAN BADGES & BUTTONS (KONSISTEN DENGAN JEMAAT) ========== */
+  
+  /* Judul Kesaksian dengan Ellipsis */
+  .kesaksian-title-cell {
+    max-width: 400px;
+  }
+  
+  .kesaksian-title-link {
+    color: #134e4a;
+    font-weight: 600;
+    text-decoration: none;
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: color 0.2s ease;
+  }
+  
+  .kesaksian-title-link:hover {
+    color: #2f7f6f;
+  }
+
+  /* Status Badges - Konsisten dengan Halaman Jemaat */
+  .status-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    transition: all 0.2s ease;
+  }
+
+  .status-published {
+    background: rgba(16, 185, 129, 0.12);
+    color: #047857;
+    border: 1px solid rgba(16, 185, 129, 0.3);
+  }
+
+  .status-takedown {
+    background: rgba(239, 68, 68, 0.12);
+    color: #DC2626;
+    border: 1px solid rgba(239, 68, 68, 0.3);
+  }
+
+  .status-deleted {
+    background: rgba(107, 114, 128, 0.12);
+    color: #4B5563;
+    border: 1px solid rgba(107, 114, 128, 0.3);
+  }
+
+  .status-pending {
+    background: rgba(251, 191, 36, 0.12);
+    color: #B45309;
+    border: 1px solid rgba(251, 191, 36, 0.3);
+  }
+
+  /* Report Badge */
+  .report-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(251, 191, 36, 0.12);
+    color: #B45309;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid rgba(251, 191, 36, 0.3);
+  }
+
+  .report-badge i {
+    font-size: 11px;
+  }
+
+  /* Button Detail - Konsisten dengan Halaman Jemaat */
+  .btn-detail-kesaksian {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 16px;
+    border-radius: 8px;
+    border: 1px solid #2f7f6f;
+    background: white;
+    color: #2f7f6f;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+  }
+
+  .btn-detail-kesaksian:hover {
+    background: #2f7f6f;
+    color: white;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(47, 127, 111, 0.2);
+  }
+
+  /* Author Cell for Admin - Show Real Identity */
+  .author-cell-admin {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .author-name-admin {
+    font-size: 13px;
+    font-weight: 600;
+    color: #134e4a;
+    line-height: 1.2;
+  }
+
+  .author-email-admin {
+    font-size: 11px;
+    color: #6b7280;
+    line-height: 1.2;
+  }
+
+  .badge-anonim-admin {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(139, 92, 246, 0.12);
+    color: #7c3aed;
+    font-size: 10px;
+    font-weight: 600;
+    border: 1px solid rgba(139, 92, 246, 0.3);
+    margin-top: 3px;
+  }
+
+  /* Mobile adjustments */
+  @media (max-width: 768px) {
+    .status-badge, .report-badge {
+      font-size: 11px;
+      padding: 3px 10px;
+    }
+    
+    .badge-anonim-admin {
+      font-size: 9px;
+      padding: 2px 6px;
+    }
+  }
   .table-modern tbody td {
     padding: 12px 14px;
     border-top: 1px solid #e5f2ef;

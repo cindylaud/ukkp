@@ -302,7 +302,7 @@
                                     <span class="badge bg-light text-dark">{{ $like->kesaksian->kategoriKesaksian->nama_kategori ?? '-' }}</span>
                                     <small class="text-muted">
                                         <i class="bi bi-person me-1"></i>
-                                        {{ $like->kesaksian->display_nama }}
+                                        {{ $like->kesaksian->display_author }}
                                     </small>
                                     <small class="text-muted">
                                         <i class="bi bi-clock me-1"></i>

@@ -170,7 +170,7 @@
                 <h6 class="list-item-title">{{ $s->judul ?? 'Kesaksian' }}</h6>
                 <div class="list-item-meta">
                   <span class="meta-text">
-                    <i class="bi bi-person-circle"></i> {{ $s->display_nama }}
+                    <i class="bi bi-person-circle"></i> {{ $s->display_author }}
                   </span>
                   <span class="meta-divider">•</span>
                   <span class="meta-text">

@@ -327,8 +327,8 @@
 
 </div>
 
-<!-- ================= TOAST CONTAINER (WAJIB) ================= -->
-<div id="toastContainer" class="toast-container"></div>
+<!-- ================= GLOBAL NOTIFICATIONS ================= -->
+@include('components.notifications')
 
 <!-- ================= SWIPE OPEN SIDEBAR ================= -->
 <script>

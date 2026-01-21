@@ -37,7 +37,6 @@
                                         <input class="form-check-input" type="checkbox" name="remember" id="remember" {{ old('remember') ? 'checked' : '' }}>
                                         <label class="form-check-label" for="remember">Ingat saya</label>
                                 </div>
-                                <span class="text-muted small">Akun jemaat & gembala</span>
                         </div>
 
                         <button type="submit" class="btn auth-btn w-100">

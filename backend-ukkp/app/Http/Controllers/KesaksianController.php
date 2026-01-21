@@ -86,11 +86,11 @@ class KesaksianController extends Controller
         ];
 
         if ($request->tipe === 'bebas') {
-            $rules['isi_kesaksian'] = 'required|string|max:2500';
+            $rules['isi_kesaksian'] = 'required|string';
         } else {
-            $rules['kondisi_sebelum'] = 'required|string|max:2500';
-            $rules['perjumpaan'] = 'required|string|max:2500';
-            $rules['kehidupan_sesudah'] = 'required|string|max:2500';
+            $rules['kondisi_sebelum'] = 'required|string';
+            $rules['perjumpaan'] = 'required|string';
+            $rules['kehidupan_sesudah'] = 'required|string';
         }
 
         $validator = Validator::make($request->all(), $rules);
@@ -190,7 +190,7 @@ class KesaksianController extends Controller
     public function show(string $id)
     {
         try {
-            $kesaksian = Kesaksian::with(['user', 'statusKesaksian', 'kategoriKesaksian', 'panduan'])
+            $kesaksian = Kesaksian::with(['user', 'statusKesaksian', 'kategoriKesaksian', 'panduan', 'kategoris'])
                 ->withCount([
                     'likes as likes_count',
                     'reports as reports_count' => function ($q) {
@@ -522,7 +522,7 @@ class KesaksianController extends Controller
 
     public function report(Kesaksian $kesaksian, Request $request)
     {
-        try {
+        try {   
             $request->validate(['laporan' => 'required|string|max:255']);
 
             $user = Auth::user();
