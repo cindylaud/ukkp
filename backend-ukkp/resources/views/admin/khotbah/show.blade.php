@@ -151,6 +151,23 @@
                 <span class="text-muted-custom">Tidak tersedia</span>
               @endif
             </div>
+            
+            {{-- Source Label (Audio vs Manual) --}}
+            <div class="source-label mt-2">
+              @if(!empty($khotbah->audio_file))
+                <span class="badge-source badge-source-audio">
+                  <i class="bi bi-mic-fill"></i> Sumber: Audio
+                </span>
+              @elseif(!empty($khotbah->transkrip_awal))
+                <span class="badge-source badge-source-manual">
+                  <i class="bi bi-pencil-square"></i> Sumber: Manual
+                </span>
+              @else
+                <span class="badge-source badge-source-unknown">
+                  <i class="bi bi-question-circle"></i> Sumber: Tidak diketahui
+                </span>
+              @endif
+            </div>
           </div>
 
           {{-- Ayat Referensi (Right Column) --}}
@@ -760,6 +777,49 @@
   font-size: 0.8rem;
   color: var(--gray-700);
   font-weight: 500;
+}
+
+/* ========== SOURCE BADGES ========== */
+.source-label {
+  display: flex;
+  align-items: center;
+}
+
+.badge-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.8rem;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1px solid;
+}
+
+.badge-source-audio {
+  background: linear-gradient(135deg, #dbeafe, #e0f2fe);
+  color: #1e40af;
+  border-color: rgba(30, 64, 175, 0.2);
+}
+
+.badge-source-audio i {
+  color: #3b82f6;
+}
+
+.badge-source-manual {
+  background: linear-gradient(135deg, #fef3c7, #fef9c3);
+  color: #92400e;
+  border-color: rgba(146, 64, 14, 0.2);
+}
+
+.badge-source-manual i {
+  color: #f59e0b;
+}
+
+.badge-source-unknown {
+  background: var(--gray-100);
+  color: var(--gray-600);
+  border-color: var(--gray-300);
 }
 
 /* ========== MEDIA GRID (AUDIO & AYAT SIDE-BY-SIDE) ========== */

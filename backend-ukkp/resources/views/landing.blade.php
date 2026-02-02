@@ -587,7 +587,7 @@
                         <h3 class="khotbah-title">{{ $k->judul }}</h3>
 
                         <div class="khotbah-meta">
-                            <span class="khotbah-preacher">{{ $k->nama_pengkhotbah }}</span>
+                            <span class="khotbah-preacher">{{ $k->nama_pengkhotbah_display }}</span>
                             <span class="khotbah-date">
                                 {{ $k->tanggal_khotbah ? $k->tanggal_khotbah->format('d M Y') : '' }}
                             </span>
@@ -646,7 +646,7 @@
     <div class="container">
         <p class="footer-brand">Light of Generation</p>
         <p class="footer-text">Menjadi terang bagi generasi ini melalui Firman dan kesaksian</p>
-        <p class="footer-copy">&copy; 2024 Light of Generation. Semua hak dilindungi.</p>
+        <p class="footer-copy">&copy; 2026 Light of Generation. Semua hak dilindungi.</p>
     </div>
 </footer>
 

@@ -123,7 +123,7 @@
                 <h6 class="list-item-title">{{ $k->judul }}</h6>
                 <div class="list-item-meta">
                   <span class="meta-text">
-                    <i class="bi bi-person"></i> {{ $k->nama_pengkhotbah }}
+                    <i class="bi bi-person"></i> {{ $k->nama_pengkhotbah_display }}
                   </span>
                   <span class="meta-divider">•</span>
                   <span class="meta-text">

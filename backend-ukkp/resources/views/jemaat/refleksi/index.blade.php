@@ -53,7 +53,7 @@
       <div class="khotbah-meta">
         <span>
           <i class="bi bi-person"></i>
-          {{ $r->khotbah->nama_pengkhotbah }}
+          {{ $r->khotbah->nama_pengkhotbah_display }}
         </span>
         <span>
           <i class="bi bi-clock"></i>

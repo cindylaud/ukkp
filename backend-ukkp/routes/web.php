@@ -154,6 +154,12 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('kesaksian/{kesaksian}/moderate', [AdminKesaksianController::class, 'moderate'])->name('kesaksian.moderate');
         Route::resource('kesaksian', AdminKesaksianController::class);
         
+        // Review Kesaksian - untuk moderasi komentar & laporan
+        Route::get('review-kesaksian', [\App\Http\Controllers\Admin\ReviewKesaksianController::class, 'index'])->name('review-kesaksian.index');
+        Route::get('review-kesaksian/{id_review}', [\App\Http\Controllers\Admin\ReviewKesaksianController::class, 'show'])->name('review-kesaksian.show');
+        Route::post('review-kesaksian/{id_review}/restore', [\App\Http\Controllers\Admin\ReviewKesaksianController::class, 'restore'])->name('review-kesaksian.restore');
+        Route::delete('review-kesaksian/{id_review}', [\App\Http\Controllers\Admin\ReviewKesaksianController::class, 'destroy'])->name('review-kesaksian.destroy');
+        
         // Admin User Management
         Route::resource('users', AdminUserController::class);
         Route::post('users/{user}/verify', [AdminUserController::class, 'verify'])->name('users.verify');

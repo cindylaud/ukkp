@@ -37,7 +37,7 @@
         <div class="card-meta-modern">
           <span>
             <i class="bi bi-person"></i>
-            {{ $khotbah->nama_pengkhotbah }}
+            {{ $khotbah->nama_pengkhotbah_display }}
           </span>
           <span>
             <i class="bi bi-calendar3"></i>

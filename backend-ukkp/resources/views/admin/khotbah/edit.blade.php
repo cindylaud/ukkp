@@ -70,11 +70,24 @@
           </div>
 
           <div class="form-item">
-            <label class="form-label-edit">Nama Pengkhotbah <span class="required">*</span></label>
-            <input type="text" class="form-input-edit @error('nama_pengkhotbah') is-invalid @enderror" 
-                   name="nama_pengkhotbah" value="{{ old('nama_pengkhotbah', $khotbah->nama_pengkhotbah) }}"
-                   placeholder="Nama pengkhotbah">
-            @error('nama_pengkhotbah')<div class="invalid-feedback">{{ $message }}</div>@enderror
+            <label class="form-label-edit">Pengkhotbah <span class="required">*</span></label>
+            <div class="select-wrapper">
+                <svg class="select-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+                <select class="form-select-modern @error('id_pengkhotbah') is-invalid @enderror" name="id_pengkhotbah" required>
+                    <option value="" disabled {{ old('id_pengkhotbah', $khotbah->id_pengkhotbah) ? '' : 'selected' }}>Pilih Pengkhotbah</option>
+                    @foreach($pengkhotbahs as $pengkhotbah)
+                        <option value="{{ $pengkhotbah->id_pengkhotbah }}" 
+                            {{ old('id_pengkhotbah', $khotbah->id_pengkhotbah) == $pengkhotbah->id_pengkhotbah ? 'selected' : '' }}>
+                            {{ $pengkhotbah->nama_pengkhotbah }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="form-hint">Pilih pengkhotbah yang melayani pada ibadah tersebut.</div>
+            @error('id_pengkhotbah')<div class="invalid-feedback">{{ $message }}</div>@enderror
           </div>
 
           {{-- Row 2 --}}
@@ -502,6 +515,76 @@
 .invalid-feedback {
   font-size: 0.8rem;
   color: #dc3545;
+}
+
+/* ========== MODERN SELECT DROPDOWN WITH ICON ========== */
+.select-wrapper {
+    position: relative;
+    width: 100%;
+}
+
+.select-icon {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 20px;
+    height: 20px;
+    color: var(--gray-500);
+    pointer-events: none;
+    z-index: 1;
+}
+
+.form-select-modern {
+    width: 100%;
+    padding: 0.75rem 1rem 0.75rem 3rem;
+    border: 1.5px solid var(--gray-200);
+    border-radius: 12px;
+    font-size: 0.95rem;
+    color: var(--gray-800);
+    background-color: #ffffff;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 16px 12px;
+    transition: all 0.2s ease;
+    min-height: 50px;
+    box-sizing: border-box;
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    cursor: pointer;
+}
+
+.form-select-modern:focus {
+    outline: none;
+    border-color: #2f7d73;
+    box-shadow: 0 0 0 3px rgba(47, 125, 115, 0.15);
+    background-color: var(--gray-50);
+}
+
+.form-select-modern:focus + .select-icon {
+    color: #2f7d73;
+}
+
+.form-select-modern.is-invalid {
+    border-color: #dc3545;
+}
+
+.form-select-modern option {
+    padding: 10px;
+    font-size: 0.95rem;
+}
+
+.form-select-modern option:disabled {
+    color: var(--gray-400);
+    font-style: italic;
+}
+
+.form-hint {
+    font-size: 0.82rem;
+    color: var(--gray-500);
+    margin-top: 0.25rem;
 }
 
 .status-display,

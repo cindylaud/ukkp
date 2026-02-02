@@ -87,7 +87,6 @@ class ProcessKhotbahJob implements ShouldQueue
             
             $this->updateProgress(10, 'processing');
 
-            // === STEP 1: SPEECH TO TEXT (Progress: 10-70%) ===
             Log::info("ProcessKhotbahJob: Memulai STT untuk GCS: {$khotbah->audio_file}");
             $this->updateProgress(20, 'processing');
 

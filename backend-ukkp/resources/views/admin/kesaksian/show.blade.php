@@ -46,7 +46,9 @@
       <div class="info-item">
         <div class="info-label">Penulis</div>
           <div class="info-value">
-            {{ \App\Helpers\AuthorDisplayHelper::displayAuthorAdmin($kesaksian) }}
+            <p class="text-muted small mb-4">
+          Oleh <strong>{{ \App\Helpers\AuthorDisplayHelper::displayAuthorPublic($kesaksian) }}</strong>
+        </p>
             @if($kesaksian->anonim === 'yes')
               <span class="badge bg-secondary ms-2" title="Kesaksian ini dipublikasikan secara anonim">
                 <i class="bi bi-lock-fill"></i> Anonim
