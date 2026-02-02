@@ -112,7 +112,7 @@ class AdminUserController extends Controller
         
         // Aktivitas terakhir (opsional)
         $lastActivity = [
-            'last_done_khotbah' => $user->doneKhotbahs()->latest('tanggal_selesai')->first()?->tanggal_selesai,
+            'last_done_khotbah' => $user->doneKhotbahs()->latest('selesai')->first()?->selesai,
             'last_kesaksian' => $user->kesaksians()->latest('id_kesaksian')->first()?->created_at,
             'last_refleksi' => $user->refleksis()->latest('created_at')->first()?->created_at,
         ];

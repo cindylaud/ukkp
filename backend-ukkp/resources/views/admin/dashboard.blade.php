@@ -101,6 +101,8 @@
   </div>
 </div>
 
+@include('admin._comments_widget')
+
 <!-- Kesaksian Dilaporkan (Perlu Moderasi) -->
 <div class="card soft-card mb-4">
   <div class="card-header soft-header d-flex justify-content-between align-items-center">
@@ -231,7 +233,7 @@
                   @if($kesaksian->id_status_kesaksian == 1)
                     <span class="status-badge status-published">Dipublikasikan</span>
                   @elseif($kesaksian->id_status_kesaksian == 2)
-                    <span class="status-badge status-takedown">Takedown</span>
+                    <span class="status-badge status-takedown">Dilaporkan</span>
                   @elseif($kesaksian->id_status_kesaksian == 3)
                     <span class="status-badge status-deleted">Dihapus</span>
                   @else

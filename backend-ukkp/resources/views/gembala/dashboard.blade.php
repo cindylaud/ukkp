@@ -93,7 +93,7 @@
                     </a>
                   </td>
                   <td class="text-center">
-                    <small class="text-muted">{{ $k->nama_pengkhotbah }}</small>
+                    <small class="text-muted">{{ $k->nama_pengkhotbah_display }}</small>
                   </td>
                   <td class="text-center">
                     <small class="text-muted">{{ optional($k->tanggal_khotbah)->format('d M Y') }}</small>
@@ -117,7 +117,7 @@
                 <a href="{{ route('gembala.khotbah.show', $k->id_khotbah) }}" class="text-decoration-none text-dark">
                   <h6 class="fw-bold mb-2">{{ Str::limit($k->judul, 70) }}</h6>
                 </a>
-                <div class="mb-2 text-muted small">{{ $k->nama_pengkhotbah }} • {{ optional($k->tanggal_khotbah)->format('d M Y') }}</div>
+                <div class="mb-2 text-muted small">{{ $k->nama_pengkhotbah_display }} • {{ optional($k->tanggal_khotbah)->format('d M Y') }}</div>
                 <a href="{{ route('gembala.khotbah.show', $k->id_khotbah) }}" class="btn btn-sm btn-primary">
                   <i class="bi bi-eye"></i> Lihat
                 </a>

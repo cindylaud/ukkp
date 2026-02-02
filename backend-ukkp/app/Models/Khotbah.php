@@ -16,6 +16,7 @@ class Khotbah extends Model
     protected $fillable = [
         'judul',
         'nama_pengkhotbah',
+        'id_pengkhotbah',  // NEW: FK ke tabel pengkhotbahs
         'tanggal_khotbah',
         'audio_file',
         'transkrip_awal',
@@ -47,6 +48,15 @@ class Khotbah extends Model
     public function statusKhotbah(): BelongsTo
     {
         return $this->belongsTo(StatusKhotbah::class, 'id_status_khotbah');
+    }
+
+    /**
+     * Relasi ke pengkhotbah (many to one)
+     * NEW: Untuk normalisasi data pengkhotbah
+     */
+    public function pengkhotbah(): BelongsTo
+    {
+        return $this->belongsTo(Pengkhotbah::class, 'id_pengkhotbah', 'id_pengkhotbah');
     }
 
     public function doneKhotbahs(): HasMany
@@ -130,5 +140,23 @@ class Khotbah extends Model
                 'text' => '#374151'
             ]
         };
+    }
+
+
+    /**
+     * Accessor untuk mendapatkan nama pengkhotbah dengan fallback
+     * Prioritas:
+     * 1. Dari relasi pengkhotbah (normalized)
+     * 2. Dari kolom legacy nama_pengkhotbah (backward compatibility)
+     */
+    public function getNamaPengkhotbahDisplayAttribute(): string
+    {
+        // Jika ada relasi pengkhotbah, gunakan nama dari sana
+        if ($this->pengkhotbah) {
+            return $this->pengkhotbah->nama_pengkhotbah;
+        }
+
+        // Fallback ke kolom legacy untuk data lama
+        return $this->nama_pengkhotbah ?? 'Tidak diketahui';
     }
 }

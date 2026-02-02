@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Khotbah;
 use App\Models\Kesaksian;
 use App\Models\StatusKhotbah;
+use App\Models\ReviewKesaksian;
 use App\Services\ActivityService;
 use App\Http\Controllers\Jemaat\KhotbahListController;
 use Illuminate\Http\Request;
@@ -31,9 +32,10 @@ class DashboardController extends Controller
             ->limit(10)
             ->get();
 
-        // Daftar kesaksian terbaru (semua status) untuk moderasi
+        // Daftar kesaksian terbaru (semua status) untuk moderasi - 5 hari terakhir
         $latestKesaksian = Kesaksian::with(['user', 'statusKesaksian'])
             ->withCount('reports')
+            ->where('created_at', '>=', now()->subDays(5))
             ->orderByDesc('created_at')
             ->limit(10)
             ->get();
@@ -45,13 +47,44 @@ class DashboardController extends Controller
             ->limit(10)
             ->get();
 
-        // Riwayat validasi terbaru dari gembala
+        // Riwayat validasi terbaru dari gembala - 5 hari terakhir
         $riwayatValidasi = \App\Models\RiwayatValidasi::with(['khotbah', 'user'])
+            ->where('tanggal_validasi', '>=', now()->subDays(5))
             ->orderByDesc('tanggal_validasi')
             ->limit(10)
             ->get();
 
-        return view('admin.dashboard', compact('menungguGembala', 'perluRevisi', 'kesaksianBaru', 'reportedKesaksian', 'latestKesaksian', 'pendingKhotbah', 'riwayatValidasi'));
+        // === Widget Komentar Terbaru (HANYA dari kesaksian) ===
+        // Ambil komentar terbaru dari kesaksian saja
+        $latestComments = ReviewKesaksian::with(['kesaksian', 'user'])
+            ->komentar()
+            ->aktif()
+            ->orderByDesc('created_at')
+            ->limit(5)
+            ->get()
+            ->map(function ($review) {
+                return [
+                    'id_review' => $review->id_review,
+                    'user_name' => $review->user?->nama ?? 'User',
+                    'kesaksian_title' => $review->kesaksian?->judul ?? 'Kesaksian tidak tersedia',
+                    'kesaksian_id' => $review->kesaksian?->id_kesaksian,
+                    'comment' => $review->komentar ?? '',
+                    'created_at' => $review->created_at,
+                    'tanggal_formatted' => $review->created_at ? $review->created_at->format('d M Y, H:i') : '-',
+                    'detail_route' => route('admin.review-kesaksian.show', $review->id_review),
+                ];
+            });
+
+        return view('admin.dashboard', compact(
+            'menungguGembala',
+            'perluRevisi',
+            'kesaksianBaru',
+            'reportedKesaksian',
+            'latestKesaksian',
+            'pendingKhotbah',
+            'riwayatValidasi',
+            'latestComments'
+        ));
     }
 
     public function gembala()

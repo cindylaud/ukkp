@@ -78,8 +78,10 @@ class AdminKhotbahController extends Controller
         $topiks = TopikKhotbah::orderBy('nama_topik')->get();
         // Kitab mapping untuk display nama lengkap
         $kitabMapping = config('alkitab.mapping');
+        // Ambil daftar pengkhotbahs untuk dropdown
+        $pengkhotbahs = \App\Models\Pengkhotbah::orderBy('nama_pengkhotbah')->get();
 
-        return view('admin.khotbah.create', compact('topiks', 'kitabMapping'));
+        return view('admin.khotbah.create', compact('topiks', 'kitabMapping', 'pengkhotbahs'));
     }
 
 
@@ -277,68 +279,28 @@ class AdminKhotbahController extends Controller
     }
 
     /**
-     * Step 2: Process uploaded audio + metadata
-     * Store khotbah, save audio locally, dispatch async GCS upload + STT job
-     * 
-     * REFACTORED: GCS upload moved to UploadAudioToGCSJob to avoid 60s timeout
+     * Step 2: Process uploaded audio/manual transkrip + metadata
+     * Support 2 modes:
+     *   - audio: Upload audio file → STT + Summarization
+     *   - manual: Type transkrip directly → Summarization only
      */
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'judul' => 'required|string|max:200',
-            'nama_pengkhotbah' => 'required|string|max:100',
-            'tanggal_khotbah' => 'required|date',
-            'estimasi' => 'nullable|integer|min:1|max:1440',  // estimasi in minutes (optional)
-            'audio_file' => [
-                'required',
-                'file',
-                'max:51200',  // 50 MB
-                new \App\Rules\AudioFileRule(),  // FIXED: Custom validator untuk fleksibilitas MIME type
-            ],
-            'topik' => 'nullable|array',
-            'topik.*' => 'exists:topik_khotbahs,id_topik_khotbah',
-            'ayat_referensi' => 'nullable|array',
-            'ayat_referensi.*.id_ayat' => 'nullable|exists:ayat_referensis,id_ayat_referensi',
-        ]);
+        // Use FormRequest untuk validasi yang lebih fleksibel
+        $request = \App\Http\Requests\StoreKhotbahRequest::createFrom($request);
+        $request->validate();
+        $validated = $request->validated();
 
         try {
+            $mode = $validated['input_mode'] ?? 'audio';
 
-            // === 1. SIMPAN AUDIO LOKAL ===
-            $localPath = $request->file('audio_file')->store('khotbah', 'public');
-            $originalName = $request->file('audio_file')->getClientOriginalName();
-
-            // === 2. CREATE KHOTBAH RECORD WITH TEMPORARY LOCAL PATH ===
-            $khotbah = Khotbah::create([
-                'judul' => $validated['judul'],
-                'nama_pengkhotbah' => $validated['nama_pengkhotbah'],
-                'tanggal_khotbah' => $validated['tanggal_khotbah'],
-                'audio_file' => $localPath,  // Temporary: will be updated by UploadAudioToGCSJob
-                'estimasi' => $validated['estimasi'] ?? null,  // Save optional estimasi
-                'id_status_khotbah' => \App\Models\StatusKhotbah::DRAFT,
-                'transkrip_awal' => null,
-                'ringkasan_awal' => null,
-            ]);
-
-            // === 3. SYNC TOPIKS ===
-            if (!empty($validated['topik'])) {
-                $khotbah->topiks()->sync($validated['topik']);
+            if ($mode === 'audio') {
+                return $this->storeAudioMode($validated, $request);
+            } else if ($mode === 'manual') {
+                return $this->storeManualMode($validated);
             }
 
-            // === 4. DISPATCH ASYNC GCS UPLOAD JOB ===
-            // This job will:
-            //   - Upload to GCS
-            //   - Update audio_file URI
-            //   - Delete local copy
-            //   - Dispatch ProcessKhotbahJob for STT + summarization
-            \App\Jobs\UploadAudioToGCSJob::dispatch(
-                $khotbah->id_khotbah,
-                $localPath,
-                $originalName
-            );
-
-            // === 5. RETURN IMMEDIATELY ===
-            return redirect()->route('admin.khotbah.show', $khotbah)
-                ->with('success', 'Audio diterima. Upload ke cloud dan pemrosesan dimulai di background.');
+            throw new \Exception('Invalid input mode: ' . $mode);
 
         } catch (\Throwable $e) {
             \Log::error('STORE KHOTBAH ERROR: ' . $e->getMessage(), ['exception' => $e]);
@@ -348,6 +310,107 @@ class AdminKhotbahController extends Controller
                 ->with('error', 'Terjadi kesalahan saat menyimpan khotbah: ' . $e->getMessage());
         }
     }
+
+    /**
+     * Store khotbah dalam mode AUDIO:
+     * 1. Simpan audio file lokal
+     * 2. Buat khotbah record
+     * 3. Dispatch async job untuk GCS upload + STT + Summarization
+     */
+    private function storeAudioMode(array $validated, \Illuminate\Http\Request $request): \Illuminate\Http\RedirectResponse
+    {
+        // === 1. SIMPAN AUDIO LOKAL ===
+        $localPath = $request->file('audio_file')->store('khotbah', 'public');
+        $originalName = $request->file('audio_file')->getClientOriginalName();
+
+        // Get pengkhotbah untuk set fallback nama_pengkhotbah
+        $pengkhotbah = \App\Models\Pengkhotbah::findOrFail($validated['id_pengkhotbah']);
+
+        // === 2. CREATE KHOTBAH RECORD ===
+        $khotbah = Khotbah::create([
+            'judul' => $validated['judul'],
+            'id_pengkhotbah' => $validated['id_pengkhotbah'],
+            'nama_pengkhotbah' => $pengkhotbah->nama_pengkhotbah, // Fallback untuk backward compatibility
+            'tanggal_khotbah' => $validated['tanggal_khotbah'],
+            'audio_file' => $localPath, // Temporary: will be updated by UploadAudioToGCSJob
+            'estimasi' => $validated['estimasi'] ?? null,
+            'id_status_khotbah' => StatusKhotbah::VALIDASI_GEMBALA, // "Menunggu Validasi"
+            'transkrip_awal' => null,
+            'ringkasan_awal' => null,
+            'transkrip_final' => null,
+            'ringkasan_final' => null,
+        ]);
+
+        // === 3. SYNC TOPIKS ===
+        if (!empty($validated['topik'])) {
+            $khotbah->topiks()->sync($validated['topik']);
+        }
+
+        // === 4. DISPATCH ASYNC JOB ===
+        // Ini akan handle GCS upload + STT + Summarization
+        \App\Jobs\UploadAudioToGCSJob::dispatch(
+            $khotbah->id_khotbah,
+            $localPath,
+            $originalName
+        );
+
+        \Log::info('Khotbah stored in AUDIO mode', [
+            'id_khotbah' => $khotbah->id_khotbah,
+            'judul' => $khotbah->judul,
+            'mode' => 'audio'
+        ]);
+
+        return redirect()->route('admin.khotbah.show', $khotbah)
+            ->with('success', 'Khotbah audio diterima. Upload ke cloud dan pemrosesan STT + ringkasan dimulai di background.');
+    }
+
+    /**
+     * Store khotbah dalam mode MANUAL:
+     * 1. Simpan transkrip ke transkrip_awal
+     * 2. Audio file = NULL
+     * 3. Dispatch async job untuk Summarization saja
+     */
+    private function storeManualMode(array $validated): \Illuminate\Http\RedirectResponse
+    {
+        // Get pengkhotbah untuk set fallback nama_pengkhotbah
+        $pengkhotbah = \App\Models\Pengkhotbah::findOrFail($validated['id_pengkhotbah']);
+
+        // === 1. CREATE KHOTBAH RECORD ===
+        // transkrip_awal filled dari textarea, audio_file NULL, status menunggu validasi
+        $khotbah = Khotbah::create([
+            'judul' => $validated['judul'],
+            'id_pengkhotbah' => $validated['id_pengkhotbah'],
+            'nama_pengkhotbah' => $pengkhotbah->nama_pengkhotbah, // Fallback untuk backward compatibility
+            'tanggal_khotbah' => $validated['tanggal_khotbah'],
+            'audio_file' => null, // Manual mode: tidak ada audio
+            'transkrip_awal' => $validated['transkrip_manual'], // Simpan teks manual ke transkrip_awal
+            'estimasi' => $validated['estimasi'] ?? null,
+            'id_status_khotbah' => StatusKhotbah::VALIDASI_GEMBALA, // "Menunggu Validasi"
+            'ringkasan_awal' => null, // Akan diisi oleh job
+            'transkrip_final' => null,
+            'ringkasan_final' => null,
+        ]);
+
+        // === 2. SYNC TOPIKS ===
+        if (!empty($validated['topik'])) {
+            $khotbah->topiks()->sync($validated['topik']);
+        }
+
+        // === 3. DISPATCH ASYNC JOB UNTUK SUMMARIZATION SAJA ===
+        // Job ini akan langsung summarize transkrip_awal dan simpan ke ringkasan_awal
+        \App\Jobs\SummarizeKhotbahJob::dispatch($khotbah->id_khotbah);
+
+        \Log::info('Khotbah stored in MANUAL mode', [
+            'id_khotbah' => $khotbah->id_khotbah,
+            'judul' => $khotbah->judul,
+            'mode' => 'manual',
+            'transkrip_length' => strlen($validated['transkrip_manual'])
+        ]);
+
+        return redirect()->route('admin.khotbah.show', $khotbah)
+            ->with('success', 'Khotbah manual berhasil disimpan. Sistem sedang membuat ringkasan AI di background.');
+    }
+
 
 
     public function process(Khotbah $khotbah)
@@ -573,6 +636,8 @@ class AdminKhotbahController extends Controller
     {
         $khotbah->load(['statusKhotbah', 'ayatReferensis', 'topiks']);
         $topiks = TopikKhotbah::orderBy('nama_topik')->get();
+        // Ambil daftar pengkhotbahs untuk dropdown
+        $pengkhotbahs = \App\Models\Pengkhotbah::orderBy('nama_pengkhotbah')->get();
 
         // Ambil daftar kitab (kode) dari ayat_referensis
         $kitabCodes = AyatReferensi::query()
@@ -620,7 +685,7 @@ class AdminKhotbahController extends Controller
             $audioUrl = null;
         }
 
-        return view('admin.khotbah.edit', compact('khotbah', 'topiks', 'daftarKitab', 'audioUrl'));
+        return view('admin.khotbah.edit', compact('khotbah', 'topiks', 'daftarKitab', 'audioUrl', 'pengkhotbahs'));
     }
 
     /**
@@ -636,7 +701,7 @@ class AdminKhotbahController extends Controller
     {
         $validated = $request->validate([
             'judul' => 'required|string|max:200',
-            'nama_pengkhotbah' => 'required|string|max:100',
+            'id_pengkhotbah' => 'required|exists:pengkhotbahs,id_pengkhotbah',
             'tanggal_khotbah' => 'required|date',
             'estimasi' => 'nullable|integer|min:1|max:1440',
             'transkrip_awal' => 'nullable|string',
@@ -659,10 +724,14 @@ class AdminKhotbahController extends Controller
             $newStatus = StatusKhotbah::where('nama_status', 'Edit Admin')->first()?->id_status_khotbah ?? 2;
         }
 
+        // Get pengkhotbah untuk set fallback nama_pengkhotbah
+        $pengkhotbah = \App\Models\Pengkhotbah::findOrFail($validated['id_pengkhotbah']);
+
         // Update metadata + admin edits
         $khotbah->update([
             'judul' => $validated['judul'],
-            'nama_pengkhotbah' => $validated['nama_pengkhotbah'],
+            'id_pengkhotbah' => $validated['id_pengkhotbah'],
+            'nama_pengkhotbah' => $pengkhotbah->nama_pengkhotbah, // Fallback untuk backward compatibility
             'tanggal_khotbah' => $validated['tanggal_khotbah'],
             'estimasi' => $validated['estimasi'] ?? $khotbah->estimasi, // Use estimasi from form input
             'transkrip_awal' => $validated['transkrip_awal'] ?? $khotbah->transkrip_awal,

@@ -29,7 +29,7 @@
         <h3 class="fw-bold mb-2">{{ $khotbah->judul }}</h3>
 
         <div class="khotbah-meta">
-          <span><i class="bi bi-person"></i> {{ $khotbah->nama_pengkhotbah }}</span>
+          <span><i class="bi bi-person"></i> {{ $khotbah->nama_pengkhotbah_display }}</span>
           <span><i class="bi bi-calendar3"></i> {{ optional($khotbah->tanggal_khotbah)->translatedFormat('d F Y') }}</span>
           @if($khotbah->estimasi)
             <span><i class="bi bi-clock"></i> {{ $khotbah->estimasi }} menit</span>

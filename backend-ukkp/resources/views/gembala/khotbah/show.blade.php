@@ -62,7 +62,7 @@
                 <div class="col-md-4">
                     <label class="form-label fw-semibold text-muted" style="font-size:13px;">Nama Pengkhotbah</label>
                     <div class="p-3 rounded" style="background:#F8F9FA; border-left:3px solid #2f7f6f;">
-                        <p class="mb-0">{{ $khotbah->nama_pengkhotbah }}</p>
+                        <p class="mb-0">{{ $khotbah->nama_pengkhotbah_display }}</p>
                     </div>
                 </div>
 
@@ -107,6 +107,19 @@
                         @else
                             <small class="text-muted">Belum ada audio</small>
                         @endif
+                        
+                        {{-- Source Label --}}
+                        <div class="mt-2">
+                            @if(!empty($khotbah->audio_file))
+                                <span class="badge badge-source-audio">
+                                    <i class="bi bi-mic-fill"></i> Sumber: Audio
+                                </span>
+                            @elseif(!empty($khotbah->transkrip_awal))
+                                <span class="badge badge-source-manual">
+                                    <i class="bi bi-pencil-square"></i> Sumber: Manual
+                                </span>
+                            @endif
+                        </div>
                     </div>
                 </div>
             </div>
@@ -483,6 +496,41 @@
     .ayat-row { border: 1px solid #F1F2F6; border-radius: 8px; padding: 12px; background: #F8F9FA; }
     .form-select-sm { font-size: 13px; }
     
+    /* ========== SOURCE BADGES ========== */
+    .badge-source-audio {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.35rem 0.7rem;
+        background: linear-gradient(135deg, #dbeafe, #e0f2fe);
+        color: #1e40af;
+        border: 1px solid rgba(30, 64, 175, 0.2);
+        border-radius: 12px;
+        font-size: 0.7rem;
+        font-weight: 600;
+    }
+
+    .badge-source-audio i {
+        color: #3b82f6;
+    }
+
+    .badge-source-manual {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.35rem 0.7rem;
+        background: linear-gradient(135deg, #fef3c7, #fef9c3);
+        color: #92400e;
+        border: 1px solid rgba(146, 64, 14, 0.2);
+        border-radius: 12px;
+        font-size: 0.7rem;
+        font-weight: 600;
+    }
+
+    .badge-source-manual i {
+        color: #f59e0b;
+    }
+
 
 
     .content-text {

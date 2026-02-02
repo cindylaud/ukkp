@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Khotbah;
+use App\Models\Pengkhotbah;
 use App\Models\TopikKhotbah;
 use App\Models\AyatReferensi;
 use App\Models\StatusKhotbah;
@@ -23,6 +24,19 @@ class KhotbahController extends Controller
         return response()->json([
             'status' => 'success',
             'data' => $topics
+        ]);
+    }
+
+    /**
+     * Get list of all pengkhotbahs untuk dropdown form
+     * Digunakan di form create/edit khotbah
+     */
+    public function getPengkhotbahs()
+    {
+        $pengkhotbahs = Pengkhotbah::orderBy('nama_pengkhotbah')->get();
+        return response()->json([
+            'status' => 'success',
+            'data' => $pengkhotbahs
         ]);
     }
 
@@ -181,7 +195,7 @@ class KhotbahController extends Controller
         // Validasi input
         $validator = Validator::make($request->all(), [
             'judul' => 'required|string|max:200',
-            'nama_pengkhotbah' => 'required|string|max:100',
+            'id_pengkhotbah' => 'required|exists:pengkhotbahs,id_pengkhotbah',
             'audio_file' => 'required|file|mimes:mp3,wav|max:51200', // max 50MB
             'tanggal' => 'required|date',
             'topik_khotbah' => 'required|array',
@@ -204,10 +218,15 @@ class KhotbahController extends Controller
             // Upload audio file
             $audioPath = $request->file('audio_file')->store('khotbah/audio');
 
+            // Get pengkhotbah untuk ambil nama_pengkhotbah (fallback)
+            $pengkhotbah = Pengkhotbah::findOrFail($request->id_pengkhotbah);
+
             // Buat record khotbah
             $khotbah = new Khotbah();
             $khotbah->judul = $request->judul;
-            $khotbah->nama_pengkhotbah = $request->nama_pengkhotbah;
+            $khotbah->id_pengkhotbah = $request->id_pengkhotbah;
+            // Set nama_pengkhotbah untuk backward compatibility/fallback
+            $khotbah->nama_pengkhotbah = $pengkhotbah->nama_pengkhotbah;
             $khotbah->audio_file = $audioPath;
             $khotbah->tanggal = $request->tanggal;
             $khotbah->id_user = Auth::id();
@@ -279,7 +298,10 @@ class KhotbahController extends Controller
             }
         }
 
-        return view('jemaat.khotbah.show', compact('khotbah'));
+        // Sistem komentar hanya untuk kesaksian, bukan khotbah
+        $comments = [];
+
+        return view('jemaat.khotbah.show', compact('khotbah', 'comments'));
     }
 
     /**

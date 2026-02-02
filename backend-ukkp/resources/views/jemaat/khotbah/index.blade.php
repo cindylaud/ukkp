@@ -111,7 +111,7 @@
 
           {{-- Meta --}}
           <div class="khotbah-meta">
-            <span><i class="bi bi-person"></i> {{ $k->nama_pengkhotbah }}</span>
+            <span><i class="bi bi-person"></i> {{ $k->nama_pengkhotbah_display }}</span>
             <span><i class="bi bi-calendar3"></i> {{ $k->tanggal_khotbah ? \Carbon\Carbon::parse($k->tanggal_khotbah)->locale('id')->translatedFormat('d F Y') : '-' }}</span>
           </div>
 

@@ -60,7 +60,7 @@
 
     <!-- META -->
     <div class="jemaat-card-meta">
-      <span><i class="bi bi-person"></i> {{ $khotbah->nama_pengkhotbah }}</span>
+      <span><i class="bi bi-person"></i> {{ $khotbah->nama_pengkhotbah_display }}</span>
       <span><i class="bi bi-calendar3"></i>
         {{ \Carbon\Carbon::parse($khotbah->tanggal_khotbah)->locale('id')->translatedFormat('d F Y') }}
       </span>
