@@ -54,9 +54,12 @@
         </span>
       </div>
 
-      <!-- RINGKASAN (singkat) -->
+      <!-- DIVIDER -->
+      <hr class="khotbah-divider">
+
+      <!-- RINGKASAN (lebih panjang untuk readability) -->
       <p class="khotbah-summary">
-        {{ \Illuminate\Support\Str::limit($b->khotbah->ringkasan_final ?? $b->khotbah->ringkasan_awal ?? 'Belum ada ringkasan.', 180) }}
+        {{ \Illuminate\Support\Str::limit($b->khotbah->ringkasan_final ?? $b->khotbah->ringkasan_awal ?? 'Belum ada ringkasan.', 320) }}
       </p>
 
       <!-- ACTION -->
@@ -172,10 +175,11 @@
 .khotbah-meta {
   display: flex;
   gap: 16px;
-  font-size: 0.85rem;
+  font-size: 0.83rem;
   color: var(--jemaat-text-muted);
-  margin-bottom: 12px;
+  margin-bottom: 0;
   flex-wrap: wrap;
+  font-weight: 500;
 }
 
 .khotbah-meta i {
@@ -183,14 +187,26 @@
   font-size: 0.8rem;
 }
 
+/* ===== DIVIDER ===== */
+.khotbah-divider {
+  border: none;
+  border-top: 1px solid var(--jemaat-border-soft, rgba(0, 0, 0, 0.06));
+  margin: 14px 0;
+  opacity: 0.7;
+}
+
 /* ===== CONTENT ===== */
 .khotbah-summary {
-  font-size: 0.9rem;
-  color: var(--jemaat-text-muted);
-  line-height: 1.6;
-  white-space: pre-wrap;
-  margin-bottom: 16px;
+  font-size: 0.92rem;
+  color: rgba(45, 52, 54, 0.85);
+  line-height: 1.7;
+  margin-bottom: 0;
   flex: 1;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* ===== BUTTON ===== */
@@ -198,15 +214,16 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 46px;
+  height: 44px;
   border-radius: var(--jemaat-radius-md);
   background: linear-gradient(135deg, var(--jemaat-accent), #44A08D);
   color: white;
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   text-decoration: none;
   box-shadow: 0 4px 14px rgba(78, 205, 196, 0.25);
   transition: all 0.3s ease;
+  margin-top: 18px;
 }
 
 .btn-read:hover {
@@ -297,6 +314,16 @@
 
   .khotbah-title {
     font-size: 1rem;
+  }
+
+  .khotbah-summary {
+    font-size: 0.88rem;
+    -webkit-line-clamp: 3;
+    line-height: 1.65;
+  }
+
+  .khotbah-divider {
+    margin: 12px 0;
   }
 }
 </style>

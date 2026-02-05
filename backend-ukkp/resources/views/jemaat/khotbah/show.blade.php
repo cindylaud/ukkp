@@ -135,88 +135,6 @@
         </div>
       @endauth
 
-      <!-- KOMENTAR SECTION -->
-      <div class="mt-4">
-        <!-- FORM KOMENTAR -->
-        @auth
-          <div class="content-card">
-            <div class="section-header komentar">
-              <div class="icon">
-                <i class="bi bi-chat-left-text"></i>
-              </div>
-              <span>Bagikan Komentar Anda</span>
-            </div>
-
-            <form id="formKomentar" method="POST" action="{{ route('khotbah.review.store', $khotbah) }}">
-              @csrf
-              <textarea 
-                id="inputKomentar"
-                class="form-control mb-3" 
-                name="komentar"
-                placeholder="Tuliskan komentar Anda (min 3, maks 2000 karakter)..."
-                rows="3"
-                minlength="3"
-                maxlength="2000"
-                required
-                style="border-radius:10px; border:1px solid var(--gray-200); font-size:.95rem;"
-              ></textarea>
-              <div class="d-flex justify-content-between align-items-center">
-                <small class="text-muted">
-                  <span id="charCount">0</span> / 2000 karakter
-                </small>
-                <button 
-                  type="submit" 
-                  class="btn"
-                  style="background:linear-gradient(135deg, #2d6b63 0%, #3d8b7f 100%); color:#fff; border-radius:10px; padding:.6rem 1.5rem; font-weight:600; border:none;"
-                >
-                  Kirim Komentar
-                </button>
-              </div>
-            </form>
-          </div>
-        @else
-          <div class="content-card" style="background:linear-gradient(135deg,#FEF3C7 0%,#FDE68A 100%);">
-            <div class="d-flex align-items-center gap-2 flex-wrap mb-3">
-              <i class="bi bi-info-circle" style="color:#F59E0B; font-size:1.25rem;"></i>
-              <strong style="color:#92400E;">Login untuk memberi komentar</strong>
-            </div>
-            <div>
-              <a href="{{ route('login') }}" class="btn btn-sm btn-primary me-2" style="background:linear-gradient(135deg, #FFD93D 0%, #FFA07A 100%); border:none; color:#2D3436; font-weight:600;">
-                <i class="bi bi-box-arrow-in-right me-1"></i>Masuk
-              </a>
-              <a href="{{ route('register') }}" class="btn btn-sm btn-outline-secondary" style="border-color:#D97706; color:#92400E;">
-                <i class="bi bi-person-plus me-1"></i>Daftar
-              </a>
-            </div>
-          </div>
-        @endauth
-
-        <!-- DAFTAR KOMENTAR -->
-        <div id="komentarContainer" class="mt-4">
-          <h5 class="mb-3" style="color:var(--ukkp-dark); font-weight:600;">
-            <i class="bi bi-chat-dots me-2" style="color:#2d6b63;"></i>
-            Komentar ({{ $comments->count() }})
-          </h5>
-          
-          @forelse($comments as $comment)
-            <div class="content-card mb-3" style="border-left:3px solid #2d6b63;">
-              <div class="d-flex justify-content-between align-items-start mb-2">
-                <div>
-                  <strong style="color:var(--ukkp-dark);">{{ $comment->user->nama }}</strong>
-                  <div class="small text-muted">{{ $comment->created_at->diffForHumans() }}</div>
-                </div>
-              </div>
-              <p class="mb-0" style="line-height:1.6; color:var(--gray-700);">{{ $comment->komentar }}</p>
-            </div>
-          @empty
-            <div class="content-card text-center py-4" style="background:var(--gray-50);">
-              <i class="bi bi-chat-left-text text-muted" style="font-size:2rem;"></i>
-              <p class="text-muted mt-2 mb-0">Belum ada komentar. Jadilah yang pertama!</p>
-            </div>
-          @endforelse
-        </div>
-      </div>
-
     </div>
 
     <!-- AYAT -->
@@ -531,7 +449,7 @@
       border-width: 2px;
     }
 
-    /* Komentar Section */
+    /* Refleksi Section */
     .khotbah-show .section-header.komentar { 
       background: linear-gradient(135deg, rgba(45, 107, 99, 0.32), rgba(45, 107, 99, 0.20));
       color: #374151;
@@ -1902,71 +1820,6 @@
             });
           } finally {
             this.disabled = false;
-          }
-        });
-      }
-
-      // ========== KOMENTAR FORM HANDLER ==========
-      const formKomentar = document.getElementById('formKomentar');
-      if (formKomentar) {
-        const inputKomentar = document.getElementById('inputKomentar');
-        const charCount = document.getElementById('charCount');
-        const komentarContainer = document.getElementById('komentarContainer');
-
-        // Character counter
-        inputKomentar?.addEventListener('input', () => {
-          charCount.textContent = inputKomentar.value.length;
-        });
-
-        formKomentar.addEventListener('submit', async (event) => {
-          event.preventDefault();
-
-          const komentar = inputKomentar.value.trim();
-          if (!komentar) {
-            Toast.show('Komentar tidak boleh kosong', 'warning');
-            return;
-          }
-
-          if (komentar.length < 3) {
-            Toast.show('Komentar minimal 3 karakter', 'warning');
-            return;
-          }
-
-          const btn = formKomentar.querySelector('button[type="submit"]');
-          btn.disabled = true;
-
-          const formData = new FormData(formKomentar);
-
-          try {
-            const response = await fetch(formKomentar.getAttribute('action'), {
-              method: 'POST',
-              headers: {
-                'Accept': 'application/json',
-                'X-Requested-With': 'XMLHttpRequest',
-              },
-              body: formData,
-            });
-
-            const data = await response.json().catch(() => null);
-
-            if (!response.ok) {
-              throw new Error(data?.message || 'Gagal mengirim komentar.');
-            }
-
-            inputKomentar.value = '';
-            charCount.textContent = '0';
-            Toast.show(data?.message || 'Komentar berhasil dikirim!', 'success');
-
-            // Reload comments setelah 1 detik
-            setTimeout(() => {
-              location.reload();
-            }, 1000);
-
-          } catch (error) {
-            console.error('Komentar error:', error);
-            Toast.show(error.message || 'Gagal mengirim komentar', 'error');
-          } finally {
-            btn.disabled = false;
           }
         });
       }

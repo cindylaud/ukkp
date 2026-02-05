@@ -34,7 +34,7 @@ class Kesaksian extends Model
 
     public function statusKesaksian(): BelongsTo
     {
-        return $this->belongsTo(StatusKesaksian::class, 'id_status_kesaksian');
+        return $this->belongsTo(StatusKesaksian::class, 'id_status_kesaksian', 'id_status_kesaksian');
     }
 
     public function reviews(): HasMany

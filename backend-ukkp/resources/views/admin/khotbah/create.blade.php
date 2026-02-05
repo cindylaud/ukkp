@@ -13,7 +13,7 @@
             </div>
             <div class="header-text-create">
                 <h1 class="header-title-create">Unggah Khotbah Baru</h1>
-                <p class="header-subtitle-create">Langkah 1: Upload Audio & Metadata</p>
+                <p class="header-subtitle-create">Langkah 1: Upload Khotbah & Metadata</p>
             </div>
         </div>
         <div class="header-actions-desktop">

@@ -33,57 +33,64 @@
 <div class="row g-3 mb-4">
 @foreach($refleksis as $r)
   <div class="col-12">
-    <div class="khotbah-card">
+    <div class="refleksi-card">
+      
+      <!-- CARD HEADER -->
+      <div class="refleksi-header">
+        <!-- Badge Tanggal -->
+        <div class="refleksi-date-badge">
+          <i class="bi bi-calendar-check"></i>
+          <span>{{ $r->created_at ? $r->created_at->translatedFormat('d F Y') : 'Tanggal tidak tersedia' }}</span>
+        </div>
 
-      <!-- TAG TANGGAL -->
-      <div class="khotbah-topik">
-        <span class="topic-pill">
-          {{ $r->created_at ? $r->created_at->format('d M Y') : 'Tanggal tidak tersedia' }}
-        </span>
-      </div>
-
-      <!-- JUDUL KHOTBAH -->
-      <a href="{{ route('khotbah.show', $r->khotbah->id_khotbah) }}" class="text-decoration-none">
-        <h5 class="khotbah-title">
+        <!-- Judul Khotbah -->
+        <a href="{{ route('khotbah.show', $r->khotbah->id_khotbah) }}" class="refleksi-khotbah-title">
           {{ $r->khotbah->judul }}
-        </h5>
-      </a>
+        </a>
 
-      <!-- META -->
-      <div class="khotbah-meta">
-        <span>
-          <i class="bi bi-person"></i>
-          {{ $r->khotbah->nama_pengkhotbah_display }}
-        </span>
-        <span>
-          <i class="bi bi-clock"></i>
-          {{ $r->created_at ? $r->created_at->format('H:i') : '-' }}
-        </span>
+        <!-- Metadata -->
+        <div class="refleksi-meta">
+          <span class="meta-item">
+            <i class="bi bi-person-circle"></i>
+            {{ $r->khotbah->nama_pengkhotbah_display }}
+          </span>
+          <span class="meta-divider">•</span>
+          <span class="meta-item">
+            <i class="bi bi-clock-history"></i>
+            {{ $r->created_at ? $r->created_at->format('H:i') : '-' }}
+          </span>
+        </div>
       </div>
+
+      <!-- DIVIDER -->
+      <hr class="refleksi-divider">
 
       <!-- ISI REFLEKSI -->
-      <p class="khotbah-summary">
-        {{ $r->isi_refleksi }}
-      </p>
+      <div class="refleksi-content">
+        <p class="refleksi-text" data-full-text="{{ $r->isi_refleksi }}">
+          {{ $r->isi_refleksi }}
+        </p>
+      </div>
 
-      <!-- ACTION -->
-      <div class="d-flex align-items-center gap-2 mt-3">
-  <a href="{{ route('khotbah.show', $r->khotbah->id_khotbah) }}"
-     class="btn-read-sm flex-grow-1">
-    <i class="bi bi-book-half"></i>
-    <span>Baca Khotbah</span>
-  </a>
+      <!-- ACTION AREA -->
+      <div class="refleksi-actions">
+        <a href="{{ route('khotbah.show', $r->khotbah->id_khotbah) }}"
+           class="btn-action btn-read">
+          <i class="bi bi-book-open"></i>
+          <span>Baca Khotbah</span>
+        </a>
 
-  <form action="{{ route('khotbah.refleksi.destroy', [$r->khotbah->id_khotbah, $r->id_refleksi]) }}"
-        method="POST"
-        onsubmit="return confirm('Hapus refleksi ini?')">
-    @csrf
-    @method('DELETE')
-    <button class="btn-delete-sm" type="submit">
-      <i class="bi bi-trash"></i>
-    </button>
-  </form>
-</div>
+        <form action="{{ route('khotbah.refleksi.destroy', [$r->khotbah->id_khotbah, $r->id_refleksi]) }}"
+              method="POST"
+              class="form-delete"
+              onsubmit="return confirm('Yakin ingin menghapus refleksi ini?')">
+          @csrf
+          @method('DELETE')
+          <button class="btn-action btn-delete" type="submit" title="Hapus Refleksi">
+            <i class="bi bi-trash3"></i>
+          </button>
+        </form>
+      </div>
 
 
     </div>
@@ -139,152 +146,219 @@
   margin-bottom: 0;
 }
 
-/* ===== CARD ===== */
-.khotbah-card {
-  background: linear-gradient(180deg, #FFFFFF 0%, var(--jemaat-surface-warm) 100%);
-  border-radius: var(--jemaat-radius-lg);
-  padding: 24px;
-  box-shadow: var(--jemaat-shadow-card);
-  border: 1px solid var(--jemaat-border-light);
+/* ===== REFLEKSI CARD ===== */
+.refleksi-card {
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFFEF9 100%);
+  border-radius: 16px;
+  padding: 28px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.06);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-top: 3px solid var(--jemaat-accent, #4ECDC4);
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   position: relative;
   overflow: hidden;
-  display: flex;
-  flex-direction: column;
 }
 
-.khotbah-card::before {
+.refleksi-card::before {
   content: '';
   position: absolute;
   top: 0;
   left: 0;
-  right: 0;
-  height: 3px;
-  background: linear-gradient(90deg, var(--jemaat-accent), #44A08D);
+  width: 4px;
+  height: 100%;
+  background: linear-gradient(180deg, var(--jemaat-accent), #44A08D);
   opacity: 0;
   transition: opacity 0.3s ease;
 }
 
-.khotbah-card:hover {
-  transform: translateY(-4px);
-  box-shadow: var(--jemaat-shadow-card-hover);
+.refleksi-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08), 0 12px 40px rgba(0, 0, 0, 0.08);
   border-color: rgba(78, 205, 196, 0.2);
 }
 
-.khotbah-card:hover::before {
+.refleksi-card:hover::before {
   opacity: 1;
 }
 
-/* ===== TAG ===== */
-.khotbah-topik {
-  display: flex;
+/* ===== HEADER SECTION ===== */
+.refleksi-header {
+  margin-bottom: 0;
+}
+
+.refleksi-date-badge {
+  display: inline-flex;
+  align-items: center;
   gap: 6px;
-  margin-bottom: 12px;
-}
-
-.topic-pill {
-  background: linear-gradient(135deg, var(--jemaat-primary-soft), #FFE9A8);
-  color: var(--jemaat-text-main);
-  font-size: 0.75rem;
+  background: linear-gradient(135deg, rgba(78, 205, 196, 0.12), rgba(78, 205, 196, 0.06));
+  color: rgba(43, 155, 147, 0.95);
+  font-size: 0.78rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  padding: 6px 12px;
-  border-radius: 20px;
+  padding: 6px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(78, 205, 196, 0.2);
+  margin-bottom: 14px;
 }
 
-/* ===== TITLE ===== */
-.khotbah-title {
-  font-weight: 800;
-  font-size: 1.15rem;
-  line-height: 1.4;
-  color: var(--jemaat-text-main);
+.refleksi-date-badge i {
+  font-size: 0.85rem;
+  opacity: 0.9;
+}
+
+.refleksi-khotbah-title {
+  display: block;
+  font-weight: 750;
+  font-size: 1.18rem;
+  line-height: 1.45;
+  color: rgba(45, 52, 54, 0.95);
+  margin-bottom: 10px;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.refleksi-khotbah-title:hover {
+  color: var(--jemaat-accent);
+}
+
+.refleksi-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.82rem;
+  color: rgba(107, 114, 128, 0.9);
+  font-weight: 500;
+  margin-bottom: 0;
+}
+
+.refleksi-meta .meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.refleksi-meta .meta-item i {
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+
+.refleksi-meta .meta-divider {
+  color: rgba(156, 163, 175, 0.6);
+  font-weight: 400;
+}
+
+/* ===== DIVIDER ===== */
+.refleksi-divider {
+  border: none;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+  margin: 18px 0;
+  opacity: 0.8;
+}
+
+/* ===== CONTENT SECTION ===== */
+.refleksi-content {
+  max-width: 820px;
+  margin-bottom: 20px;
+}
+
+.refleksi-text {
+  font-size: 0.94rem;
+  color: rgba(45, 52, 54, 0.88);
+  line-height: 1.75;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  margin-bottom: 0;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 8;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  margin-bottom: 10px;
 }
 
-/* ===== META ===== */
-.khotbah-meta {
-  display: flex;
-  gap: 16px;
-  font-size: 0.85rem;
-  color: var(--jemaat-text-muted);
-  margin-bottom: 12px;
-  flex-wrap: wrap;
-}
-
-.khotbah-meta i {
-  margin-right: 4px;
-  font-size: 0.8rem;
-}
-
-/* ===== CONTENT ===== */
-.khotbah-summary {
-  font-size: 0.9rem;
-  color: var(--jemaat-text-muted);
-  line-height: 1.6;
-  white-space: pre-wrap;
-  margin-bottom: 16px;
-  flex: 1;
-}
-
-/* ===== BUTTONS ===== */
-.btn-read-sm {
+/* ===== ACTION AREA ===== */
+.refleksi-actions {
   display: flex;
   align-items: center;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.form-delete {
+  margin: 0;
+}
+
+.btn-action {
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
-  gap: 6px;
-  height: 40px;
-  padding: 0 16px;
-  border-radius: var(--jemaat-radius-md);
+  gap: 7px;
+  height: 42px;
+  padding: 0 18px;
+  border-radius: 10px;
+  font-weight: 650;
+  font-size: 0.88rem;
+  text-decoration: none;
+  border: none;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  outline: none;
+}
+
+.btn-action i {
+  font-size: 0.95rem;
+}
+
+.btn-read {
+  flex: 1;
   background: linear-gradient(135deg, var(--jemaat-accent), #44A08D);
   color: white;
-  font-weight: 700;
-  font-size: 0.9rem;
-  text-decoration: none;
-  box-shadow: 0 4px 14px rgba(78, 205, 196, 0.25);
-  transition: all 0.3s ease;
-  flex: 1;
+  box-shadow: 0 3px 10px rgba(78, 205, 196, 0.22);
 }
 
-.btn-read-sm i {
-  font-size: 0.9rem;
-}
-
-.btn-read-sm:hover {
+.btn-read:hover {
   color: white;
   transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(78, 205, 196, 0.35);
+  box-shadow: 0 5px 18px rgba(78, 205, 196, 0.32);
 }
 
-.btn-delete-sm {
-  width: 40px;
-  height: 40px;
-  border-radius: var(--jemaat-radius-md);
-  border: 1px solid #F3D2D2;
-  background: #FFF1F1;
-  color: #B23B3B;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  flex-shrink: 0;
-}
-
-.btn-delete-sm i {
-  font-size: 0.9rem;
-}
-
-.btn-delete-sm:hover {
-  background: #FEE2E2;
-  border-color: #F87171;
+.btn-delete {
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  background: rgba(254, 226, 226, 0.8);
   color: #DC2626;
+  border: 1px solid rgba(248, 113, 113, 0.3);
+  flex-shrink: 0;
+  position: relative;
+}
+
+.btn-delete:hover {
+  background: #FEE2E2;
+  color: #B91C1C;
+  border-color: #F87171;
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(248, 113, 113, 0.2);
+  box-shadow: 0 4px 14px rgba(220, 38, 38, 0.2);
+}
+
+.btn-delete::after {
+  content: attr(title);
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%) translateY(-8px);
+  background: rgba(31, 41, 55, 0.95);
+  color: white;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  z-index: 10;
+}
+
+.btn-delete:hover::after {
+  opacity: 1;
+  transform: translateX(-50%) translateY(-4px);
 }
 
 /* ===== EMPTY STATE ===== */
@@ -384,12 +458,51 @@
     padding: 20px;
   }
 
-  .khotbah-card {
-    padding: 20px;
+  .refleksi-card {
+    padding: 22px;
+    border-top-width: 2px;
   }
 
-  .khotbah-title {
-    font-size: 1rem;
+  .refleksi-khotbah-title {
+    font-size: 1.05rem;
+  }
+
+  .refleksi-meta {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .refleksi-meta .meta-divider {
+    display: none;
+  }
+
+  .refleksi-divider {
+    margin: 14px 0;
+  }
+
+  .refleksi-text {
+    font-size: 0.9rem;
+    line-height: 1.7;
+    -webkit-line-clamp: 6;
+  }
+
+  .refleksi-actions {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .btn-read {
+    width: 100%;
+  }
+
+  .btn-delete {
+    width: 100%;
+    height: 42px;
+  }
+
+  .btn-delete::after {
+    display: none;
   }
 }
 </style>
