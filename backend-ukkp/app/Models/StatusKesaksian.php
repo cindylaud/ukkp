@@ -13,6 +13,6 @@ class StatusKesaksian extends Model
 
     public function kesaksians(): HasMany
     {
-        return $this->hasMany(Kesaksian::class, 'id_status_kesaksian');
+        return $this->hasMany(Kesaksian::class, 'id_status_kesaksian', 'id_status_kesaksian');
     }
 }

@@ -37,7 +37,7 @@ class KhotbahWebController extends Controller
 
     public function show(Khotbah $khotbah)
     {
-        $khotbah->load(['topiks', 'ayatReferensis']);
+        $khotbah->load(['topiks', 'ayatReferensis', 'refleksis.user']);
 
         // Catat waktu mulai membaca untuk user yang sedang login
         $user = auth()->user();
@@ -58,6 +58,9 @@ class KhotbahWebController extends Controller
             }
         }
 
-        return view('jemaat.khotbah.show', compact('khotbah'));
+        // Get refleksi untuk ditampilkan
+        $refleksis = $khotbah->refleksis()->with('user')->latest()->get();
+
+        return view('jemaat.khotbah.show', compact('khotbah', 'refleksis'));
     }
 }
