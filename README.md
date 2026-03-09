@@ -1,100 +1,397 @@
-# UKKP Platform
+# UKKP Sermon Processing Platform
 
-Platform full-stack untuk mengolah audio khotbah menjadi transkrip rapi dan ringkasan otomatis.
+Platform manajemen khotbah berbasis web dengan fitur speech-to-text dan AI summarization untuk mendukung pelayanan gereja modern.
 
-## Tujuan Penggunaan
+## 📋 Deskripsi Project
 
-Aplikasi ini dibuat untuk membantu tim pelayanan/konten dalam:
-- mengubah audio khotbah menjadi teks lebih cepat,
-- merapikan hasil transkrip agar siap dibaca,
-- membuat ringkasan isi khotbah untuk dokumentasi atau publikasi,
-- menyatukan alur kerja backend dan layanan machine learning dalam satu sistem.
+Light of Generation adalah aplikasi web full-stack yang dirancang untuk membantu UKKP UBAYA dalam mengelola dan mendistribusikan konten khotbah secara digital. Aplikasi ini menggabungkan backend Laravel dengan service machine learning berbasis FastAPI untuk memberikan solusi end-to-end mulai dari upload audio khotbah hingga pembuatan transkrip dan ringkasan otomatis menggunakan AI.
 
-## Fitur Utama
+**Problem Statement:** Pengurus UKKP sering menghadapi kesulitan dalam mentranskrip audio khotbah secara manual, mendistribusikan konten kepada jemaat, dan membuat ringkasan untuk dokumentasi.
 
-- Upload dan pengelolaan data audio dari sisi backend.
-- Speech-to-text menggunakan Google Speech-to-Text.
-- Pembersihan dan formatting transkrip bahasa Indonesia.
-- Pembuatan ringkasan otomatis melalui endpoint ML.
-- Integrasi backend Laravel dan service FastAPI.
+**Solution:** Platform terintegrasi yang mengotomasi proses transkripsi menggunakan Google Speech-to-Text, membersihkan hasil transkrip dengan NLP, dan menghasilkan ringkasan berkualitas menggunakan Generative AI.
 
-## Teknologi
+## ✨ Fitur Utama
 
-- Backend: Laravel 12, PHP 8.2, MySQL, Vite.
-- ML Service: FastAPI, Python 3.11+, Google Cloud SDK.
-- Integrasi cloud: Google Cloud Storage dan Vertex AI/Gemini.
+### 🎙️ Speech-to-Text
+- Upload audio khotbah (MP3/M4A) langsung ke Google Cloud Storage
+- Transkripsi otomatis menggunakan Google Speech-to-Text API
+- Pembersihan dan formatting hasil transkrip untuk bahasa Indonesia
+- Dukungan audio multi-speaker dengan punctuation otomatis
 
-## Struktur Folder
+### 📝 Content Management
+- Manajemen khotbah dengan sistem role-based (Admin, Gembala, Jemaat)
+- Upload, edit, dan publish khotbah dengan metadata lengkap
+- Manajemen kesaksian jemaat dengan sistem review dan moderasi
+- Referensi ayat Alkitab terintegrasi (Kitab, Pasal, Ayat)
 
-```text
-.
-├── backend-ukkp/   # Aplikasi Laravel (API, views, database)
-├── ml-ukkp/        # Service FastAPI (transkripsi, cleaning, summarization)
-└── README.md
+### 🤖 AI Summarization
+- Pembuatan ringkasan otomatis menggunakan Google Gemini AI
+- Multiple summarization modes (default, bullet points, outline, 3-layer)
+- Real-time progress indicator untuk proses summarization
+- Penyimpanan hasil ringkasan di database
+
+### 👥 User Management
+- Multi-role authentication (Admin, Gembala, Jemaat)
+- Personal dashboard untuk setiap role
+- Direct messaging antar pengguna
+- Sistem bookmark dan riwayat baca
+
+### 📊 Analytics & Tracking
+- Statistik pembacaan khotbah per jemaat
+- Tracking engagement (likes, shares, comments)
+- Laporan validasi konten untuk admin
+- History log untuk semua aktivitas
+
+## 🛠️ Teknologi yang Digunakan
+
+### Backend
+- **Framework:** Laravel 12 (PHP 8.2)
+- **Database:** MySQL 8.0
+- **Authentication:** Laravel Sanctum
+- **Frontend:** Blade Templates, Bootstrap 5, Vite
+- **Storage:** Google Cloud Storage
+- **Queue:** Laravel Queue (Database driver)
+
+### Machine Learning Service
+- **Framework:** FastAPI (Python 3.11+)
+- **Speech-to-Text:** Google Cloud Speech-to-Text API
+- **AI Model:** Google Vertex AI (Gemini Pro)
+- **Text Processing:** NLTK, Custom NLP pipeline
+- **Audio Processing:** FFmpeg
+
+### Infrastructure
+- **Cloud Provider:** Google Cloud Platform
+- **Services:** Cloud Storage, Speech-to-Text, Vertex AI
+- **Development:** Docker-ready (optional)
+
+## 📁 Struktur Folder
+
+```
+ukkp/
+├── backend-ukkp/              # Laravel Application
+│   ├── app/
+│   │   ├── Http/Controllers/  # RESTful API & Web Controllers
+│   │   ├── Models/            # Eloquent Models (20+ entities)
+│   │   ├── Services/          # Business logic layer
+│   │   └── Helpers/           # Utility functions
+│   ├── database/
+│   │   ├── migrations/        # Database schema
+│   │   └── seeders/           # Sample data seeders
+│   ├── resources/
+│   │   ├── views/             # Blade templates
+│   │   └── js/                # Frontend JavaScript
+│   ├── routes/
+│   │   ├── web.php            # Web routes
+│   │   ├── api.php            # RESTful API routes
+│   │   └── jemaat-dashboard-routes.php
+│   └── config/                # Laravel configurations
+│
+├── ml-ukkp/                   # FastAPI ML Service
+│   ├── main.py                # FastAPI application entry
+│   ├── transcribe.py          # STT processing module
+│   ├── transcript_formatter.py # Text cleaning & formatting
+│   ├── summarizer.py          # AI summarization module
+│   ├── sermon_cleaner.py      # Sermon-specific text cleaning
+│   └── requirements.txt       # Python dependencies
+│
+├── docs/                      # Documentation (create this)
+│   ├── API.md                 # API documentation
+│   ├── DEPLOYMENT.md          # Deployment guide
+│   └── PROJECT_STRUCTURE.md   # Architecture details
+│
+├── .gitignore                 # Git ignore rules
+└── README.md                  # This file
 ```
 
-## Instalasi
+## 🚀 Instalasi
 
-### 1. Clone repository
+### Prerequisites
+- PHP 8.2 atau lebih tinggi
+- Composer
+- Node.js 18+ dan npm
+- Python 3.11+
+- MySQL 8.0
+- Google Cloud Platform account dengan billing enabled
+- FFmpeg (untuk audio processing)
+
+### 1. Clone Repository
 
 ```bash
-git clone <url-repository>
+git clone https://github.com/your-username/ukkp.git
 cd ukkp
 ```
 
-### 2. Setup backend (Laravel)
+### 2. Setup Backend (Laravel)
 
 ```bash
 cd backend-ukkp
+
+# Install PHP dependencies
 composer install
-copy .env.example .env
-php artisan key:generate
-php artisan migrate
+
+# Install Node dependencies
 npm install
+
+# Setup environment
+cp .env.example .env
+
+# Generate application key
+php artisan key:generate
+
+# Configure database di .env
+# DB_CONNECTION=mysql
+# DB_HOST=127.0.0.1
+# DB_PORT=3306
+# DB_DATABASE=ukkp_db
+# DB_USERNAME=root
+# DB_PASSWORD=
+
+# Run migrations
+php artisan migrate
+
+# Seed initial data
+php artisan db:seed
+
+# Build frontend assets
+npm run build
 ```
 
-Catatan:
-- Isi konfigurasi database di file `.env` backend.
-- Pastikan kredensial Google Cloud tidak disimpan di repository publik.
-
-### 3. Setup ML service (FastAPI)
+### 3. Setup ML Service (FastAPI)
 
 ```bash
 cd ../ml-ukkp
+
+# Create virtual environment
 python -m venv .venv
+
+# Activate virtual environment
+# Windows:
 .venv\Scripts\activate
+# macOS/Linux:
+source .venv/bin/activate
+
+# Install dependencies
 pip install -r requirements.txt
+
+# Setup .env untuk ML service
+# Buat file .env dan tambahkan:
+# GOOGLE_APPLICATION_CREDENTIALS=/path/to/credentials.json
+# GCS_BUCKET_NAME=your-bucket-name
 ```
 
-Catatan:
-- Buat file `.env` lokal untuk konfigurasi service ML.
-- Sesuaikan path kredensial Google Cloud lewat environment variable.
+### 4. Setup Google Cloud Platform
 
-## Menjalankan Aplikasi
+1. Buat project di [Google Cloud Console](https://console.cloud.google.com)
+2. Enable APIs:
+   - Cloud Speech-to-Text API
+   - Cloud Storage API
+   - Vertex AI API
+3. Buat Service Account dan download credentials JSON
+4. Simpan credentials di lokasi aman (JANGAN commit ke Git)
+5. Set environment variable `GOOGLE_APPLICATION_CREDENTIALS`
 
-### Jalankan backend
+## 🎯 Cara Menjalankan Project
 
+### Development Mode
+
+**Terminal 1 - Backend Laravel:**
 ```bash
 cd backend-ukkp
 php artisan serve
+# Akses: http://localhost:8000
+```
+
+**Terminal 2 - Vite Dev Server:**
+```bash
+cd backend-ukkp
 npm run dev
 ```
 
-### Jalankan ML service
-
+**Terminal 3 - ML Service:**
 ```bash
 cd ml-ukkp
 uvicorn main:app --reload --host 0.0.0.0 --port 8001
+# API Docs: http://localhost:8001/docs
 ```
 
-## Alur Singkat Penggunaan
+**Terminal 4 - Queue Worker (optional):**
+```bash
+cd backend-ukkp
+php artisan queue:work
+```
 
-1. Upload atau pilih data audio dari backend.
-2. Backend memanggil service ML untuk proses transkripsi.
-3. Hasil transkrip dibersihkan dan diformat.
-4. Ringkasan dihasilkan dan disimpan/ditampilkan di aplikasi.
+### Production Build
 
-## Catatan Keamanan
+```bash
+# Build frontend assets
+cd backend-ukkp
+npm run build
 
-- Jangan commit file `.env`, log, dan file kredensial.
-- Simpan semua secret dalam environment variable.
+# Optimize Laravel
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+```
+
+## 📚 Contoh Penggunaan API
+
+### Authentication
+
+**Register:**
+```bash
+POST /api/register
+Content-Type: application/json
+
+{
+  "name": "John Doe",
+  "email": "john@example.com",
+  "password": "password123",
+  "role": "jemaat"
+}
+```
+
+**Login:**
+```bash
+POST /api/login
+{
+  "email": "john@example.com",
+  "password": "password123"
+}
+
+Response:
+{
+  "token": "1|abc123...",
+  "user": { ... }
+}
+```
+
+### Khotbah Endpoints
+
+**Get All Khotbah:**
+```bash
+GET /api/khotbah
+Authorization: Bearer {token}
+
+Response:
+{
+  "data": [
+    {
+      "id": 1,
+      "judul": "Kasih yang Sejati",
+      "transkrip_awal": "...",
+      "ringkasan": "...",
+      "pengkhotbah": { ... }
+    }
+  ]
+}
+```
+
+**Create Khotbah (Gembala only):**
+```bash
+POST /api/khotbah
+Authorization: Bearer {token}
+Content-Type: multipart/form-data
+
+- judul: "Judul Khotbah"
+- audio_file: <file>
+- pengkhotbah_id: 1
+```
+
+Untuk dokumentasi API lengkap, lihat [docs/API.md](docs/API.md)
+
+## 🔄 Alur Kerja Aplikasi
+
+```
+1. [Gembala] Upload audio khotbah (MP3/M4A)
+       ↓
+2. [Laravel] Upload ke Google Cloud Storage
+       ↓
+3. [FastAPI] Proses Speech-to-Text
+       ↓
+4. [FastAPI] Cleaning & Formatting transkrip
+       ↓
+5. [Laravel] Simpan transkrip ke database
+       ↓
+6. [Gembala/Admin] Review & Generate Summary (optional)
+       ↓
+7. [FastAPI] AI Summarization dengan Gemini
+       ↓
+8. [Laravel] Publish khotbah ke jemaat
+       ↓
+9. [Jemaat] Akses, baca, dan berinteraksi dengan konten
+```
+
+## 🗺️ Rencana Pengembangan Kedepan
+
+### Phase 1 (Current)
+- ✅ Core CRUD untuk Khotbah & Kesaksian
+- ✅ Speech-to-Text integration
+- ✅ AI Summarization
+- ✅ Multi-role authentication
+
+### Phase 2 (Q2 2026)
+- [ ] Real-time notification system (WebSocket/Pusher)
+- [ ] Advanced analytics dashboard
+- [ ] Mobile app (Flutter/React Native)
+- [ ] Offline mode untuk audio playback
+
+### Phase 3 (Q3 2026)
+- [ ] Multi-language support (English, Mandarin)
+- [ ] Video sermon support
+- [ ] Live streaming integration
+- [ ] Advanced search dengan AI embedding
+
+### Phase 4 (Q4 2026)
+- [ ] Multi-church/tenant support
+- [ ] Prayer request management
+- [ ] Event scheduling system
+- [ ] Integration dengan church management systems
+
+## 🔒 Keamanan
+
+- Semua endpoints API dilindungi dengan Laravel Sanctum
+- Role-based access control (RBAC)
+- Input validation menggunakan Laravel Form Requests
+- XSS protection melalui Blade escaping
+- CSRF protection untuk semua form
+- Environment variables untuk semua credentials
+- Google Cloud IAM untuk service account permissions
+
+## 🤝 Kontribusi
+
+Contributions are welcome! Silakan baca [CONTRIBUTING.md](CONTRIBUTING.md) untuk guidelines.
+
+### Development Workflow
+1. Fork repository
+2. Create feature branch (`git checkout -b feature/AmazingFeature`)
+3. Commit changes (`git commit -m 'Menambahkan fitur AmazingFeature'`)
+4. Push ke branch (`git push origin feature/AmazingFeature`)
+5. Open Pull Request
+
+## 📝 License
+
+Project ini menggunakan MIT License - lihat file [LICENSE](LICENSE) untuk detail.
+
+## 👨‍💻 Author
+
+**Cindy**  
+Software Engineering Student  
+Passion: Full-stack development, Machine Learning, Cloud Computing  
+
+- GitHub: [@your-github](https://github.com/your-github)
+- LinkedIn: [your-linkedin](https://linkedin.com/in/your-profile)
+- Email: your.email@example.com
+
+## 🙏 Acknowledgments
+
+- Laravel team untuk framework yang powerful
+- Google Cloud Platform untuk AI/ML services
+- FastAPI community untuk async Python framework
+- Bootstrap team untuk UI components
+- semua open-source contributors
+
+---
+
+⭐ Jika project ini membantu, silakan berikan star di GitHub!
+
+**Built with ❤️ for modern church ministry**
