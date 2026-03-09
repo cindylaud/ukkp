@@ -1,0 +1,56 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+
+# Node / frontend
+node_modules/
+dist/
+build/
+
+# Laravel / PHP
+vendor/
+bootstrap/cache/*.php
+storage/*.key
+storage/logs/*.log
+public/storage
+public/hot
+public/build
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+**/credentials.json
+**/google/*.json
+*.pem
+*.key
+
+# Logs and temp artifacts
+*.log
+tmp/
+temp/
+temp_audio/
+
+# Binary/media generated locally
+*.wav
+*.mp3
+*.mp4
+
+# Test / debug artifacts
+coverage/
+*.sqlite
+*.sqlite3
