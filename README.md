@@ -1,4 +1,4 @@
-# UKKP Sermon Processing Platform
+# UKKP Platform
 
 Platform full-stack untuk mengolah audio khotbah menjadi transkrip rapi dan ringkasan otomatis.
 
