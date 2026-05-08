@@ -1,67 +1,67 @@
 Light of Generation merupakan aplikasi web full-stack yang dikembangkan untuk membantu UKKP UBAYA dalam mengelola dan mendistribusikan konten khotbah secara lebih efisien. Sistem ini mengintegrasikan backend berbasis Laravel dengan layanan machine learning menggunakan FastAPI, sehingga menyediakan solusi end-to-end mulai dari proses upload audio hingga pembuatan transkrip dan ringkasan secara otomatis.
 
-## 🚨 Permasalahan
+## Permasalahan
 Pengelolaan konten khotbah secara manual memiliki beberapa kendala, antara lain:
 - Proses transkripsi audio khotbah yang memakan waktu  
 - Kesulitan dalam mendistribusikan konten kepada jemaat  
 - Tidak adanya ringkasan yang ringkas untuk dokumentasi dan refleksi  
 
-## 💡 Solusi
+## Solusi
 Platform ini hadir untuk mengatasi permasalahan tersebut dengan menyediakan:
 - Transkripsi otomatis menggunakan Google Speech-to-Text  
 - Pemrosesan teks berbasis NLP untuk membersihkan dan menyusun hasil transkrip  
 - Ringkasan otomatis berbasis AI untuk menghasilkan inti khotbah secara singkat dan jelas  
 - Sistem terpusat untuk pengelolaan dan akses konten khotbah  
 
-## ⚙️ Fitur Utama
+## Fitur Utama
 - Upload dan manajemen audio khotbah  
 - Pembuatan transkrip secara otomatis  
 - Ringkasan khotbah berbasis AI  
 - Role-based access (admin, pelayan, jemaat)  
 - Fitur pencarian, bookmark, dan penulisan refleksi  
 
-## 🛠️ Teknologi yang Digunakan
+## Teknologi yang Digunakan
 - **Backend:** Laravel (PHP)  
 - **Machine Learning Service:** FastAPI (Python)  
 - **Database:** MySQL  
 - **AI Integration:** Google Speech-to-Text, Generative AI  
 - **Arsitektur:** REST API  
 
-## 🎯 Dampak
+## Dampak
 Sistem ini membantu mengurangi pekerjaan manual dalam dokumentasi khotbah, meningkatkan aksesibilitas konten bagi jemaat, serta mendukung penyebaran informasi secara lebih efisien dan terstruktur.
 
-## ✨ Fitur Utama
-### 🎙️ Speech-to-Text
+## Fitur Utama
+### Speech-to-Text
 - Upload audio khotbah (MP3/M4A) langsung ke Google Cloud Storage
 - Transkripsi otomatis menggunakan Google Speech-to-Text API
 - Pembersihan dan formatting hasil transkrip untuk bahasa Indonesia
 - Dukungan audio multi-speaker dengan punctuation otomatis
 
-### 📝 Content Management
+### Content Management
 - Manajemen khotbah dengan sistem role-based (Admin, Gembala, Jemaat)
 - Upload, edit, dan publish khotbah dengan metadata lengkap
 - Manajemen kesaksian jemaat dengan sistem review dan moderasi
 - Referensi ayat Alkitab terintegrasi (Kitab, Pasal, Ayat)
 
-### 🤖 AI Summarization
+### AI Summarization
 - Pembuatan ringkasan otomatis menggunakan Google Gemini AI
 - Multiple summarization modes (default, bullet points, outline, 3-layer)
 - Real-time progress indicator untuk proses summarization
 - Penyimpanan hasil ringkasan di database
 
-### 👥 User Management
+### User Management
 - Multi-role authentication (Admin, Gembala, Jemaat)
 - Personal dashboard untuk setiap role
 - Direct messaging antar pengguna
 - Sistem bookmark dan riwayat baca
 
-### 📊 Analytics & Tracking
+### Analytics & Tracking
 - Statistik pembacaan khotbah per jemaat
 - Tracking engagement (likes, shares, comments)
 - Laporan validasi konten untuk admin
 - History log untuk semua aktivitas
 
-## 🛠️ Teknologi yang Digunakan
+## Teknologi yang Digunakan
 ### Backend
 - **Framework:** Laravel 12 (PHP 8.2)
 - **Database:** MySQL 8.0
@@ -312,7 +312,7 @@ Content-Type: multipart/form-data
 - pengkhotbah_id: 1
 ```
 
-## 🔄 Alur Kerja Aplikasi
+## Alur Kerja Aplikasi
 
 ```
 1. [Gembala] Upload audio khotbah (MP3/M4A)
@@ -334,7 +334,7 @@ Content-Type: multipart/form-data
 9. [Jemaat] Akses, baca, dan berinteraksi dengan konten
 ```
 
-## 🗺️ Rencana Pengembangan Kedepan
+## Rencana Pengembangan Kedepan
 
 ### Phase 1 (Current)
 - ✅ Core CRUD untuk Khotbah & Kesaksian
@@ -360,7 +360,7 @@ Content-Type: multipart/form-data
 - [ ] Event scheduling system
 - [ ] Integration dengan church management systems
 
-## 🔒 Keamanan
+## Keamanan
 - Semua endpoints API dilindungi dengan Laravel Sanctum
 - Role-based access control (RBAC)
 - Input validation menggunakan Laravel Form Requests
@@ -368,36 +368,3 @@ Content-Type: multipart/form-data
 - CSRF protection untuk semua form
 - Environment variables untuk semua credentials
 - Google Cloud IAM untuk service account permissions
-
-## 🎓 WHAT YOU'LL LEARN
-
-By following these guides, you'll understand:
-
-1. **How to integrate FastAPI with Laravel**
-2. **How to use Blade components for complex UI**
-3. **How to call LLM APIs (Gemini) from your app**
-4. **How to add real-time progress feedback**
-5. **How to structure scalable Python services**
-
----
-
-## 💡 TIPS
-
-### Before Starting
-1. Make sure FastAPI is configured & running
-2. Check Laravel database connection
-3. Verify Google Cloud credentials
-4. Have a test khotbah file ready (MP3/M4A)
-
-### While Implementing
-1. Follow checklist in order (don't skip steps)
-2. Save files after each phase
-3. Run tests after each phase
-4. Read error messages carefully
-
-### For Debugging
-1. Keep Terminal open to watch logs
-2. Check browser console (F12) for JS errors
-3. Check FastAPI logs for API errors
-4. Use `php artisan tinker` for DB inspection
-
